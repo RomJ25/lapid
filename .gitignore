@@ -1,2 +1,10 @@
+node_modules/
+.vite/
+*.local
 .DS_Store
-__pycache__/
+*.log
+.cache/
+.sites-runtime/
+coverage/
+artifacts/
+*.sqlite*

@@ -1,0 +1,346 @@
+/* Shared surface and light treatment. Color retains the same meaning on
+   the map, in the legend, and in the chronological list. */
+:root {
+  --surface: #101e27;
+  --plate: #162832;
+  --back: #09161e;
+  --faint: #adc3cd;
+  --sea: #a5e4d9;
+  --control: #1a303b;
+  --stroke: #bbd5de23;
+  --overlay: #10232ddb;
+  --ease: cubic-bezier(0.18, 0.78, 0.23, 1);
+}
+.topbar {
+  background: linear-gradient(178deg, #152833, #101e27 80%);
+  box-shadow: 0 4px 22px #020c1326;
+}
+.brand img {
+  filter: drop-shadow(0 3px 8px #ffad6217);
+}
+.brand h1 {
+  letter-spacing: -0.035em;
+}
+.tabs i {
+  background: linear-gradient(145deg, #36505c, #243a44);
+  border-color: #c6f4eb33;
+  box-shadow:
+    0 2px 4px #0012174a,
+    inset 0 1px #d9fff416;
+}
+.tabs [aria-pressed='true'] svg {
+  animation: arrive 0.38s var(--ease);
+}
+.tool,
+.square,
+.picker select {
+  border-radius: 11px;
+  box-shadow:
+    0 2px 5px #000b1314,
+    inset 0 1px 0 #eafbff08;
+}
+.side {
+  background: linear-gradient(170deg, #172b35 0%, #11212b 24%, #101e27 56%);
+  box-shadow: -11px 0 45px #01091129;
+}
+.sideTop h2 bdi {
+  font: 520 0.93rem Inter;
+  min-width: 1.6em;
+  text-align: center;
+  padding: 4px 8px;
+  border-radius: 8px;
+  color: #b9d8de;
+  background: #c4e9fa0d;
+}
+.search {
+  background: #0b1b24a8;
+  box-shadow: inset 0 1px 4px #03101c36;
+}
+.glass {
+  border-color: #d1edf129;
+  background: linear-gradient(170deg, #e8ffff08, transparent 61%), var(--overlay);
+  box-shadow:
+    inset 0 1px #d1ffff0e,
+    0 6px 23px #000b173b;
+  backdrop-filter: blur(24px) saturate(138%);
+}
+.surfaces canvas:nth-child(2) {
+  filter: saturate(1.02) contrast(1.035);
+}
+.mapNote .source i {
+  width: 13px;
+  height: 10px;
+  transform: skewY(-16deg);
+  border: 1.1px solid #7edbd2;
+  border-radius: 3px;
+  box-shadow:
+    0 3px 0 -1px #13212d,
+    0 4px 0 -1px #80bbb8;
+  background: #73d3c736;
+  margin-inline-end: 2px;
+  margin-bottom: 2px;
+}
+.mapNote .source {
+  border-radius: 11px;
+  font-size: 0.9rem;
+}
+.mapActions .compass {
+  width: 27px;
+  height: 27px;
+}
+.needle {
+  transform-origin: 18px 18px;
+  transform: rotate(var(--north, 0rad));
+}
+.mapActions button:hover svg,
+.layerCard button:hover svg {
+  transform: scale(1.08);
+}
+.mapActions button svg,
+.layerCard button svg {
+  transition: transform 0.24s var(--ease);
+}
+.mapActions button:active svg {
+  transform: scale(0.93);
+}
+.eventLine .glyph {
+  filter: drop-shadow(0 3px 4px #06121855);
+  transition: transform 0.26s var(--ease);
+}
+.eventLine:hover .glyph {
+  transform: translateY(-1px) scale(1.065);
+}
+.event:hover,
+.event.picked {
+  background: linear-gradient(95deg, #20353f, #1e3440);
+}
+.reading bdi {
+  font-weight: 570;
+  letter-spacing: -0.025em;
+}
+.eventText strong {
+  font-size: 0.98rem;
+}
+.dateBreak {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #162933f5;
+  backdrop-filter: blur(16px);
+  padding: 9px 12px;
+  color: #c3dce2;
+  font-size: 0.855rem;
+  line-height: 1.4;
+  border-bottom: 1px solid #c6e0ea21;
+  font-weight: 700;
+  box-shadow: 0 4px 6px #0314211a;
+}
+.feedItems:has(.dateBreak) .event {
+  scroll-margin-top: 42px;
+}
+.nameRow.active .swatch {
+  box-shadow:
+    inset 1px 1px #ffffff87,
+    0 0 0 3px #ecf9fd17;
+}
+.launcher {
+  background: radial-gradient(ellipse at 51% 36%, #20404c66 8%, #0b1923 88%);
+}
+.launcher .appButton {
+  perspective: 700px;
+  animation: flyIcon 0.5s var(--ease) backwards;
+}
+.launcher .appButton:nth-child(2) {
+  animation-delay: 0.045s;
+}
+.launcher .appButton:nth-child(3) {
+  animation-delay: 0.09s;
+}
+.launcher .appButton:nth-child(4) {
+  animation-delay: 0.135s;
+}
+.launcher .appButton.merged {
+  animation-delay: 0.16s;
+}
+.appButton:hover .appArt,
+.appButton:focus-visible .appArt {
+  transform: translateY(-5px) rotateX(-4deg) scale(1.045);
+}
+.appArt bdi {
+  box-shadow:
+    0 0 0 3px #112632,
+    0 5px 12px #05131f78,
+    inset 0 1px 0 #fff9;
+}
+.appArt bdi.zero {
+  box-shadow:
+    0 0 0 3px #112632,
+    inset 0 1px 0 #ffffff29;
+}
+.analysis {
+  container-type: inline-size;
+}
+.chart {
+  background: linear-gradient(150deg, #182e3b, #10232e 64%, #10202a);
+  box-shadow:
+    inset 0 1px 0 #eff9ff09,
+    0 18px 60px #010a1221;
+}
+.chartTop .glyph {
+  filter: drop-shadow(0 4px 6px #0312213b);
+}
+.switch button:focus-visible {
+  outline-offset: -3px;
+}
+.dayTip {
+  position: absolute;
+  pointer-events: none;
+  transform: translateX(-50%);
+  min-width: 156px;
+  display: grid;
+  gap: 4px;
+  border: 1px solid #d7e9e7;
+  border-radius: 12px;
+  padding: 9px 12px;
+  box-shadow: 0 9px 23px #00131e55;
+  background: #eff7f6;
+  color: #132c36;
+  font-size: 0.85rem;
+  text-align: start;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.dayTip span {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dayTip bdi {
+  font-family: Inter;
+  font-weight: 600;
+}
+.dayTip small {
+  font-size: 0.8rem;
+  color: #476570;
+}
+.chartFoot span {
+  line-height: 1.25;
+}
+.marks path {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.88);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes flyIcon {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@container (max-width:715px) {
+  .switch button span {
+    display: none;
+  }
+  .chartTop .glyph {
+    width: 40px;
+  }
+  .switch button {
+    padding: 8px;
+  }
+  .chartFoot .caption {
+    display: none;
+  }
+}
+@media (min-width: 741px) {
+  .eventLine {
+    padding-block: 17px;
+  }
+  .mapActions {
+    padding: 5px;
+    border-radius: 15px;
+  }
+  .mapActions button {
+    border-radius: 10px;
+  }
+  .clock[aria-expanded='true'] {
+    background: #24424b;
+  }
+  .launcher .appArt:before {
+    content: '';
+    position: absolute;
+    inset: 8% 3%;
+    background: linear-gradient(145deg, #9fd5dd19, #73bcca07);
+    filter: blur(21px);
+    z-index: -1;
+  }
+}
+@media (max-width: 740px) {
+  .mapNote .source {
+    font-size: 0.79rem;
+  }
+  .eventText strong {
+    font-size: 0.93rem;
+  }
+  .sideTop h2 bdi {
+    font-size: 0.81rem;
+    padding: 3px 5px;
+  }
+  .dateBreak {
+    padding: 6px 10px;
+    font-size: 0.81rem;
+  }
+  .side {
+    box-shadow: 0 -7px 24px #00091132;
+  }
+  .chartFoot span {
+    font-size: 0.8rem;
+  }
+  .dayTip {
+    padding: 8px 10px;
+  }
+  .mapActions .compass {
+    width: 25px;
+    height: 25px;
+  }
+  .dialHead button,
+  .dialAdjust button {
+    min-width: 33px;
+  }
+}
+@media (max-width: 395px) {
+  .chartTop .glyph {
+    display: none;
+  }
+  .chartTop h2 {
+    font-size: 1rem;
+  }
+  .chartFoot {
+    font-size: 0.76rem;
+    gap: 6px;
+  }
+  .chartFoot span {
+    gap: 4px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs svg,
+  .launcher .appButton,
+  .marks,
+  .mapActions,
+  .analysis,
+  .side,
+  .mapNote {
+    animation: none !important;
+    transition: none !important;
+  }
+}

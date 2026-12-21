@@ -1,0 +1,547 @@
+@media (max-width: 1190px) {
+  :root {
+    --sidebar: 322px;
+  }
+  .topbar {
+    gap: 10px;
+  }
+  .eventLine {
+    gap: 10px;
+    padding: 15px 10px;
+  }
+  .eventText strong {
+    font-size: 0.965rem;
+  }
+  .chartTop {
+    gap: 11px;
+  }
+  .chartTop .glyph {
+    width: 48px;
+  }
+  .appMatrix {
+    gap: 3vw;
+  }
+  .switch button span {
+    display: none;
+  }
+  .chartFoot .caption {
+    display: none;
+  }
+}
+@media (max-width: 1030px) {
+  .clock bdi {
+    max-width: 98px;
+  }
+  .brandText {
+    padding-inline-start: 11px;
+    margin: 0;
+  }
+  .mapActions button {
+    width: 35px;
+    height: 35px;
+  }
+  .mapActions {
+    gap: 1px;
+  }
+  .mapNote small {
+    display: none;
+  }
+}
+@media (max-width: 860px) {
+  :root {
+    --header: 70px;
+    --gutter: 14px;
+    --sidebar: 300px;
+  }
+  .brandText {
+    display: none;
+  }
+  .brand h1 {
+    font-size: 1.82rem;
+  }
+  .brand img {
+    width: 31px;
+  }
+  .clock {
+    padding-inline: 10px;
+  }
+  .clock svg:last-child {
+    display: none;
+  }
+  .tabs button {
+    width: 87px;
+    font-size: 0.94rem;
+  }
+  .actions {
+    gap: 6px;
+  }
+  .analysisTop > .tool span {
+    display: none;
+  }
+  .analysisTop > .tool {
+    width: 44px;
+  }
+  .analysis {
+    padding-right: 39px;
+  }
+  .chart {
+    padding: 15px;
+  }
+  .chartTop .glyph {
+    display: none;
+  }
+  .mapActions button {
+    width: 34px;
+  }
+  .eventLine {
+    padding: 14px 8px;
+  }
+  .eventText strong {
+    font-size: 0.945rem;
+  }
+  .eventText small {
+    font-size: 0.86rem;
+  }
+  .glyph.small {
+    width: 30px;
+  }
+  .sideTop h2 {
+    font-size: 1.19rem;
+  }
+}
+@media (max-width: 740px) {
+  :root {
+    --header: 64px;
+    --sidebar: 100%;
+    --gutter: 12px;
+    --sheet: clamp(245px, 40dvh, 397px);
+  }
+  .topbar {
+    grid-template-columns: auto 1fr auto;
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .tabs {
+    justify-self: center;
+    border-radius: 11px;
+    padding: 3px;
+  }
+  .tabs i {
+    top: 3px;
+    right: 3px;
+    width: calc(50% - 3px);
+    height: calc(100% - 6px);
+    border-radius: 8px;
+  }
+  .tabs button {
+    height: 33px;
+    width: 78px;
+    gap: 7px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .brand h1 {
+    font-size: 1.6rem;
+  }
+  .brand img {
+    width: 28px;
+    height: 35px;
+  }
+  .actions .square,
+  .clock {
+    min-height: 37px;
+    width: 37px;
+    padding: 0;
+    border-radius: 9px;
+  }
+  .clock bdi {
+    display: none;
+  }
+  .popover {
+    top: calc(100% + 11px);
+  }
+  .desk {
+    flex-direction: column;
+    min-width: 0;
+  }
+  .side {
+    height: var(--sheet);
+    min-height: 0;
+    width: 100%;
+    border: none;
+    border-top: var(--edge);
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: appear 0.28s var(--ease) both;
+    transition:
+      margin-bottom 0.43s var(--ease),
+      visibility 0.43s;
+  }
+  .folded .side {
+    margin-right: 0;
+    margin-bottom: calc(-1 * var(--sheet));
+  }
+  .fold {
+    top: auto;
+    bottom: var(--sheet);
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    height: 22px;
+    width: 68px;
+    border-radius: 12px 12px 0 0;
+    border: var(--edge);
+    border-bottom: 0;
+    transition: bottom 0.43s var(--ease);
+  }
+  .fold svg {
+    display: none;
+  }
+  .fold:after {
+    content: '';
+    width: 29px;
+    height: 3px;
+    border-radius: 4px;
+    background: #b4cbcf;
+  }
+  .fold:active:not(:disabled) {
+    transform: translateX(-50%);
+  }
+  .folded .fold {
+    bottom: 0;
+    right: auto;
+    height: 34px;
+    padding: 0 14px;
+    gap: 8px;
+    width: auto;
+  }
+  .folded .fold span {
+    display: inline;
+    font-size: 0.84rem;
+  }
+  .folded .fold:after {
+    display: none;
+  }
+  .folded .fold svg {
+    display: block;
+    width: 15px;
+  }
+  .sideTop {
+    min-height: 34px;
+    margin: 9px 15px 2px;
+  }
+  .sideTop h2 {
+    font-size: 1.12rem;
+  }
+  .sideTop small {
+    display: none;
+  }
+  .sideTop .square {
+    width: 31px;
+    min-height: 31px;
+  }
+  .sideTop .square svg {
+    width: 16px;
+  }
+  .search {
+    position: absolute;
+    top: 8px;
+    left: 12px;
+    margin: 0;
+    width: 46%;
+    max-width: 260px;
+  }
+  .search input {
+    height: 34px;
+    font-size: 0.88rem;
+  }
+  .atlasPanel .search {
+    left: 54px;
+    width: 40%;
+  }
+  .eventLine {
+    padding: 11px 8px;
+    gap: 11px;
+  }
+  .eventText,
+  .reading {
+    gap: 3px;
+  }
+  .panelFoot {
+    padding: 9px;
+  }
+  .mapStage {
+    min-height: 0;
+    height: auto;
+  }
+  .mapNote {
+    top: 11px;
+    left: 11px;
+  }
+  .mapNote .source,
+  .focusTitle {
+    height: 34px;
+    font-size: 0.84rem;
+    padding-inline: 10px;
+  }
+  .credit {
+    font-size: 0.61rem;
+    bottom: 2px;
+    left: 8px;
+  }
+  .mapActions {
+    bottom: 24px;
+    left: 9px;
+    flex-direction: column;
+    padding: 2px;
+    border-radius: 11px;
+  }
+  .mapActions button {
+    width: 32px;
+    height: 32px;
+  }
+  .mapActions hr {
+    height: 1px;
+    width: 18px;
+    margin: 2px 0;
+  }
+  .layerCard {
+    bottom: 25px;
+    left: 51px;
+    padding: 9px;
+    max-height: 90%;
+    overflow: auto;
+    z-index: 1;
+  }
+  .chart {
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 14px;
+  }
+  .analysis {
+    padding: 9px 10px 24px;
+    gap: 8px;
+    overflow: auto;
+  }
+  .analysisTop > .tool,
+  .analysisTop .picker select {
+    height: 36px;
+    min-height: 36px;
+    font-size: 0.9rem;
+    padding-block: 5px;
+  }
+  .chartTop h2 {
+    font-size: 1.06rem;
+  }
+  .chartTop p {
+    font-size: 0.83rem;
+    margin-top: 2px;
+  }
+  .chartTop .glyph {
+    display: block;
+    width: 38px;
+  }
+  .switch button {
+    padding: 6px 7px;
+  }
+  .chartFoot {
+    padding-top: 5px;
+    gap: 10px;
+  }
+  .chartFoot span {
+    font-size: 0.8rem;
+  }
+  .launcher {
+    padding: 24px 5vw;
+  }
+  .launcherHead {
+    gap: 11px 19px;
+  }
+  .launcherHead h2 {
+    font-size: 1.15rem;
+  }
+  .launcherHead .picker {
+    min-width: 145px;
+    max-width: 200px;
+  }
+  .appMatrix {
+    gap: 28px 9vw;
+  }
+  .appButton {
+    width: min(31vw, 157px);
+    gap: 10px;
+  }
+  .appButton.merged {
+    width: min(33vw, 167px);
+  }
+  .launchMiddle {
+    gap: 31px;
+    padding-top: 12px;
+  }
+  .modalBody {
+    padding: 17px;
+  }
+  dialog article > header {
+    padding: 13px 17px;
+  }
+}
+@media (max-width: 520px) {
+  .topbar {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .tabs button {
+    width: 60px;
+    gap: 4px;
+  }
+  .tabs svg.lucide {
+    display: none;
+  }
+  .actions {
+    gap: 4px;
+  }
+  .actions .square,
+  .clock {
+    width: 34px;
+    min-height: 35px;
+  }
+  .brand h1 {
+    font-size: 1.39rem;
+  }
+  .brand img {
+    width: 23px;
+  }
+  .atlasPanel .sideTop h2 {
+    font-size: 0.94rem;
+    max-width: 43%;
+    gap: 6px;
+  }
+  .sideTop h2 bdi {
+    font-size: 0.87rem;
+  }
+}
+@media (max-width: 375px) {
+  .brand h1 {
+    font-size: 1.25rem;
+  }
+  .brand img {
+    width: 19px;
+  }
+  .tabs button {
+    width: 53px;
+  }
+  .actions button {
+    max-width: 32px;
+  }
+  .actions .popover button {
+    max-width: none;
+  }
+  .atlasPanel .sideTop h2 {
+    font-size: 0.89rem;
+  }
+  .atlasPanel .search {
+    width: 35%;
+  }
+}
+@media (max-height: 700px) and (max-width: 740px) {
+  :root {
+    --sheet: 225px;
+  }
+  .graphs:not(.launch) .chartFoot {
+    display: none;
+  }
+  .credit {
+    display: none;
+  }
+  .mapActions {
+    bottom: 10px;
+  }
+  .mapActions button {
+    width: 30px;
+    height: 29px;
+  }
+}
+@media (max-height: 525px) {
+  :root {
+    --header: 54px;
+  }
+  .desk:not(.launch) {
+    flex-direction: row;
+  }
+  .desk:not(.launch) .side {
+    width: min(45vw, 319px);
+    height: 100%;
+    margin-bottom: 0;
+    transition:
+      margin-right 0.3s var(--ease),
+      visibility 0.3s;
+  }
+  .folded .side {
+    margin-right: calc(-1 * min(45vw, 319px));
+  }
+  .fold,
+  .folded .fold {
+    width: 31px;
+    top: 9px;
+    bottom: auto;
+    height: 33px;
+    left: auto;
+    right: min(45vw, 319px);
+    transform: none;
+    border-radius: 8px 0 0 8px;
+  }
+  .folded .fold {
+    right: 0;
+  }
+  .fold svg {
+    display: block;
+  }
+  .fold:after,
+  .folded .fold span {
+    display: none;
+  }
+  .mapActions {
+    flex-direction: row;
+    bottom: 12px;
+  }
+  .mapActions hr {
+    display: none;
+  }
+  .layerCard {
+    left: 10px;
+    bottom: 52px;
+    max-height: 75%;
+  }
+  .analysis {
+    padding: 4px 33px 7px 6px;
+    gap: 4px;
+  }
+  .chart {
+    padding: 6px;
+    gap: 3px;
+  }
+  .chartFoot,
+  .chartTop .glyph {
+    display: none;
+  }
+  .chartTop h2 {
+    font-size: 1rem;
+  }
+  .chartTop p {
+    font-size: 0.8rem;
+    margin: 0;
+  }
+  .chartTop .switch button {
+    padding: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

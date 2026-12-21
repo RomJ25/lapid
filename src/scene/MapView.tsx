@@ -1,0 +1,344 @@
+import { design } from './style'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Plus,
+  Minus,
+  Layers3,
+  Rotate3d,
+  Hand,
+  ImageDown,
+  Check,
+  RotateCcw,
+  MapPinned,
+  X,
+} from 'lucide-react'
+import { Director } from './director'
+import { defaultSettings, none, type Frame, type Target } from './overlay'
+import type { XY } from '../atlas/boundaries'
+import { download } from '../ui/common'
+type Props = {
+  frame: Frame
+  hover: number
+  select: (t: Target) => void
+  point: (i: number) => void
+  source: string
+}
+export function MapView({ frame, hover, select, point, source }: Props) {
+  const host = useRef<HTMLDivElement>(null),
+    view = useRef<Director | null>(null)
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [attempt, retry] = useState(0)
+  const [open, setOpen] = useState(false),
+    [orbit, setOrbit] = useState(false)
+  const [settings, setSettings] = useState(defaultSettings)
+  const latest = useRef({ select, point, orbit, frame })
+  latest.current = { select, point, orbit, frame }
+  useEffect(() => {
+    setState('loading')
+    const el = host.current!,
+      [background, terrain, ink] = Array.from(el.querySelectorAll('canvas'))
+    let alive = true
+    const d = (view.current = new Director({ background, terrain, ink }, latest.current.frame))
+    d.settings = settings
+    const size = () => d.resize(el.clientWidth, el.clientHeight)
+    const ro = new ResizeObserver(size)
+    ro.observe(el)
+    size()
+    d.start()
+      .then(() => {
+        if (alive) setState('ready')
+      })
+      .catch((e) => {
+        console.error(e)
+        if (alive) setState('failed')
+      })
+    void document.fonts?.ready.then(() => {
+      if (alive) d.redraw()
+    })
+    const pos = (ev: PointerEvent | WheelEvent): XY => {
+      const r = el.getBoundingClientRect()
+      return [ev.clientX - r.left, ev.clientY - r.top]
+    }
+    const touches = new Map<number, XY>()
+    let moved = false,
+      origin: XY = [0, 0],
+      distance = 0
+    function gap() {
+      const [a, b] = [...touches.values()]
+      return Math.hypot(a[0] - b[0], a[1] - b[1])
+    }
+    function hoverAt(ev: PointerEvent) {
+      const hit = d.point(...pos(ev))
+      d.hover(hit)
+      ink.style.cursor = hit.index >= 0 ? 'pointer' : 'grab'
+      latest.current.point(hit.index)
+    }
+    function down(ev: PointerEvent) {
+      if (ev.button !== 0) return
+      ink.setPointerCapture(ev.pointerId)
+      origin = pos(ev)
+      touches.set(ev.pointerId, origin)
+      moved = touches.size > 1
+      if (moved) distance = gap()
+    }
+    function move(ev: PointerEvent) {
+      const last = touches.get(ev.pointerId)
+      if (!last) {
+        if (!touches.size) hoverAt(ev)
+        return
+      }
+      const xy = pos(ev)
+      if (!moved && Math.hypot(xy[0] - origin[0], xy[1] - origin[1]) < 4) return
+      touches.set(ev.pointerId, xy)
+      moved = true
+      ink.style.cursor = 'grabbing'
+      d.hover(none)
+      latest.current.point(-1)
+      if (touches.size >= 2) {
+        const next = gap()
+        if (distance > 1) d.zoom(next / distance)
+        distance = next
+      } else d.move(xy[0] - last[0], xy[1] - last[1], ev.shiftKey || latest.current.orbit)
+    }
+    function release(ev: PointerEvent) {
+      if (!touches.delete(ev.pointerId)) return
+      if (ev.type === 'pointerup' && !moved && touches.size === 0) {
+        const hit = d.point(...pos(ev))
+        if (hit.index >= 0) latest.current.select(hit)
+      }
+      if (!touches.size) {
+        ink.style.cursor = 'grab'
+        d.hover(none)
+        latest.current.point(-1)
+      }
+    }
+    const leave = () => {
+      if (!touches.size) {
+        d.hover(none)
+        latest.current.point(-1)
+      }
+    }
+    const wheel = (ev: WheelEvent) => {
+      ev.preventDefault()
+      d.zoom(Math.exp(Math.max(-0.4, Math.min(0.4, -ev.deltaY * 0.0016))), pos(ev))
+    }
+    ink.addEventListener('pointerdown', down)
+    ink.addEventListener('pointermove', move)
+    ink.addEventListener('pointerup', release)
+    ink.addEventListener('pointercancel', release)
+    ink.addEventListener('lostpointercapture', release)
+    ink.addEventListener('pointerleave', leave)
+    ink.addEventListener('wheel', wheel, { passive: false })
+    return () => {
+      alive = false
+      ro.disconnect()
+      d.destroy()
+      view.current = null
+      ink.removeEventListener('pointerdown', down)
+      ink.removeEventListener('pointermove', move)
+      ink.removeEventListener('pointerup', release)
+      ink.removeEventListener('pointercancel', release)
+      ink.removeEventListener('lostpointercapture', release)
+      ink.removeEventListener('pointerleave', leave)
+      ink.removeEventListener('wheel', wheel)
+    }
+  }, [attempt])
+  useEffect(() => {
+    view.current?.setFrame(frame)
+  }, [frame])
+  useEffect(() => {
+    const d = view.current
+    if (d) {
+      d.settings = settings
+      d.redraw()
+    }
+  }, [settings])
+  useEffect(() => {
+    const d = view.current
+    if (d && d.focus.index !== hover) d.hover({ index: hover })
+  }, [hover])
+  useEffect(() => {
+    setOpen(false)
+    setOrbit(false)
+  }, [frame.atlas])
+  const fit = () => {
+    const d = view.current
+    if (d && d.loaded) d.animate(d.fitted(), design.flyMs)
+  }
+  const image = () =>
+    view.current?.image().toBlob((blob) => {
+      if (blob) download(blob, 'Halapid-map.png')
+    })
+  const subtitle = frame.atlas.places[frame.selected]?.name
+  return (
+    <section className="mapStage" aria-label="מפת תבליט של רצועת עזה">
+      <div ref={host} className="surfaces" onClick={() => setOpen(false)}>
+        <canvas />
+        <canvas />
+        <canvas
+          tabIndex={0}
+          role="img"
+          aria-label="מפה תלת־ממדית. חצים להזזה, מקש Shift וחצים לסיבוב, פלוס ומינוס לשינוי המרחק ומקש בית למרכוז"
+          onKeyDown={(e) => {
+            const d = view.current
+            if (!d) return
+            const dx = e.key === 'ArrowLeft' ? 24 : e.key === 'ArrowRight' ? -24 : 0
+            const dy = e.key === 'ArrowUp' ? 24 : e.key === 'ArrowDown' ? -24 : 0
+            if (dx || dy) {
+              e.preventDefault()
+              d.move(dx, dy, e.shiftKey || orbit)
+            }
+            if (e.key === '+' || e.key === '=') d.zoom(1.3, undefined, true)
+            if (e.key === '-') d.zoom(0.77, undefined, true)
+            if (e.key === 'Home') {
+              e.preventDefault()
+              fit()
+            }
+          }}
+        />
+      </div>
+      {state !== 'ready' && (
+        <div className="loading" role="status">
+          {state === 'loading' ? (
+            <>
+              <i />
+              טוען את התבליט…
+            </>
+          ) : (
+            <>
+              <span>לא ניתן לטעון את קובצי התבליט.</span>
+              <button className="tool" onClick={() => retry((v) => v + 1)}>
+                <RotateCcw />
+                ניסיון נוסף
+              </button>
+            </>
+          )}
+        </div>
+      )}
+      {state === 'ready' && (
+        <>
+          <div className="mapNote" key={subtitle || source}>
+            {subtitle ? (
+              <button className="focusTitle glass" onClick={() => select(none)}>
+                <MapPinned />
+                <span>{subtitle}</span>
+                <X />
+              </button>
+            ) : (
+              <span className="source glass">
+                <i />
+                {source}
+              </span>
+            )}
+          </div>
+          <div className="mapActions glass">
+            <button
+              aria-label="התקרבות"
+              title="התקרבות"
+              onClick={() => view.current?.zoom(1.35, undefined, true)}
+            >
+              <Plus />
+            </button>
+            <button
+              aria-label="התרחקות"
+              title="התרחקות"
+              onClick={() => view.current?.zoom(1 / 1.35, undefined, true)}
+            >
+              <Minus />
+            </button>
+            <hr />
+            <button title="מרכוז המפה" aria-label="מרכוז המפה" onClick={fit}>
+              <svg className="compass" viewBox="0 0 36 36" aria-hidden="true">
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.5"
+                  fill="#11232d"
+                  stroke="#bbd7df"
+                  strokeWidth=".85"
+                />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="13.5"
+                  fill="none"
+                  stroke="#83a0ae"
+                  strokeWidth="2"
+                  strokeDasharray=".8 3.44"
+                />
+                <g className="needle">
+                  <path d="M18 4 23 20 18 17 13 20Z" fill="#ffae79" />
+                  <path d="M18 32 13 20 18 22 23 20Z" fill="#c1eeea" />
+                </g>
+              </svg>
+            </button>
+            <button
+              title={orbit ? 'מעבר להזזה' : 'סיבוב והטיה בגרירה'}
+              aria-label="סיבוב והטיה בגרירה"
+              aria-pressed={orbit}
+              onClick={() => setOrbit(!orbit)}
+            >
+              {orbit ? <Hand /> : <Rotate3d />}
+            </button>
+            <hr />
+            <button
+              title="אפשרויות תצוגה"
+              aria-label="אפשרויות תצוגה"
+              aria-expanded={open}
+              onClick={() => setOpen(!open)}
+            >
+              <Layers3 />
+            </button>
+          </div>
+          {open && (
+            <div className="layerCard glass">
+              <h3>תצוגת המפה</h3>
+              <button
+                aria-pressed={settings.labels}
+                onClick={() => setSettings({ ...settings, labels: !settings.labels })}
+              >
+                שמות על המפה{settings.labels && <Check />}
+              </button>
+              <>
+                <button
+                  aria-pressed={settings.outlines}
+                  onClick={() => setSettings({ ...settings, outlines: !settings.outlines })}
+                >
+                  קווי גבול{settings.outlines && <Check />}
+                </button>
+                <label>
+                  עוצמת הצבע
+                  <input
+                    type="range"
+                    min="0"
+                    max="0.65"
+                    step=".01"
+                    value={settings.opacity}
+                    onChange={(e) => setSettings({ ...settings, opacity: +e.target.value })}
+                  />
+                </label>
+              </>
+              <button onClick={image}>
+                שמירת תמונה
+                <ImageDown />
+              </button>
+              <button
+                onClick={() => {
+                  setSettings(defaultSettings)
+                  setOrbit(false)
+                  fit()
+                }}
+              >
+                איפוס תצוגה
+                <RotateCcw />
+              </button>
+            </div>
+          )}
+          <div className="credit" dir="ltr">
+            EOX · Copernicus 2016–17 · Mapzen · OCHA
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
