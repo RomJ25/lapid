@@ -1,0 +1,1919 @@
+diff --git a/src/styles/workspace.css b/src/styles/workspace.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..fc6b589ace6b2d1cd012e884adcd02df880c4300
+--- /dev/null
++++ b/src/styles/workspace.css
+@@ -0,0 +1,923 @@
++/* The header, map, study and list share the same outer guides. Offsets stay
++   relative to the available desk, including the offline banner and safe areas. */
++:root {
++  --workspace-gap: clamp(12px, 1.32vw, 24px);
++  --shell-edge: clamp(14px, 1.6vw, 28px);
++  --shell-radius: clamp(17px, 1.4vw, 24px);
++  --panel-stroke: #99bed42e;
++  --panel-tint: #0e2230;
++  --sea: #86e3d8;
++  --back: #07121d;
++  --faint: #aac1cf;
++  --ease: cubic-bezier(0.19, 0.82, 0.22, 1);
++  --control: #172e3d;
++  --header: clamp(74px, 8.9dvh, 94px);
++  --edge: 1px solid var(--panel-stroke);
++  --transition-in: 440ms;
++  --transition-sweep: 760ms;
++}
++html,
++body,
++.shell {
++  margin: 0;
++  background: #07121d;
++}
++.shell {
++  padding: max(env(safe-area-inset-top), 0px) max(env(safe-area-inset-right), 0px) 0
++    max(env(safe-area-inset-left), 0px);
++}
++.topbar {
++  border: 0;
++  box-shadow: none;
++  background:
++    radial-gradient(220px 80px at 99% 28%, #ff914112, transparent),
++    linear-gradient(180deg, #0d1f2b, #091925 85%, #091925);
++  padding-inline: var(--shell-edge);
++}
++.brandText {
++  border-color: var(--panel-stroke);
++}
++.brandText small {
++  font-size: 0.875rem;
++}
++.tabs,
++.actions button:not(.clockBox *) {
++  border-color: var(--panel-stroke);
++}
++.tabs {
++  background: #050f18;
++}
++.tabs i {
++  background: linear-gradient(148deg, #284959 0%, #1b3442);
++  border-color: #a4ebe63a;
++  box-shadow:
++    inset 0 1px #b2f7f312,
++    0 4px 13px #010a128a;
++}
++.actions > .square,
++.actions > .tool {
++  background: linear-gradient(#183040, #112634);
++}
++.actions > .square:hover,
++.actions > .tool:hover {
++  background: #213c4a;
++  border-color: #7293a8;
++}
++.desk {
++  --desk-pad: var(--shell-edge);
++  --slot: var(--sidebar);
++  --row-gap: var(--workspace-gap);
++  padding: 0 var(--desk-pad) max(var(--desk-pad), env(safe-area-inset-bottom));
++  gap: var(--row-gap);
++  background:
++    radial-gradient(ellipse at 10% 22%, #15384c29, transparent 72%),
++    linear-gradient(180deg, #091925 0%, #06101a 100%);
++  overflow: hidden;
++}
++.desk > .mapStage,
++.desk > .side,
++.desk > .launcher {
++  border: 1px solid var(--panel-stroke);
++  border-radius: var(--shell-radius);
++  box-shadow:
++    inset 0 1px 0 #b5d8e80a,
++    0 12px 26px #01091133;
++}
++.desk > .mapStage {
++  background: #091d27;
++  overflow: hidden;
++}
++.desk > .launcher {
++  background: radial-gradient(ellipse at 50% 40%, #1b3848 0, #102534 46%, #0a1924 100%);
++}
++.desk > .side {
++  --side-inset: clamp(14px, 1.4vw, 23px);
++  position: relative;
++  overflow: hidden;
++  min-height: 0;
++  background: linear-gradient(145deg, #152f3e 0%, #102330 36%, #0d1e2a 100%);
++  width: var(--slot);
++}
++.desk .sideTop {
++  min-height: 38px;
++  margin: var(--side-inset) var(--side-inset) 14px;
++  padding-left: 47px;
++}
++.desk .sideTop h2 {
++  font-size: 1.16rem;
++  letter-spacing: -0.02em;
++}
++.desk .sideTop small {
++  overflow: hidden;
++  white-space: nowrap;
++  text-overflow: ellipsis;
++}
++.desk .search {
++  margin-inline: var(--side-inset);
++  border-color: #9dc2d127;
++  background: #0819259c;
++  border-radius: 12px;
++}
++.desk .search:focus-within {
++  border-color: #79c9c78a;
++}
++.desk .nameRow.active {
++  border-color: #b4e8e73b;
++  background: #274755;
++}
++.desk .feedItems,
++.desk .places {
++  padding: 0 10px 10px 6px;
++}
++.desk .scroll {
++  scrollbar-color: #395568 transparent;
++}
++.desk .nameRow + .nameRow {
++  margin-top: 2px;
++}
++.desk .mapHint {
++  margin-top: auto;
++}
++.desk .event {
++  border-radius: 12px;
++  margin: 6px 2px;
++  overflow: hidden;
++  border-inline-start-width: 2px;
++}
++.desk .event[data-related='true'],
++.desk .sampleRow[data-related='true'] {
++  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 60%, transparent) inset;
++  background: color-mix(in srgb, var(--tone) 13%, #102230);
++}
++.desk .event.picked {
++  box-shadow: 0 0 0 1px var(--tone) inset;
++}
++.desk .dateBreak {
++  background: #102432fa;
++  backdrop-filter: blur(12px);
++  font-weight: 500;
++  font-size: 0.875rem;
++  color: #b4cfdd;
++  border-bottom-color: #6889a02b;
++  box-shadow: none;
++}
++.desk .panelFoot {
++  flex-shrink: 0;
++  min-height: 45px;
++}
++.feedToggle {
++  display: grid;
++  grid-template-columns: 1fr 1fr;
++  background: #091925ab;
++  margin: 0 var(--side-inset) 9px;
++  border-radius: 12px;
++  border: var(--edge);
++  padding: 3px;
++  gap: 3px;
++}
++.feedToggle button {
++  padding: 8px 2px;
++  color: #abc2cc;
++  font-size: 0.88rem;
++  border-radius: 9px;
++}
++.feedToggle button[aria-pressed='true'] {
++  color: #e4f5f6;
++  background: #213f4e;
++  box-shadow:
++    0 2px 4px #06152238,
++    inset 0 1px #ceeeff0c;
++}
++.feedToggle button:focus-visible {
++  outline-offset: -2px;
++}
++.feedItems .empty.quiet {
++  height: auto;
++  flex-shrink: 0;
++  display: flex;
++  flex-direction: row;
++  min-height: 0;
++  background: #53e3c40a;
++  gap: 8px;
++  color: #93dfd2;
++  border-radius: 12px;
++  padding: 13px 5px;
++  margin: 2px 4px 8px;
++}
++.feedItems .empty.quiet svg.lucide {
++  width: 18px;
++  height: 18px;
++}
++.feedItems .empty.quiet strong {
++  font-size: 0.875rem;
++  font-weight: 400;
++}
++.sampleRow {
++  display: flex;
++  width: 100%;
++  gap: 12px;
++  padding: 14px 10px;
++  text-align: start;
++  justify-content: flex-start;
++  border-bottom: 1px solid #b6d8e316;
++  border-radius: 8px;
++  scroll-margin-top: 40px;
++}
++.sampleRow:hover,
++.sampleRow.picked {
++  background: #1f3948;
++}
++.sampleRow .glyph.small {
++  width: 26px;
++  height: 26px;
++}
++.sampleRow > span:nth-child(2) {
++  font-size: 0.96rem;
++  display: grid;
++  gap: 5px;
++  min-width: 0;
++  overflow: hidden;
++}
++.sampleRow > span:nth-child(2) > small {
++  color: var(--tone);
++  font-size: 0.82rem;
++}
++.sampleRow .reading {
++  margin-inline-start: auto;
++}
++.sampleRow .reading bdi {
++  color: #e4f1f4;
++}
++.sampleRow time,
++.event time {
++  font-size: 0.875rem;
++}
++.feedItems {
++  animation: deskFade 0.24s var(--ease);
++}
++/* In a wide layout the collapse control sits completely inside the list.
++   A folded workspace has its own reserved spot for the reverse action. */
++.desk > .fold,
++.desk.folded > .fold {
++  --fold-pos: clamp(14px, 1.4vw, 23px);
++  border: var(--edge);
++  position: absolute;
++  left: auto;
++  bottom: auto;
++  top: calc(var(--fold-pos) + 1px);
++  right: calc(var(--desk-pad) + var(--slot) - var(--fold-pos) - 39px);
++  width: 38px;
++  height: 38px;
++  border-radius: 11px;
++  transform: none;
++  box-shadow: inset 0 1px #d1f7ff0f;
++  transition:
++    background-color 0.2s,
++    right 0.46s var(--ease);
++}
++.desk > .fold svg {
++  display: block;
++  width: 18px;
++  height: 18px;
++}
++.desk > .fold:after,
++.desk > .fold span {
++  display: none;
++}
++.desk.folded > .side {
++  margin-right: calc(-1 * (var(--slot) + var(--row-gap)));
++  opacity: 0;
++  pointer-events: none;
++}
++.desk > .side {
++  transition:
++    margin-right 0.46s var(--ease),
++    opacity 0.27s var(--ease),
++    visibility 0.43s;
++}
++.desk.folded > .fold {
++  right: calc(var(--desk-pad) + var(--fold-pos));
++  background: #192f3de8;
++}
++.desk > .fold:hover {
++  background: #294955;
++}
++.desk > .fold:active:not(:disabled) {
++  transform: scale(0.96);
++}
++.desk[data-page='study'].folded .plotHeader {
++  padding-inline-start: 46px;
++}
++.desk[data-page='study'].folded > .fold {
++  top: calc(var(--card-inset, 22px) + 7px);
++}
++.desk > .launcher .appButton {
++  animation: launchIn 0.55s var(--ease) backwards;
++}
++.desk > .launcher .appButton:nth-child(2) {
++  animation-delay: 55ms;
++}
++.desk > .launcher .appButton:nth-child(3) {
++  animation-delay: 110ms;
++}
++.desk > .launcher .appButton:nth-child(n + 4) {
++  animation-delay: 165ms;
++}
++.desk > .launcher .merged {
++  animation-delay: 220ms;
++}
++.appButton .appArt {
++  will-change: auto;
++}
++.appButton:focus-visible {
++  outline-offset: 7px;
++}
++@keyframes launchIn {
++  from {
++    opacity: 0;
++    transform: translateY(22px) scale(0.9);
++  }
++  to {
++    opacity: 1;
++    transform: none;
++  }
++}
++@keyframes deskFade {
++  from {
++    opacity: 0.18;
++  }
++  to {
++    opacity: 1;
++  }
++}
++@keyframes workspaceIn {
++  0% {
++    transform: translateY(12px) scale(0.99);
++    opacity: 0.2;
++  }
++  100% {
++    transform: none;
++    opacity: 1;
++  }
++}
++@keyframes workspaceOut {
++  to {
++    transform: translateY(-8px) scale(0.993);
++    opacity: 0;
++  }
++}
++/* A browser snapshot and the fallback entrance must never both scale a panel.
++   The native flag persists until a non-native navigation, so removing the
++   snapshot cannot replay the fallback animation underneath it. */
++.appSymbol {
++  display: block;
++  width: 100%;
++  aspect-ratio: 1;
++}
++@keyframes plotOut {
++  to {
++    transform: translateY(-5px);
++    opacity: 0;
++  }
++}
++@keyframes plotIn {
++  from {
++    transform: translateY(8px);
++    opacity: 0;
++  }
++}
++@keyframes glassIn {
++  from {
++    opacity: 0;
++    backdrop-filter: blur(0);
++  }
++}
++@media (prefers-reduced-motion: no-preference) {
++  :root[data-motion='scene'] .desk {
++    view-transition-name: lapid-workspace;
++  }
++  :root[data-motion='plot'] .plot {
++    view-transition-name: lapid-plot;
++  }
++  :root[data-native-navigation] .desk > .analysis,
++  :root[data-native-navigation] .desk > .launcher {
++    animation: none;
++  }
++  ::view-transition-group(*) {
++    animation-duration: 460ms;
++    animation-timing-function: var(--ease);
++  }
++  ::view-transition-group(lapid-icon) {
++    z-index: 4;
++    animation-duration: 540ms;
++    animation-timing-function: cubic-bezier(0.18, 0.74, 0.18, 1);
++  }
++  ::view-transition-old(lapid-icon),
++  ::view-transition-new(lapid-icon) {
++    height: 100%;
++    object-fit: contain;
++    animation-duration: 380ms;
++  }
++  ::view-transition-old(root) {
++    animation: none;
++    opacity: 0;
++  }
++  ::view-transition-new(root) {
++    animation: none;
++    mix-blend-mode: normal;
++  }
++  ::view-transition-old(lapid-workspace) {
++    animation: workspaceOut 225ms ease both;
++  }
++  ::view-transition-new(lapid-workspace) {
++    animation: workspaceIn 415ms 55ms var(--ease) both;
++  }
++  ::view-transition-group(lapid-plot) {
++    animation-duration: 295ms;
++  }
++  ::view-transition-old(lapid-plot) {
++    animation: plotOut 145ms ease-in both;
++  }
++  ::view-transition-new(lapid-plot) {
++    animation: plotIn 260ms 45ms var(--ease) both;
++  }
++  .desk > .analysis,
++  .desk > .launcher {
++    animation: workspaceIn var(--transition-in) var(--ease) both;
++  }
++  dialog[open]::backdrop {
++    animation: glassIn 220ms ease-out both;
++  }
++  .event .inlineDetail {
++    animation: plotIn 260ms var(--ease);
++  }
++}
++
++/* Use one consistent row for the clock scope or the district list title. */
++.sideSr {
++  position: absolute;
++  width: 1px;
++  height: 1px;
++  clip-path: inset(50%);
++  overflow: hidden;
++  white-space: nowrap;
++}
++.desk .sideTop,
++.desk .search,
++.desk .feedToggle {
++  flex-shrink: 0;
++}
++.desk .sideTop h2 {
++  display: block;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  min-width: 0;
++}
++.desk .sideTop small {
++  flex: none;
++  color: var(--faint);
++  font-size: 0.81rem;
++}
++.desk .search {
++  gap: 9px;
++  margin-bottom: 12px;
++  transition:
++    background-color 0.18s,
++    border-color 0.18s;
++}
++.desk .search input {
++  flex: 1;
++  min-width: 0;
++}
++.desk .search input::-webkit-search-cancel-button {
++  display: none;
++}
++.desk .clearSearch {
++  min-height: 32px;
++  min-width: 32px;
++  color: var(--faint);
++}
++.desk .clearSearch:hover,
++.desk .feedPage button:hover {
++  color: var(--sea);
++  background: #a5e0d510;
++}
++.desk .resultCount {
++  color: #bfd6e2;
++  padding-inline-start: 10px;
++  border-inline-start: 1px solid #92b7c63d;
++}
++.desk .resultCount bdi,
++.desk .feedToggle bdi,
++.desk .feedPage bdi {
++  font:
++    550 0.81rem Inter,
++    sans-serif;
++  font-variant-numeric: tabular-nums;
++  white-space: nowrap;
++}
++.desk .nameButton {
++  min-width: 0;
++}
++.desk .nameButton .lucide {
++  opacity: 0;
++}
++.desk .nameRow:is(.hover, .active, :focus-within) .lucide {
++  opacity: 1;
++}
++.desk .atlasPanel .nameRow.active {
++  background: linear-gradient(270deg, #26545f, #1c3948);
++  box-shadow: inset -3px 0 var(--sea);
++}
++.desk .atlasPanel .panelFoot bdi {
++  color: #c6d8de;
++  overflow: hidden;
++  white-space: nowrap;
++  text-overflow: ellipsis;
++  font-size: 0.83rem;
++  padding-inline-start: 10px;
++  border-inline-start: var(--edge);
++}
++.desk .feedToggle {
++  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
++}
++.desk .feedToggle button {
++  gap: 6px;
++  flex-wrap: wrap;
++  white-space: normal;
++  min-width: 0;
++  transition:
++    color 0.18s,
++    background-color 0.18s;
++}
++.desk .feedToggle bdi {
++  border-radius: 6px;
++  min-width: 21px;
++  padding: 3px 5px;
++  color: #abc4d3;
++  background: #8fc7ed0c;
++  font-size: 0.76rem;
++}
++.desk .feedToggle button[aria-pressed='true'] bdi {
++  color: #a0f6ec;
++  background: #7bd6cc18;
++}
++.desk .feedToggle button:hover {
++  color: #fff;
++}
++.desk .feedItems .empty:not(.quiet),
++.desk .places .empty {
++  height: auto;
++  padding: 22px 14px;
++}
++.desk .feedPage {
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: space-between;
++  align-items: center;
++  min-height: 31px;
++  padding-inline: 8px;
++  font-size: 0.81rem;
++  color: var(--faint);
++}
++.desk .feedPage button {
++  color: var(--sea);
++  gap: 4px;
++  padding: 6px;
++}
++.desk .feedPage button svg {
++  width: 15px;
++  height: 15px;
++}
++.desk .feedItems .event,
++.desk .feedItems .eventLine {
++  scroll-margin-block: 40px 8px;
++}
++.desk .sampleRow > span:nth-child(2),
++.desk .inlineDetail button {
++  overflow-wrap: anywhere;
++  white-space: normal;
++}
++.desk .feed .inlineDetail > div {
++  flex-direction: column;
++  align-items: stretch;
++}
++.desk .feed .inlineDetail button {
++  justify-content: flex-start;
++  min-height: 36px;
++}
++.desk .feed .inlineDetail .drill {
++  background: none;
++  border-color: transparent;
++  color: #c6d6dd;
++}
++.desk .feed .inlineDetail .drill:hover {
++  background: #a7c8da10;
++}
++.desk .sampleRow.picked {
++  box-shadow: 0 0 0 1px var(--sea) inset;
++}
++.desk .side > .panelFoot {
++  background: #091a2596;
++}
++.desk .side > .panelFoot:hover {
++  background: #163340;
++}
++
++@media (max-width: 970px) {
++  .desk .sideTop small {
++    display: none;
++  }
++  .desk .sideTop h2 {
++    font-size: 1.08rem;
++  }
++}
++@media (max-width: 740px) and (min-height: 526px) {
++  :root {
++    --header: 64px;
++    --shell-edge: 9px;
++    --workspace-gap: 8px;
++    --shell-radius: 16px;
++  }
++  .desk {
++    --sheet: clamp(178px, 32dvh, 312px);
++  }
++  .desk > .side {
++    margin-right: 0;
++    height: var(--sheet);
++    width: 100%;
++    transition:
++      margin-bottom 0.44s var(--ease),
++      opacity 0.3s,
++      visibility 0.42s;
++    --side-inset: 13px;
++    padding-bottom: 0;
++  }
++  .desk.folded > .side {
++    margin-right: 0;
++    margin-bottom: calc(-1 * (var(--sheet) + var(--row-gap)));
++  }
++  /* The sheet reserves a physical left gutter for the fold control.
++     The heading is still accessible. Search and counts share the row. */
++  .desk .side .sideTop {
++    position: absolute;
++    margin: 0;
++    width: 1px;
++    height: 1px;
++    min-height: 0;
++    padding: 0;
++    clip-path: inset(50%);
++    overflow: hidden;
++  }
++  .desk .atlasPanel .search,
++  .desk .feedToggle {
++    position: static;
++    inset: auto;
++    margin: 9px 10px 7px 53px;
++    width: auto;
++    max-width: none;
++    min-height: 36px;
++  }
++  .desk .atlasPanel .search {
++    padding-inline: 9px;
++    gap: 6px;
++  }
++  .desk .atlasPanel .search svg {
++    width: 16px;
++    height: 16px;
++  }
++  .desk .atlasPanel .search input {
++    height: 36px;
++    font-size: 1rem;
++  }
++  .desk .panelFoot {
++    min-height: 36px;
++    padding: 7px;
++  }
++  .desk .feedToggle button {
++    gap: 4px;
++    font-size: 0.82rem;
++    padding: 5px 0;
++  }
++  .desk .feedToggle bdi {
++    font-size: 0.72rem;
++    padding: 2px 4px;
++  }
++  .desk .feedItems .empty:not(.quiet),
++  .desk .places .empty {
++    min-height: 0;
++    padding: 12px 6px;
++    gap: 6px;
++  }
++  .desk .feedItems .empty.quiet {
++    padding: 7px;
++    margin-bottom: 4px;
++  }
++  .desk .sampleRow {
++    padding: 9px 8px;
++  }
++  .desk > .fold,
++  .desk.folded > .fold,
++  .desk[data-page='study'].folded > .fold {
++    top: auto;
++    bottom: calc(max(var(--desk-pad), env(safe-area-inset-bottom)) + var(--sheet) - 45px);
++    left: calc(var(--desk-pad) + 10px);
++    right: auto;
++    width: 35px;
++    height: 35px;
++    transition: bottom 0.44s var(--ease);
++  }
++  .desk > .fold svg {
++    transform: rotate(90deg);
++  }
++  .desk.folded > .fold,
++  .desk[data-page='study'].folded > .fold {
++    bottom: calc(max(var(--desk-pad), env(safe-area-inset-bottom)) + 10px);
++  }
++  .desk.folded.geo > .fold {
++    left: auto;
++    right: calc(var(--desk-pad) + 11px);
++    bottom: auto;
++    top: 12px;
++  }
++  .desk[data-page='study'].folded .plotHeader {
++    padding-inline-start: 0;
++  }
++  .desk[data-page='study'].folded .plotFoot {
++    padding-left: 41px;
++    min-height: 35px;
++  }
++  .desk .appButton {
++    width: min(32vw, 138px);
++  }
++}
++@media (max-height: 525px) {
++  :root {
++    --header: 54px;
++    --shell-edge: 7px;
++    --workspace-gap: 7px;
++    --shell-radius: 12px;
++  }
++  .desk {
++    --slot: min(39vw, 308px);
++  }
++  .desk:not(.launch) > .side {
++    width: var(--slot);
++    height: 100%;
++  }
++  .desk > .side {
++    --side-inset: 9px;
++  }
++  .desk > .fold,
++  .desk.folded > .fold {
++    --fold-pos: 9px;
++    top: 9px;
++  }
++  .desk .sideTop {
++    padding-left: 46px;
++  }
++  .desk .atlasPanel .search {
++    position: relative;
++    inset: auto;
++    width: auto;
++    max-width: none;
++    margin: 0 9px 8px;
++  }
++  .desk .sideTop h2 {
++    font-size: 0.95rem;
++    gap: 4px;
++  }
++  .desk .sideTop small,
++  .desk .brandText,
++  .desk .panelFoot span {
++    display: none;
++  }
++  .desk .feedToggle {
++    margin: 0 9px 6px;
++  }
++  .desk .feedToggle button {
++    font-size: 0.8rem;
++    padding: 4px 0;
++  }
++  .desk .sideTop {
++    margin-bottom: 7px;
++  }
++  .desk .sampleRow {
++    padding: 9px 6px;
++    gap: 5px;
++  }
++  .desk .sampleRow .glyph,
++  .desk .feed .severityBadge {
++    display: none;
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  .desk *,
++  .desk *::before,
++  .desk *::after {
++    animation: none !important;
++    transition: none !important;
++  }
++}
++
++/* Terrain and legend share the same layer geometry. */
++.desk .atlasPanel .nameButton .placeShape {
++  flex: 0 0 auto;
++  width: 42px;
++  height: 42px;
++  margin-inline-start: 0;
++  overflow: visible;
++  opacity: 0.93;
++  transition:
++    transform 0.32s var(--ease),
++    opacity 0.23s;
++}
++.desk .atlasPanel .nameRow:is(.active, .hover, :focus-within) .placeShape {
++  transform: translateY(-2px) scale(1.08);
++  opacity: 1;
++}
++.desk .atlasPanel .nameButton {
++  gap: 14px;
++}
++.desk .atlasPanel .nameRow:not(.active):is(.hover, :focus-within) {
++  background: linear-gradient(270deg, #8fdcea12, #8fdcea06);
++}
++.desk .mapStage .surfaces canvas:nth-child(2) {
++  filter: none;
++}
++.desk .mapActions {
++  background: linear-gradient(145deg, #172d3ee3, #081623ef);
++  border-color: #b4e6fc38;
++  box-shadow:
++    0 6px 18px #020f1d42,
++    inset 0 1px #e6faff09;
++}
++.desk .mapActions .mapTour {
++  width: 80px;
++  border: 1px solid #78d8e43d;
++  background: #38798635;
++  color: #a5efe6;
++  font-size: 0.89rem;
++  direction: rtl;
++  margin-inline-start: 2px;
++}
++.desk .mapActions .mapTour[aria-pressed='true'] {
++  color: #ffdcaf;
++  background: #74512d40;
++  border-color: #f7cd9154;
++}
++.desk .mapActions .mapTour svg {
++  width: 13px;
++  height: 13px;
++}
++.desk .mapActions .mapTour:hover {
++  background: #579daf40;
++}
++.desk .mapStage .layerCard {
++  background: linear-gradient(135deg, #163440f2, #0a1e2bf7);
++  max-height: calc(100% - 103px);
++  overflow: auto;
++}
++.desk .layerCard label span {
++  display: flex;
++  justify-content: space-between;
++}
++.desk .layerCard label bdi {
++  color: #9eeddd;
++  font:
++    500 0.84rem Inter,
++    sans-serif;
++  font-variant-numeric: tabular-nums;
++}
++.desk .layerCard input[type='range'] {
++  width: 100%;
++  margin: 0;
++  accent-color: #78ddcf;
++}
++@media (max-width: 740px) {
++  .desk .atlasPanel .nameButton .placeShape {
++    width: 32px;
++    height: 32px;
++  }
++  .desk .mapStage .layerCard {
++    max-height: calc(100% - 40px);
++  }
++  .desk .mapActions .mapTour {
++    width: 32px;
++    margin: 0;
++  }
++  .mapTour span {
++    display: none;
++  }
++}
++@media (max-height: 525px) and (max-width: 740px) {
++  .desk .mapActions .mapTour {
++    width: 28px;
++  }
++}
++@media (prefers-reduced-motion: reduce) {
++  .desk .mapActions .mapTour {
++    display: none;
++  }
++}
+diff --git a/src/styles/plot.css b/src/styles/plot.css
+new file mode 100644
+index 0000000000000000000000000000000000000000..b20baf0d5d165c2c636e4bf45f17ed71c5abf4de
+--- /dev/null
++++ b/src/styles/plot.css
+@@ -0,0 +1,972 @@
++/* Component-local chart palette and geometry. LTR is confined to the time
++   axis, number values and the navigator. All other surfaces follow the page. */
++.desk[data-page='study'] {
++  --card-inset: clamp(17px, 1.65vw, 29px);
++}
++.desk > .analysis {
++  padding: 0;
++  gap: 0;
++  overflow: auto;
++  container-type: inline-size;
++  border-radius: var(--shell-radius, 20px);
++  min-height: 0;
++}
++.analysis .chart {
++  --studio-bg: #0c1d2b;
++  --track: #081825;
++  position: relative;
++  isolation: isolate;
++  min-width: 0;
++  min-height: 345px;
++  padding: var(--card-inset, 21px);
++  gap: clamp(10px, 1.65vh, 20px);
++  background: linear-gradient(158deg, #102735 0, #0a1c29 36%, #091924 100%);
++  border: 1px solid var(--panel-stroke, #8caabb33);
++  border-radius: var(--shell-radius, 20px);
++  box-shadow:
++    inset 0 1px 0 #cdeeff0c,
++    0 10px 30px #01091224;
++}
++.analysis .chart:before {
++  content: '';
++  position: absolute;
++  inset: 0;
++  z-index: -1;
++  border-radius: inherit;
++  pointer-events: none;
++  background: radial-gradient(
++    ellipse 450px 175px at 95% 2%,
++    color-mix(in srgb, var(--accent) 7%, transparent),
++    transparent
++  );
++}
++.plotHeader,
++.plotIdentity,
++.plotTitle label,
++.plotLegend,
++.plotLegend > *,
++.plotFoot,
++.plotFoot span,
++.coverage,
++.navigator,
++.hourInspector header {
++  display: flex;
++  align-items: center;
++}
++.plotHeader {
++  gap: 15px;
++  min-width: 0;
++  transition: padding-inline-start 0.46s var(--ease);
++}
++.plotHome {
++  flex: none;
++  width: 40px;
++  height: 40px;
++  border-radius: 12px;
++  border: 1px solid #97bcd22e;
++  background: #203b4b80;
++  color: #c2d9e6;
++}
++.plotHome:hover,
++.navigator button:enabled:hover {
++  background: #2a4555;
++  color: white;
++}
++.plotIdentity {
++  gap: 13px;
++  min-width: 0;
++  flex: 1;
++}
++.plotIcon {
++  display: block;
++  flex-shrink: 0;
++  width: 54px;
++  height: 54px;
++  filter: drop-shadow(0 5px 8px #06112070);
++}
++.plotIcon .glyph {
++  width: 100%;
++  height: 100%;
++}
++.plotTitle {
++  min-width: 0;
++}
++.plotTitle label {
++  gap: 7px;
++  position: relative;
++  max-width: 100%;
++  width: max-content;
++  cursor: pointer;
++  border-radius: 6px;
++}
++.plotTitle label:focus-within {
++  outline: 2px solid var(--accent);
++  outline-offset: 3px;
++}
++.plotTitle label svg.lucide {
++  width: 17px;
++  height: 17px;
++  color: #a5c6d7;
++}
++.plotTitle strong {
++  font-size: clamp(1.25rem, 1.78vw, 1.72rem);
++  font-weight: 700;
++  line-height: 1.3;
++  letter-spacing: -0.025em;
++  white-space: nowrap;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.plotTitle select {
++  position: absolute;
++  inset: 0;
++  opacity: 0;
++  width: 100%;
++  height: 100%;
++  font-size: 16px;
++  cursor: pointer;
++}
++.plotTitle p {
++  font-size: 0.89rem;
++  margin-top: 3px;
++  color: #abc5d2;
++  text-overflow: ellipsis;
++  overflow: hidden;
++  white-space: nowrap;
++}
++.plotHeader .switch {
++  flex: none;
++  position: relative;
++  margin: 0;
++  background: #071725b8;
++  border-radius: 13px;
++  gap: 0;
++  padding: 4px;
++}
++.plotHeader .switch:before {
++  content: '';
++  position: absolute;
++  z-index: -1;
++  inset-block: 4px;
++  right: 4px;
++  width: calc(50% - 4px);
++  border-radius: 9px;
++  box-shadow:
++    inset 0 1px #ceebff12,
++    0 3px 5px #0002;
++  background: #223e4e;
++  border: 1px solid #85adc21f;
++  box-sizing: border-box;
++  transition: transform 0.39s var(--ease);
++}
++.plotHeader .switch[data-mode='dist']:before {
++  transform: translateX(-100%);
++}
++.plotHeader .switch button {
++  width: 104px;
++  gap: 7px;
++  height: 36px;
++  padding: 0 9px;
++  font-size: 0.89rem;
++  box-shadow: none;
++  background: transparent;
++}
++.plotHeader .switch [aria-pressed='true'] {
++  color: #f0f9fe;
++}
++.plotHeader .switch [aria-pressed='true'] svg {
++  color: var(--accent);
++}
++.plotHeader .switch button:hover {
++  background: #d4eff609;
++}
++.plotLegend {
++  gap: clamp(11px, 1.45vw, 24px);
++  border-top: 1px solid #95bed022;
++  padding-top: clamp(9px, 1.7vh, 18px);
++  font-size: 0.9rem;
++  line-height: 1.3;
++  min-height: 0;
++  flex-wrap: wrap;
++  row-gap: 5px;
++}
++.plotLegend > * {
++  gap: 7px;
++  font-weight: 400;
++  color: #c1d3de;
++  min-height: 25px;
++}
++.plotLegend i {
++  width: 20px;
++  height: 0;
++  display: inline-block;
++  position: relative;
++  flex-shrink: 0;
++}
++.plotLegend .traceKey {
++  border-top: 2.5px solid var(--accent);
++}
++.plotLegend .alertKey {
++  border-top: 3px solid #ff9b63;
++  border-radius: 2px;
++}
++.traceKey:after {
++  content: '';
++  position: absolute;
++  width: 5px;
++  height: 5px;
++  left: 50%;
++  top: -1px;
++  transform: translate(-50%, -50%);
++  border-radius: 50%;
++  background: var(--accent);
++  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent);
++}
++.plotLegend button {
++  border-radius: 5px;
++  font-size: inherit;
++  gap: 6px;
++}
++.plotLegend button:disabled {
++  opacity: 1;
++}
++.plotLegend button:enabled:hover {
++  color: white;
++}
++.plotLegend button.meanKey[aria-pressed='false'] {
++  opacity: 0.55;
++  text-decoration: line-through;
++}
++.plotLegend .meanKey i {
++  border-top: 2px dashed #d2dbf8;
++}
++.plotLegend .limitKey i {
++  border-top: 2px dashed #ffb576;
++}
++.limitKey bdi {
++  color: #ffd1a2;
++  font-weight: 500;
++  letter-spacing: -0.02em;
++}
++.limitKey span {
++  color: #e6bb89;
++  font-size: 0.82rem;
++}
++.coverage {
++  margin-inline-start: auto;
++  color: #a1bac9;
++  font-size: 0.875rem;
++}
++.coverage svg.lucide {
++  width: 15px;
++  height: 15px;
++}
++.analysis .chart .plot {
++  flex: 1 1 0;
++  min-height: 154px;
++  position: relative;
++  margin: 0 -3px;
++  isolation: isolate;
++}
++.plot .plotSVG,
++.plot .sightline {
++  width: 100%;
++  height: 100%;
++  position: absolute;
++  inset: 0;
++  display: block;
++  overflow: visible;
++  outline-offset: 1px;
++  border-radius: 9px;
++}
++.plot .sightline,
++.plot .plotSVG * {
++  pointer-events: none;
++}
++.plot .plotSVG text {
++  font-family: Inter, sans-serif;
++  font-variant-numeric: tabular-nums;
++  fill: inherit;
++  font-size: inherit;
++  user-select: none;
++}
++.plot .plotSVG .plotGrid text {
++  fill: #9eb9c9;
++}
++.plot .plotSVG .plotGrid text[font-size] {
++  font-size: 12px;
++  opacity: 0.82;
++}
++.plot .plotSVG path,
++.plot .plotSVG line {
++  vector-effect: non-scaling-stroke;
++}
++.plotData {
++  color: #d0e4ec;
++}
++.plotData [data-bin] text {
++  fill: #c2d5e2;
++}
++.plot .plotSVG {
++  touch-action: pan-y;
++  cursor: crosshair;
++  user-select: none;
++  -webkit-user-select: none;
++  -webkit-tap-highlight-color: transparent;
++}
++.plot[data-selecting='true'] .plotSVG {
++  cursor: ew-resize;
++}
++.plot .plotSVG .peakNote[data-inspecting='true'] {
++  opacity: 0;
++  visibility: hidden;
++}
++.plot .plotSVG .peakNote {
++  transition: opacity 120ms ease;
++}
++.plot .traceTip {
++  pointer-events: none;
++  position: absolute;
++  z-index: 4;
++  display: grid;
++  grid-template-columns: minmax(0, 1fr);
++  gap: 4px;
++  border: 1px solid;
++  padding: 10px 13px 11px;
++  background: linear-gradient(134deg, #1a3445f7, #0a1926f5);
++  border-radius: 14px;
++  box-shadow:
++    inset 0 1px 0 #ffffff0b,
++    0 12px 27px #0008136b;
++  backdrop-filter: blur(15px);
++  color: #eff9fb;
++  font-size: 0.86rem;
++  line-height: 1.32;
++  white-space: nowrap;
++  /* A tip that swaps sides must not glide through the selected peak. */
++  transition: top 100ms var(--ease);
++  animation: tipIn 0.17s var(--ease);
++}
++.traceTip header,
++.traceTip > div {
++  display: flex;
++  gap: 8px;
++  justify-content: space-between;
++  align-items: center;
++}
++.traceTip header {
++  font-size: 0.8rem;
++  color: #c4dce8;
++}
++.traceTip header span,
++.traceTip strong {
++  min-width: 0;
++  text-overflow: ellipsis;
++  overflow: hidden;
++}
++.traceTip bdi,
++.traceTip strong,
++.plotFoot bdi,
++.plotLegend bdi {
++  font-family: Inter, sans-serif;
++  font-variant-numeric: tabular-nums;
++}
++.traceTip strong {
++  font-size: 1.21rem;
++  letter-spacing: -0.03em;
++}
++.traceTip small {
++  display: block;
++  color: #b9ceda;
++  font-size: 0.8rem;
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.plot .empty {
++  position: absolute;
++  inset: 0;
++  min-height: 0;
++  color: #bcd3dc;
++}
++.plot .empty strong {
++  font-weight: 500;
++}
++.plot .empty svg.lucide {
++  color: var(--accent);
++}
++.navigator {
++  gap: 6px;
++  min-width: 0;
++  flex-shrink: 0;
++}
++.navigator button {
++  border-radius: 9px;
++  flex: none;
++  width: 33px;
++  height: 34px;
++  background: #1d354469;
++  border: 1px solid #91c1d228;
++  color: #bbd7e5;
++}
++.navigator svg.lucide {
++  width: 17px;
++  height: 17px;
++}
++.overview {
++  position: relative;
++  flex: 1;
++  min-width: 0;
++  overflow: hidden;
++  height: 36px;
++  border-radius: 10px;
++  background: #071724;
++  touch-action: none;
++  cursor: crosshair;
++  user-select: none;
++}
++.overview svg {
++  width: 100%;
++  display: block;
++  height: 100%;
++}
++.brush {
++  position: absolute;
++  top: 0;
++  bottom: 0;
++  border-radius: 8px;
++  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
++  background: color-mix(in srgb, var(--accent) 7%, transparent);
++  box-shadow: 0 0 0 150vw #04101a88;
++  min-width: 4px;
++  cursor: grab;
++}
++.brush:active {
++  cursor: grabbing;
++}
++.brush i {
++  position: absolute;
++  top: 50%;
++  height: 15px;
++  width: 3px;
++  background: var(--accent);
++  margin-top: -7.5px;
++  border-radius: 4px;
++  left: 5px;
++  cursor: ew-resize;
++}
++.brush i + i {
++  left: auto;
++  right: 5px;
++}
++.plotFoot {
++  color: #a6bece;
++  justify-content: space-between;
++  gap: 8px;
++  border-top: 1px solid #a0c0cc20;
++  padding-top: clamp(8px, 1.4vh, 16px);
++  font-size: 0.875rem;
++  line-height: 1.3;
++}
++.plotFoot span {
++  gap: 10px;
++}
++.plotFoot .focusedValue {
++  font-weight: 600;
++  color: var(--accent);
++}
++.plotFoot > bdi {
++  font-size: 0.84rem;
++}
++.hourInspector {
++  display: grid;
++  gap: 13px;
++}
++.hourInspector section {
++  padding: 15px;
++  background: #0c1c28;
++  border-radius: 15px;
++  border: 1px solid #8ababd28;
++}
++.hourInspector header {
++  gap: 10px;
++}
++.hourInspector header strong {
++  flex: 1;
++  overflow-wrap: anywhere;
++}
++.hourInspector header span:last-child {
++  font-size: 0.9rem;
++  color: var(--tone);
++}
++.hourInspector .glyph.small {
++  width: 25px;
++  height: 25px;
++}
++.ratioLabel {
++  color: #bfd3dd;
++  font-size: 0.91rem;
++  margin-block: 10px 7px;
++}
++.ratioMeter {
++  background: #243846;
++  height: 5px;
++  border-radius: 3px;
++  position: relative;
++}
++.ratioMeter .meterLimit {
++  content: '';
++  border-left: 1px solid #ffcf89;
++  height: 13px;
++  position: absolute;
++  top: -4px;
++}
++.ratioMeter i {
++  height: 100%;
++  display: block;
++  border-radius: 3px;
++  transform-origin: left;
++  animation: readValue 0.5s var(--ease);
++}
++.hourInspector dl {
++  margin: 16px 0 2px;
++  display: grid;
++  grid-template-columns: repeat(2, minmax(0, 1fr));
++  gap: 12px;
++}
++.hourInspector dt {
++  font-size: 0.85rem;
++  color: #afc3ce;
++}
++.hourInspector dd {
++  margin: 1px 0 0;
++  text-align: right;
++  font:
++    540 1rem Inter,
++    sans-serif;
++}
++.hourInspector button {
++  margin-top: 13px;
++  width: 100%;
++}
++@keyframes drawHours {
++  from {
++    clip-path: inset(-10px 100% -10px -10px);
++    opacity: 0.4;
++  }
++  to {
++    clip-path: inset(-10px);
++    opacity: 1;
++  }
++}
++@keyframes dotIn {
++  from {
++    opacity: 0;
++  }
++  to {
++    opacity: 1;
++  }
++}
++@keyframes readValue {
++  from {
++    transform: scaleX(0);
++  }
++  to {
++    transform: scaleX(1);
++  }
++}
++@keyframes binsIn {
++  from {
++    transform: scaleY(0.03);
++    opacity: 0.24;
++  }
++  to {
++    transform: scaleY(1);
++    opacity: 1;
++  }
++}
++@keyframes tipIn {
++  from {
++    transform: translateY(4px) scale(0.96);
++    opacity: 0;
++  }
++  to {
++    transform: none;
++    opacity: 1;
++  }
++}
++@media (prefers-reduced-motion: no-preference) {
++  .plotData .penSweep,
++  .plotData .markerSweep {
++    transform-box: view-box;
++    animation: drawHours var(--transition-sweep, 760ms) cubic-bezier(0.35, 0.18, 0.15, 1) backwards;
++  }
++  .plotData .markerSweep {
++    animation-delay: 38ms;
++  }
++  .plotData .peakNote {
++    animation: dotIn 230ms 710ms ease-out backwards;
++  }
++
++  .barLift {
++    transform-box: fill-box;
++    transform-origin: bottom;
++    animation: binsIn 0.48s var(--ease) backwards;
++  }
++  .plotData [data-layer='average'] {
++    animation: dotIn 0.26s var(--ease);
++  }
++  .plotData [data-bin] rect {
++    transition: opacity 0.18s;
++  }
++}
++@container (max-width:695px) {
++  .plotHeader .switch button {
++    width: 42px;
++    height: 36px;
++  }
++  .plotHeader .switch button span {
++    display: none;
++  }
++  .plotLegend {
++    font-size: 0.86rem;
++    gap: 12px;
++  }
++  .plotLegend .limitKey span {
++    display: none;
++  }
++  .coverage svg.lucide {
++    display: none;
++  }
++  .plotFoot > bdi {
++    display: none;
++  }
++  .plotIcon {
++    width: 46px;
++    height: 46px;
++  }
++  .plotHeader,
++  .plotIdentity {
++    gap: 10px;
++  }
++}
++@container (max-width:535px) {
++  .analysis .chart,
++  .analysis:not(:has(.pointNote)) .chart {
++    padding: 13px 12px;
++    gap: 9px;
++    min-height: 316px;
++  }
++  .plotIdentity {
++    gap: 7px;
++  }
++  .plotIcon {
++    width: 36px;
++    height: 36px;
++  }
++  .plotTitle strong {
++    font-size: 1.09rem;
++  }
++  .plotTitle p {
++    font-size: 0.8rem;
++    margin-top: 1px;
++  }
++  .plotHeader {
++    gap: 9px;
++  }
++  .plotHeader .switch {
++    padding: 3px;
++  }
++  .plotHeader .switch:before {
++    inset-block: 3px;
++    right: 3px;
++    width: calc(50% - 3px);
++  }
++  .plotHeader .switch button {
++    width: 35px;
++    height: 32px;
++  }
++  .plotHome {
++    width: 35px;
++    height: 36px;
++  }
++  .plotLegend {
++    gap: 8px;
++    font-size: 0.83rem;
++    padding-top: 6px;
++  }
++  .plotLegend > * {
++    gap: 4px;
++  }
++  .plotLegend i {
++    width: 13px;
++  }
++  .plotLegend .coverage {
++    display: none;
++  }
++  .plotFoot {
++    padding-top: 7px;
++    font-size: 0.82rem;
++  }
++  .navigator {
++    gap: 4px;
++  }
++  .navigator button,
++  .overview {
++    height: 31px;
++  }
++  .analysis .chart .plot {
++    min-height: 140px;
++  }
++}
++@container (max-width:350px) {
++  .plotIcon {
++    display: none;
++  }
++  .plotLegend {
++    gap: 7px;
++    font-size: 0.8rem;
++  }
++  .plotLegend .traceKey,
++  .plotLegend .meanKey i {
++    display: none;
++  }
++}
++@media (max-height: 685px) {
++  .analysis .chart {
++    gap: 7px;
++  }
++  .plotHeader .plotIcon {
++    width: 37px;
++    height: 37px;
++  }
++  .plotLegend {
++    padding-top: 7px;
++  }
++  .plotFoot {
++    padding-top: 7px;
++  }
++}
++@media (max-height: 525px) {
++  .analysis .chart,
++  .analysis:not(:has(.pointNote)) .chart {
++    padding: 9px;
++    gap: 6px;
++    min-height: 260px;
++  }
++  .plotHeader .plotIcon,
++  .plotFoot {
++    display: none;
++  }
++  .plotTitle strong {
++    font-size: 1rem;
++  }
++  .plotLegend {
++    padding-top: 4px;
++  }
++  .analysis .chart .plot {
++    min-height: 124px;
++  }
++}
++
++.plot .plotSVG .plotHit {
++  pointer-events: all;
++}
++.traceTip[data-compact='true'] {
++  padding: 8px 10px;
++  gap: 3px;
++}
++.traceTip[data-compact='true']:has(header) small:last-child {
++  display: none;
++}
++.traceTip[data-compact='true'] strong {
++  font-size: 1rem;
++}
++.traceTip[data-compact='true'] small,
++.traceTip[data-compact='true'] header {
++  font-size: 0.77rem;
++}
++.traceTip[data-compact='true'] div > span {
++  font-size: 0.79rem;
++}
++@media (max-width: 740px) and (min-height: 526px) and (max-height: 610px) {
++  .desk[data-page='study'] {
++    --sheet: 164px;
++  }
++  .analysis .chart,
++  .analysis:not(:has(.pointNote)) .chart {
++    padding: 10px;
++    gap: 5px;
++    min-height: 275px;
++  }
++  .analysis .chart .plot {
++    min-height: 120px;
++  }
++  .plotLegend {
++    padding-top: 4px;
++  }
++  .plotFoot {
++    padding-top: 5px;
++  }
++  .desk:not(.folded) .plotFoot {
++    display: none;
++  }
++}
++
++/* The comparison uses the same time window, axes and navigator as the peak view. */
++.plotLegend .compareToggle {
++  background: #92dbeb0d;
++  color: #c5eeef;
++  border: 1px solid #7fc6d54d;
++  border-radius: 9px;
++  padding: 4px 10px;
++  min-height: 31px;
++  line-height: 1.18;
++}
++.plotLegend .compareToggle[aria-pressed='true'] {
++  color: #9ff2e9;
++  border-color: #5eddd283;
++  background: #57e4d61c;
++}
++.compareToggle svg.lucide {
++  height: 16px;
++  width: 16px;
++}
++.trackLegend {
++  min-height: 39px;
++  display: flex;
++  align-items: center;
++  gap: 6px;
++  overflow-x: auto;
++  overflow-y: hidden;
++  scrollbar-width: thin;
++  scroll-snap-type: x proximity;
++  padding-block: 2px;
++  flex-shrink: 0;
++}
++.trackLegend button {
++  flex: 1 0 151px;
++  min-width: 0;
++  scroll-snap-align: start;
++  border-radius: 9px;
++  padding: 7px 10px;
++  border: 1px solid #8aaabd26;
++  background: #0817258a;
++  color: #cfe1e9;
++  font-size: 0.87rem;
++  gap: 8px;
++  justify-content: flex-start;
++  line-height: 1.25;
++}
++.trackLegend button[aria-pressed='true'],
++.trackLegend button[data-strong='true'],
++.trackLegend button:enabled:hover {
++  color: #fff;
++  background: color-mix(in srgb, var(--line-ink) 12%, #091925);
++  border-color: color-mix(in srgb, var(--line-ink) 48%, transparent);
++}
++.trackLegend button:focus-visible {
++  outline-offset: -2px;
++}
++.trackLegend i {
++  width: 8px;
++  height: 8px;
++  flex: none;
++  background: var(--line-ink);
++  border-radius: 50%;
++  box-shadow: 0 0 0 3px color-mix(in srgb, var(--line-ink) 12%, transparent);
++}
++.trackLegend .trackAnnouncement {
++  position: absolute;
++  height: 1px;
++  width: 1px;
++  clip-path: inset(50%);
++  overflow: hidden;
++  white-space: nowrap;
++}
++.trackLegend button span {
++  min-width: 0;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  max-width: 10em;
++}
++.trackLegend bdi {
++  margin-right: auto;
++  text-align: left;
++  min-width: 4.4ch;
++  flex-shrink: 0;
++  color: var(--line-ink);
++  font:
++    550 0.83rem Inter,
++    sans-serif;
++  font-variant-numeric: tabular-nums;
++}
++.plotFoot > span {
++  min-width: 0;
++}
++.plotFoot > span bdi {
++  white-space: nowrap;
++}
++.plotFoot > span bdi:last-child {
++  text-overflow: ellipsis;
++  overflow: hidden;
++}
++.plot .plotSVG .compareLine {
++  transition: opacity 0.17s ease;
++}
++.plot .plotSVG .plotData {
++  transform-box: view-box;
++}
++@media (prefers-reduced-motion: no-preference) {
++  .trackLegend {
++    animation: tipIn 0.24s var(--ease) backwards;
++  }
++}
++@container (max-width:695px) {
++  .plotLegend .compareToggle {
++    font-size: 0.82rem;
++    padding: 3px 7px;
++  }
++  .trackLegend button {
++    font-size: 0.81rem;
++    padding: 5px 8px;
++    gap: 6px;
++  }
++  .trackLegend {
++    min-height: 35px;
++  }
++  .trackLegend:not(:has(button:nth-child(5))) {
++    display: grid;
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++    gap: 5px;
++  }
++  .trackLegend bdi {
++    font-size: 0.76rem;
++  }
++}
++@container (max-width:415px) {
++  .plotLegend:has(.compareToggle) > span:first-of-type {
++    display: none;
++  }
++  .plotLegend .compareToggle svg {
++    display: none;
++  }
++}
++@media (max-height: 600px) {
++  .trackLegend {
++    min-height: 31px;
++  }
++  .trackLegend button {
++    padding-block: 4px;
++  }
++}
++@container (max-width:325px) {
++  .trackLegend:not(:has(button:nth-child(5))) {
++    display: flex;
++  }
++}
++@media (max-height: 560px) {
++  .trackLegend:not(:has(button:nth-child(5))) {
++    display: flex;
++  }
++}
+diff --git a/src/main.tsx b/src/main.tsx
+index 122e4fadb4eaa2e5b13a4555bce707c527d817aa..6dc1fec20a668f1317f44f0c8601316dbbb0c310 100644
+--- a/src/main.tsx
++++ b/src/main.tsx
+@@ -7,5 +7,7 @@ import './styles/responsive.css'
+ import './styles/clock.css'
+ import './styles/finish.css'
+ import './styles/service.css'
++import './styles/workspace.css'
++import './styles/plot.css'
+ 
+ createRoot(document.getElementById('root')!).render(<App />)

@@ -1,14 +1,21 @@
+import { placeName, drawCallout, overlaps, type Box } from './callouts'
 import { type Atlas, type XY, atlasPalette } from '../atlas/boundaries'
 import { Relief, clamp } from './relief.js'
 import { design } from './style'
 
 export type Frame = { atlas: Atlas; selected: number }
 export type Target = { index: number }
-export type RenderSettings = { labels: boolean; outlines: boolean; opacity: number }
+export type RenderSettings = {
+  labels: boolean
+  outlines: boolean
+  opacity: number
+  heightScale: number
+}
 export const defaultSettings: RenderSettings = {
   labels: true,
   outlines: true,
   opacity: design.atlasOpacity,
+  heightScale: 1,
 }
 export const none: Target = { index: -1 }
 type Label = {
@@ -18,9 +25,6 @@ type Label = {
   index: number
   score: number
 }
-type Box = { x: number; y: number; w: number; h: number }
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w + 6 && a.x + a.w + 6 > b.x && a.y < b.y + b.h + 4 && a.y + a.h + 4 > b.y
 export class Overlay {
   ctx: CanvasRenderingContext2D
   paths: Path2D[][] = []
@@ -99,6 +103,10 @@ export class Overlay {
     c.save()
     c.globalAlpha = fade
     this.labels = []
+    if (fade <= 0) {
+      c.restore()
+      return
+    }
     const labels: Label[] = []
     {
       c.save()
@@ -113,13 +121,23 @@ export class Overlay {
           for (const p of shapes) {
             if (pass === 0) {
               c.globalAlpha =
-                fade * Math.min(0.8, settings.opacity * (on ? 1.6 : selected >= 0 ? 0.55 : 1))
-              c.fillStyle = ink
+                fade * Math.min(0.8, settings.opacity * (on ? 1.26 : selected >= 0 ? 0.32 : 1))
+              if (scene.atlas.places.length <= 60) {
+                const center = map.cam.surface(scene.atlas.places[i].anchor)
+                const b = this.bounds[i],
+                  r = Math.max(1, Math.max(b.w, b.h) * 0.61)
+                const wash = c.createRadialGradient(...center, 0, ...center, r)
+                wash.addColorStop(0, ink + 'fe')
+                wash.addColorStop(0.34, ink + 'dc')
+                wash.addColorStop(0.72, ink + '97')
+                wash.addColorStop(1, ink + '64')
+                c.fillStyle = wash
+              } else c.fillStyle = ink
               c.fill(p, 'evenodd')
             } else if (settings.outlines || on) {
               c.globalAlpha = fade
               c.strokeStyle = pass === 1 ? design.darkStroke : on ? design.selected : design.stroke
-              c.lineWidth = pass === 1 ? 3.1 : on ? 2.3 : 1.14
+              c.lineWidth = pass === 1 ? 3.3 : on ? 2.4 : 1.08
               c.stroke(p)
             }
           }
@@ -140,25 +158,98 @@ export class Overlay {
     const byAxis = [...labels].sort((a, b) => a.anchor[1] - b.anchor[1])
     const anchors = byAxis.map((item) => item.anchor)
     const order = new Map(byAxis.map((p, i) => [p.index, i]))
-    const overview = labels.length > 1 && labels.length <= 7 && selected < 0 && map.zoom < 1.5
+    const overview =
+      labels.length <= 7 && this.w >= 300 && this.h >= 285 && map.zoom < 1.65 && selected < 0
     const rank = (l: Label) =>
       l.index === focus.index ? 2e10 : l.index === selected ? 1e10 : l.score
-    labels.sort((a, b) => rank(b) - rank(a))
+    // Hover should never rearrange the callouts under the pointer.
+    if (!overview) labels.sort((a, b) => rank(b) - rank(a))
     for (const item of labels) {
       const hot = item.index === focus.index || item.index === selected
       if (!settings.labels && !hot) continue
-      this.label(item, hot, overview, anchors, order.get(item.index)!)
+      this.label(
+        item,
+        hot,
+        overview || item.index === selected,
+        anchors,
+        order.get(item.index)!,
+        map,
+      )
     }
+    if (settings.labels && this.w >= 725 && this.h >= 430 && selected < 0 && map.zoom < 1.35)
+      this.seaName(map)
     c.restore()
   }
-  label(label: Label, hot: boolean, overview: boolean, anchors: XY[], position: number) {
+  private seaName(map: Relief) {
+    // Rotate the type with the coastline, but never rotate it upside down.
+    const c = this.ctx
+    const a = map.cam.surface([175, 1970], true),
+      b = map.cam.surface([1761, 142], true)
+    const raw = Math.atan2(b[1] - a[1], b[0] - a[0])
+    const angle = Math.atan(Math.tan(raw))
+    const size = clamp(this.w * 0.015, 14, 20)
+    for (const [u, v] of [
+      [-25, 1050],
+      [-100, 840],
+      [40, 1140],
+      [215, 665],
+      [175, 550],
+      [405, 460],
+      [90, 895],
+      [450, 315],
+      [640, 410],
+    ]) {
+      const [x, y] = map.cam.surface([u, v], true)
+      const width = 5.3 * size,
+        height = 1.6 * size + Math.abs(Math.sin(angle)) * 3 * size
+      const bb = { x: x - width, y: y - height, w: 2 * width, h: 2 * height }
+      if (
+        bb.x < 14 ||
+        x + width > this.w - 22 ||
+        bb.y < 66 ||
+        y + height > this.h - 109 ||
+        this.labels.some((l) => overlaps(l, bb))
+      )
+        continue
+      c.save()
+      c.translate(x, y)
+      c.rotate(angle)
+      c.textBaseline = 'middle'
+      c.textAlign = 'center'
+      c.direction = 'rtl'
+      c.font = '400 ' + size + 'px ' + design.nameFamily
+      c.fillStyle = '#aadce5b8'
+      const text = 'הים התיכון'
+      const edge = c.measureText(text).width / 2 + 12
+      c.fillText(text, 0, 0)
+      for (const side of [-1, 1]) {
+        const grad = c.createLinearGradient(edge * side, 0, (edge + 38) * side, 0)
+        grad.addColorStop(0, '#aadce57d')
+        grad.addColorStop(1, '#aadce500')
+        c.fillStyle = grad
+        c.fillRect(edge * side, 0, 38 * side, 0.9)
+      }
+      c.restore()
+      break
+    }
+  }
+  label(
+    label: Label,
+    hot: boolean,
+    overview: boolean,
+    anchors: XY[],
+    position: number,
+    map: Relief,
+  ) {
     const [ax, ay] = label.anchor,
       c = this.ctx,
       narrow = this.w < design.mobile
     if (ax < 0 || ay < 0 || ax > this.w || ay > this.h) return
-    const compact = overview && narrow && this.h >= 315 && this.w >= 318
-    const floating = overview && !narrow && this.h > 420
-    const size = (narrow ? 13 : floating ? 16 : 15) + (hot ? 1 : 0)
+    const size = overview
+      ? clamp(Math.round(this.w * 0.018), narrow ? 14 : 16, 22)
+      : narrow
+        ? 13
+        : 15
     const font = '700 ' + size + 'px ' + design.nameFamily
     c.font = font
     let title = label.title
@@ -167,46 +258,35 @@ export class Overlay {
       title += '…'
     }
     const tw = c.measureText(title).width
-    const w = Math.ceil(tw + (floating ? 45 : 35)),
-      h = narrow ? 31 : floating ? 42 : 35
+    if (overview) {
+      const slot = placeName(
+        this.w,
+        this.h,
+        label.anchor,
+        anchors,
+        position,
+        Math.ceil(tw) + 16,
+        narrow ? 30 : 38,
+        this.labels,
+        (x, y) => map.hitTest(x, y),
+      )
+      if (slot) {
+        this.labels.push({ ...slot, index: label.index })
+        drawCallout(c, slot, label.anchor, title, label.ink, hot, narrow)
+        return
+      }
+    }
+    const w = Math.ceil(tw + 35),
+      h = narrow ? 31 : 35
     const dy = h + 14,
       dx = w / 2 + 18
-    const trials = !overview
-      ? [
-          [0, 0],
-          [0, -dy],
-          [0, dy],
-          [dx, 0],
-          [-dx, 0],
-        ]
-      : [
-          [0, -22],
-          [0, 19],
-          [dx, -12],
-          [-dx, 9],
-          [0, 0],
-          [0, -dy],
-          [0, dy],
-        ]
-    // Place overview text on alternating sides of the long axis. The
-    // camera, screen and other labels can all change independently.
-    if (floating || compact) {
-      const a = anchors[0],
-        b = anchors.at(-1)!
-      const u = a[0] - b[0],
-        v = a[1] - b[1],
-        l = Math.hypot(u, v) || 1
-      const side = position % 2 === 0 ? 1 : -1
-      const dir = compact
-        ? -side * clamp(Math.min(this.w * 0.305, this.h * 0.265), 88, 136)
-        : side * clamp(Math.min(this.w * 0.135, this.h * 0.17), 72, 150)
-      const X = (-v * dir) / l,
-        Y = (u * dir) / l
-      if (compact) {
-        trials.unshift([X, Y * 0.7], [X * 1.15, Y * 0.44], [X * 0.86, Y * 0.62], [-X, -Y * 0.68])
-        if (position === anchors.length - 1) trials.unshift([-X, -Y * 0.6], [-X, -Y * 0.41])
-      } else trials.unshift([X, Y], [X * 0.65, Y * 0.65], [-X * 0.84, -Y * 0.84])
-    }
+    const trials = [
+      [0, 0],
+      [0, -dy],
+      [0, dy],
+      [dx, 0],
+      [-dx, 0],
+    ]
     let slot: Box | undefined
     for (const [x, y] of trials) {
       const b = {
@@ -215,12 +295,12 @@ export class Overlay {
         w,
         h,
       }
-      if (compact) {
+      if (narrow) {
         if (b.y < 52 && b.x < 146) b.x = Math.min(146, this.w - w - 6)
         if (b.x < 55 && b.y + h > this.h - 218) b.x = 55
         if (b.y + h > this.h - 79 && b.x + b.w > this.w - 166) continue
       }
-      if (floating && b.y + b.h > this.h - 93 && (b.x < 275 || b.x + b.w > this.w - 260)) continue
+      if (!narrow && b.y + b.h > this.h - 93 && (b.x < 275 || b.x + b.w > this.w - 260)) continue
       if (this.labels.some((o) => overlaps(b, o))) continue
       slot = b
       break
@@ -241,19 +321,11 @@ export class Overlay {
       c.lineWidth = 1.05
       c.strokeStyle = '#f7fffcec'
       c.stroke()
-      if (floating) {
-        c.beginPath()
-        c.arc(ax, ay, hot ? 11 : 8, 0, Math.PI * 2)
-        c.fillStyle = '#10212b79'
-        c.fill()
-        c.strokeStyle = '#e5f5ff85'
-        c.stroke()
-      }
-      c.fillStyle = floating || compact ? label.ink : '#132b33'
+      c.fillStyle = label.ink
       c.strokeStyle = '#f3f5eb'
       c.lineWidth = 1.65
       c.beginPath()
-      c.arc(ax, ay, floating ? 4.2 : 3, 0, Math.PI * 2)
+      c.arc(ax, ay, 3, 0, Math.PI * 2)
       c.fill()
       c.stroke()
     }
@@ -265,7 +337,7 @@ export class Overlay {
     bg.addColorStop(1, hot ? '#dfefea' : '#0a1923f7')
     c.fillStyle = bg
     c.beginPath()
-    c.roundRect(x, y, w, h, floating ? 12 : 9)
+    c.roundRect(x, y, w, h, 9)
     c.fill()
     c.shadowBlur = 0
     c.shadowOffsetY = 0
@@ -277,9 +349,9 @@ export class Overlay {
     c.textAlign = 'right'
     c.direction = 'rtl'
     c.fillStyle = hot ? '#10252d' : '#f6fbf8'
-    c.fillText(title, x + w - (floating ? 15 : 11), y + h / 2 + 0.8)
+    c.fillText(title, x + w - 11, y + h / 2 + 0.8)
     c.beginPath()
-    c.arc(x + (floating ? 16 : 12), y + h / 2, 4, 0, Math.PI * 2)
+    c.arc(x + 12, y + h / 2, 4, 0, Math.PI * 2)
     c.fillStyle = label.ink
     c.fill()
     c.strokeStyle = hot ? '#10212c66' : '#ffffff4a'

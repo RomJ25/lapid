@@ -1,0 +1,1122 @@
+diff --git a/src/config/map.ts b/src/config/map.ts
+index 1a8f0b21145d07a60c855b8bef75f521a7685e33..2ba03a2a2d08868eeb7d1a0aca44eaf4a38e8ad2 100644
+--- a/src/config/map.ts
++++ b/src/config/map.ts
+@@ -2,11 +2,11 @@
+ export const mapTitle = 'מחוזות הרצועה'
+ export const mapSource = 'גבולות אזרחיים'
+ export const atlasPalette = [
+-  '#ffa76c',
+-  '#f57875',
+-  '#6fdbbe',
+-  '#ffd578',
+-  '#60cee8',
++  '#ff9954',
++  '#ff5871',
++  '#23dbbd',
++  '#ffcd60',
++  '#3fc5f7',
+   '#bcacee',
+   '#89d6a1',
+ ]
+diff --git a/src/scene/callouts.ts b/src/scene/callouts.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..b0752186fb82a438f8d0464e050c375d15472c52
+--- /dev/null
++++ b/src/scene/callouts.ts
+@@ -0,0 +1,150 @@
++import type { XY } from '../atlas/boundaries'
++import { clamp } from './relief.js'
++
++export type Box = { x: number; y: number; w: number; h: number }
++export type Slot = Box & { index: number }
++export const overlaps = (a: Box, b: Box) =>
++  a.x < b.x + b.w + 7 && a.x + a.w + 7 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y
++type Waterline = (x: number, y: number) => number
++
++// Labels stay outside the terrain where space allows. Try both sides of
++// the projected long axis and reserve the map controls before scoring slots.
++export function placeName(
++  width: number,
++  height: number,
++  anchor: XY,
++  anchors: XY[],
++  rank: number,
++  w: number,
++  h: number,
++  others: Slot[],
++  surface: Waterline,
++) {
++  const mobile = width < 610
++  const [ax, ay] = anchor
++  const first = anchors[0],
++    last = anchors.at(-1)!
++  const vx = last[0] - first[0],
++    vy = last[1] - first[1]
++  const len = Math.hypot(vx, vy)
++  const normal: XY = len ? [-vy / len, vx / len] : [-0.67, -0.75]
++  const range = clamp(Math.min(width * 0.188, height * 0.292), 82, 242)
++  const margin = mobile ? 9 : 23
++  const controls: Box[] = [
++    { x: 0, y: 0, w: mobile ? 146 : 183, h: mobile ? 51 : 68 },
++    { x: width - 62, y: 0, w: 62, h: 74 },
++    { x: 0, y: height - (mobile ? 259 : 84), w: mobile ? 48 : 355, h: mobile ? 259 : 84 },
++  ]
++  const side = rank % 2 === 0 ? 1 : -1
++  const elbow = mobile ? 15 : 32
++  let best: Box | undefined,
++    price = Infinity
++  for (const sign of [side, -side]) {
++    const nx = normal[0] * sign,
++      ny = normal[1] * sign
++    for (const angle of [0, -0.39, 0.39, -0.76, 0.76, -1.14, 1.14, -1.55, 1.55]) {
++      const u = nx * Math.cos(angle) - ny * Math.sin(angle)
++      const v = nx * Math.sin(angle) + ny * Math.cos(angle)
++      const direction = u > 0 ? 1 : -1
++      for (const radius of [1, 0.78, 1.26, 0.54, 1.64, 2.05]) {
++        const x = clamp(
++          ax + u * range * radius + direction * (elbow + w / 2) - w / 2,
++          margin,
++          width - margin - w,
++        )
++        const y = clamp(
++          ay + v * range * radius - h / 2,
++          mobile ? 12 : clamp(height * 0.047, 16, 48),
++          height - h - 25,
++        )
++        const box = { x, y, w, h }
++        if (others.some((o) => overlaps(o, box)) || controls.some((o) => overlaps(o, box))) continue
++        const dx = x + w / 2 - ax,
++          dy = y + h / 2 - ay
++        if (Math.abs(dx) < w / 2 + 10 && Math.abs(dy) < h + 0.2 * range) continue
++        const distance = Math.hypot(Math.max(0, Math.abs(dx) - w / 2 - elbow), dy)
++        const alignment = (dx * nx + dy * ny) / (Math.hypot(dx, dy) || 1)
++        let cost = 12 * Math.abs(distance / range - 1) + Math.abs(angle) * 3 + (1 - alignment) * 9
++        cost += sign === side ? 0 : 17
++        cost += Math.abs(dx) < w / 2 + elbow + 8 ? 18 : 0
++        if (distance < 0.36 * range) cost += 19
++        if (cost >= price) continue
++        for (const fy of [-4, h / 2, h + 4]) {
++          for (const fx of [-5, w * 0.28, w * 0.68, w + 5]) {
++            if (surface(x + fx, y + fy) >= 0) cost += 9
++          }
++        }
++        for (const [u, v] of anchors) {
++          if (u > x - 14 && u < x + w + 14 && v > y - 13 && v < y + h + 13) cost += 70
++        }
++        if (cost < price) {
++          price = cost
++          best = box
++        }
++      }
++    }
++  }
++  return best
++}
++
++export function drawCallout(
++  c: CanvasRenderingContext2D,
++  box: Box,
++  anchor: XY,
++  title: string,
++  ink: string,
++  hot: boolean,
++  compact: boolean,
++) {
++  const { x, y, w, h } = box
++  const [ax, ay] = anchor
++  const dir = x + w / 2 > ax ? 1 : -1
++  const tx = dir === 1 ? x - 1 : x + w + 1,
++    ty = y + h / 2
++  const reach = Math.max(0, dir * (tx - ax) - 5)
++  const kink = tx - dir * Math.min(compact ? 15 : 36, reach * 0.36)
++  const size = compact ? 3.3 : 4
++  c.save()
++  c.lineCap = 'round'
++  c.lineJoin = 'round'
++  c.beginPath()
++  c.moveTo(ax, ay)
++  c.lineTo(kink, ty)
++  c.lineTo(tx, ty)
++  c.strokeStyle = '#04151988'
++  c.lineWidth = 2.65
++  c.stroke()
++  c.lineWidth = hot ? 1.7 : 1.05
++  c.strokeStyle = hot ? '#ffefcb' : '#d2e6efdc'
++  c.stroke()
++  // A small enamel pin and a coloured terminal visually tie the two ends.
++  const dot = (x: number, y: number, r: number, fill: string, edge?: string, l = 1) => {
++    c.beginPath()
++    c.arc(x, y, r, 0, Math.PI * 2)
++    c.fillStyle = fill
++    c.fill()
++    if (edge) {
++      c.strokeStyle = edge
++      c.lineWidth = l
++      c.stroke()
++    }
++  }
++  if (hot) dot(ax, ay, size + 9, ink + '51', '#ffffffe6')
++  dot(ax, ay, size + 4.4, '#0c283985')
++  dot(ax, ay, size + 2, '#0b2232', '#f1fbff', 1.45)
++  dot(ax, ay, size - 0.85, ink)
++  dot(tx, ty, compact ? 2.4 : 3.1, ink, '#081a2a96')
++  c.direction = 'rtl'
++  c.textBaseline = 'middle'
++  c.textAlign = dir === 1 ? 'left' : 'right'
++  const xx = dir === 1 ? x + 8 : x + w - 8
++  c.shadowColor = '#020c17e8'
++  c.shadowBlur = 6
++  c.shadowOffsetY = 2
++  c.lineWidth = 2.6
++  c.strokeStyle = '#07162398'
++  c.strokeText(title, xx, ty + 0.7)
++  c.fillStyle = hot ? '#ffe6b8' : '#f1f8fb'
++  c.fillText(title, xx, ty + 0.7)
++  c.restore()
++}
+diff --git a/src/scene/overlay.ts b/src/scene/overlay.ts
+index 5094a6dd04888385791ac514e2dda4647b205c82..0f6981c02d78fcbec3982b5c00801f63e0b7f6d8 100644
+--- a/src/scene/overlay.ts
++++ b/src/scene/overlay.ts
+@@ -1,14 +1,21 @@
++import { placeName, drawCallout, overlaps, type Box } from './callouts'
+ import { type Atlas, type XY, atlasPalette } from '../atlas/boundaries'
+ import { Relief, clamp } from './relief.js'
+ import { design } from './style'
+ 
+ export type Frame = { atlas: Atlas; selected: number }
+ export type Target = { index: number }
+-export type RenderSettings = { labels: boolean; outlines: boolean; opacity: number }
++export type RenderSettings = {
++  labels: boolean
++  outlines: boolean
++  opacity: number
++  heightScale: number
++}
+ export const defaultSettings: RenderSettings = {
+   labels: true,
+   outlines: true,
+   opacity: design.atlasOpacity,
++  heightScale: 1,
+ }
+ export const none: Target = { index: -1 }
+ type Label = {
+@@ -18,9 +25,6 @@ type Label = {
+   index: number
+   score: number
+ }
+-type Box = { x: number; y: number; w: number; h: number }
+-const overlaps = (a: Box, b: Box) =>
+-  a.x < b.x + b.w + 6 && a.x + a.w + 6 > b.x && a.y < b.y + b.h + 4 && a.y + a.h + 4 > b.y
+ export class Overlay {
+   ctx: CanvasRenderingContext2D
+   paths: Path2D[][] = []
+@@ -99,6 +103,10 @@ export class Overlay {
+     c.save()
+     c.globalAlpha = fade
+     this.labels = []
++    if (fade <= 0) {
++      c.restore()
++      return
++    }
+     const labels: Label[] = []
+     {
+       c.save()
+@@ -113,13 +121,23 @@ export class Overlay {
+           for (const p of shapes) {
+             if (pass === 0) {
+               c.globalAlpha =
+-                fade * Math.min(0.8, settings.opacity * (on ? 1.6 : selected >= 0 ? 0.55 : 1))
+-              c.fillStyle = ink
++                fade * Math.min(0.8, settings.opacity * (on ? 1.26 : selected >= 0 ? 0.32 : 1))
++              if (scene.atlas.places.length <= 60) {
++                const center = map.cam.surface(scene.atlas.places[i].anchor)
++                const b = this.bounds[i],
++                  r = Math.max(1, Math.max(b.w, b.h) * 0.61)
++                const wash = c.createRadialGradient(...center, 0, ...center, r)
++                wash.addColorStop(0, ink + 'fe')
++                wash.addColorStop(0.34, ink + 'dc')
++                wash.addColorStop(0.72, ink + '97')
++                wash.addColorStop(1, ink + '64')
++                c.fillStyle = wash
++              } else c.fillStyle = ink
+               c.fill(p, 'evenodd')
+             } else if (settings.outlines || on) {
+               c.globalAlpha = fade
+               c.strokeStyle = pass === 1 ? design.darkStroke : on ? design.selected : design.stroke
+-              c.lineWidth = pass === 1 ? 3.1 : on ? 2.3 : 1.14
++              c.lineWidth = pass === 1 ? 3.3 : on ? 2.4 : 1.08
+               c.stroke(p)
+             }
+           }
+@@ -140,25 +158,98 @@ export class Overlay {
+     const byAxis = [...labels].sort((a, b) => a.anchor[1] - b.anchor[1])
+     const anchors = byAxis.map((item) => item.anchor)
+     const order = new Map(byAxis.map((p, i) => [p.index, i]))
+-    const overview = labels.length > 1 && labels.length <= 7 && selected < 0 && map.zoom < 1.5
++    const overview =
++      labels.length <= 7 && this.w >= 300 && this.h >= 285 && map.zoom < 1.65 && selected < 0
+     const rank = (l: Label) =>
+       l.index === focus.index ? 2e10 : l.index === selected ? 1e10 : l.score
+-    labels.sort((a, b) => rank(b) - rank(a))
++    // Hover should never rearrange the callouts under the pointer.
++    if (!overview) labels.sort((a, b) => rank(b) - rank(a))
+     for (const item of labels) {
+       const hot = item.index === focus.index || item.index === selected
+       if (!settings.labels && !hot) continue
+-      this.label(item, hot, overview, anchors, order.get(item.index)!)
++      this.label(
++        item,
++        hot,
++        overview || item.index === selected,
++        anchors,
++        order.get(item.index)!,
++        map,
++      )
+     }
++    if (settings.labels && this.w >= 725 && this.h >= 430 && selected < 0 && map.zoom < 1.35)
++      this.seaName(map)
+     c.restore()
+   }
+-  label(label: Label, hot: boolean, overview: boolean, anchors: XY[], position: number) {
++  private seaName(map: Relief) {
++    // Rotate the type with the coastline, but never rotate it upside down.
++    const c = this.ctx
++    const a = map.cam.surface([175, 1970], true),
++      b = map.cam.surface([1761, 142], true)
++    const raw = Math.atan2(b[1] - a[1], b[0] - a[0])
++    const angle = Math.atan(Math.tan(raw))
++    const size = clamp(this.w * 0.015, 14, 20)
++    for (const [u, v] of [
++      [-25, 1050],
++      [-100, 840],
++      [40, 1140],
++      [215, 665],
++      [175, 550],
++      [405, 460],
++      [90, 895],
++      [450, 315],
++      [640, 410],
++    ]) {
++      const [x, y] = map.cam.surface([u, v], true)
++      const width = 5.3 * size,
++        height = 1.6 * size + Math.abs(Math.sin(angle)) * 3 * size
++      const bb = { x: x - width, y: y - height, w: 2 * width, h: 2 * height }
++      if (
++        bb.x < 14 ||
++        x + width > this.w - 22 ||
++        bb.y < 66 ||
++        y + height > this.h - 109 ||
++        this.labels.some((l) => overlaps(l, bb))
++      )
++        continue
++      c.save()
++      c.translate(x, y)
++      c.rotate(angle)
++      c.textBaseline = 'middle'
++      c.textAlign = 'center'
++      c.direction = 'rtl'
++      c.font = '400 ' + size + 'px ' + design.nameFamily
++      c.fillStyle = '#aadce5b8'
++      const text = 'הים התיכון'
++      const edge = c.measureText(text).width / 2 + 12
++      c.fillText(text, 0, 0)
++      for (const side of [-1, 1]) {
++        const grad = c.createLinearGradient(edge * side, 0, (edge + 38) * side, 0)
++        grad.addColorStop(0, '#aadce57d')
++        grad.addColorStop(1, '#aadce500')
++        c.fillStyle = grad
++        c.fillRect(edge * side, 0, 38 * side, 0.9)
++      }
++      c.restore()
++      break
++    }
++  }
++  label(
++    label: Label,
++    hot: boolean,
++    overview: boolean,
++    anchors: XY[],
++    position: number,
++    map: Relief,
++  ) {
+     const [ax, ay] = label.anchor,
+       c = this.ctx,
+       narrow = this.w < design.mobile
+     if (ax < 0 || ay < 0 || ax > this.w || ay > this.h) return
+-    const compact = overview && narrow && this.h >= 315 && this.w >= 318
+-    const floating = overview && !narrow && this.h > 420
+-    const size = (narrow ? 13 : floating ? 16 : 15) + (hot ? 1 : 0)
++    const size = overview
++      ? clamp(Math.round(this.w * 0.018), narrow ? 14 : 16, 22)
++      : narrow
++        ? 13
++        : 15
+     const font = '700 ' + size + 'px ' + design.nameFamily
+     c.font = font
+     let title = label.title
+@@ -167,46 +258,35 @@ export class Overlay {
+       title += '…'
+     }
+     const tw = c.measureText(title).width
+-    const w = Math.ceil(tw + (floating ? 45 : 35)),
+-      h = narrow ? 31 : floating ? 42 : 35
++    if (overview) {
++      const slot = placeName(
++        this.w,
++        this.h,
++        label.anchor,
++        anchors,
++        position,
++        Math.ceil(tw) + 16,
++        narrow ? 30 : 38,
++        this.labels,
++        (x, y) => map.hitTest(x, y),
++      )
++      if (slot) {
++        this.labels.push({ ...slot, index: label.index })
++        drawCallout(c, slot, label.anchor, title, label.ink, hot, narrow)
++        return
++      }
++    }
++    const w = Math.ceil(tw + 35),
++      h = narrow ? 31 : 35
+     const dy = h + 14,
+       dx = w / 2 + 18
+-    const trials = !overview
+-      ? [
+-          [0, 0],
+-          [0, -dy],
+-          [0, dy],
+-          [dx, 0],
+-          [-dx, 0],
+-        ]
+-      : [
+-          [0, -22],
+-          [0, 19],
+-          [dx, -12],
+-          [-dx, 9],
+-          [0, 0],
+-          [0, -dy],
+-          [0, dy],
+-        ]
+-    // Place overview text on alternating sides of the long axis. The
+-    // camera, screen and other labels can all change independently.
+-    if (floating || compact) {
+-      const a = anchors[0],
+-        b = anchors.at(-1)!
+-      const u = a[0] - b[0],
+-        v = a[1] - b[1],
+-        l = Math.hypot(u, v) || 1
+-      const side = position % 2 === 0 ? 1 : -1
+-      const dir = compact
+-        ? -side * clamp(Math.min(this.w * 0.305, this.h * 0.265), 88, 136)
+-        : side * clamp(Math.min(this.w * 0.135, this.h * 0.17), 72, 150)
+-      const X = (-v * dir) / l,
+-        Y = (u * dir) / l
+-      if (compact) {
+-        trials.unshift([X, Y * 0.7], [X * 1.15, Y * 0.44], [X * 0.86, Y * 0.62], [-X, -Y * 0.68])
+-        if (position === anchors.length - 1) trials.unshift([-X, -Y * 0.6], [-X, -Y * 0.41])
+-      } else trials.unshift([X, Y], [X * 0.65, Y * 0.65], [-X * 0.84, -Y * 0.84])
+-    }
++    const trials = [
++      [0, 0],
++      [0, -dy],
++      [0, dy],
++      [dx, 0],
++      [-dx, 0],
++    ]
+     let slot: Box | undefined
+     for (const [x, y] of trials) {
+       const b = {
+@@ -215,12 +295,12 @@ export class Overlay {
+         w,
+         h,
+       }
+-      if (compact) {
++      if (narrow) {
+         if (b.y < 52 && b.x < 146) b.x = Math.min(146, this.w - w - 6)
+         if (b.x < 55 && b.y + h > this.h - 218) b.x = 55
+         if (b.y + h > this.h - 79 && b.x + b.w > this.w - 166) continue
+       }
+-      if (floating && b.y + b.h > this.h - 93 && (b.x < 275 || b.x + b.w > this.w - 260)) continue
++      if (!narrow && b.y + b.h > this.h - 93 && (b.x < 275 || b.x + b.w > this.w - 260)) continue
+       if (this.labels.some((o) => overlaps(b, o))) continue
+       slot = b
+       break
+@@ -241,19 +321,11 @@ export class Overlay {
+       c.lineWidth = 1.05
+       c.strokeStyle = '#f7fffcec'
+       c.stroke()
+-      if (floating) {
+-        c.beginPath()
+-        c.arc(ax, ay, hot ? 11 : 8, 0, Math.PI * 2)
+-        c.fillStyle = '#10212b79'
+-        c.fill()
+-        c.strokeStyle = '#e5f5ff85'
+-        c.stroke()
+-      }
+-      c.fillStyle = floating || compact ? label.ink : '#132b33'
++      c.fillStyle = label.ink
+       c.strokeStyle = '#f3f5eb'
+       c.lineWidth = 1.65
+       c.beginPath()
+-      c.arc(ax, ay, floating ? 4.2 : 3, 0, Math.PI * 2)
++      c.arc(ax, ay, 3, 0, Math.PI * 2)
+       c.fill()
+       c.stroke()
+     }
+@@ -265,7 +337,7 @@ export class Overlay {
+     bg.addColorStop(1, hot ? '#dfefea' : '#0a1923f7')
+     c.fillStyle = bg
+     c.beginPath()
+-    c.roundRect(x, y, w, h, floating ? 12 : 9)
++    c.roundRect(x, y, w, h, 9)
+     c.fill()
+     c.shadowBlur = 0
+     c.shadowOffsetY = 0
+@@ -277,9 +349,9 @@ export class Overlay {
+     c.textAlign = 'right'
+     c.direction = 'rtl'
+     c.fillStyle = hot ? '#10252d' : '#f6fbf8'
+-    c.fillText(title, x + w - (floating ? 15 : 11), y + h / 2 + 0.8)
++    c.fillText(title, x + w - 11, y + h / 2 + 0.8)
+     c.beginPath()
+-    c.arc(x + (floating ? 16 : 12), y + h / 2, 4, 0, Math.PI * 2)
++    c.arc(x + 12, y + h / 2, 4, 0, Math.PI * 2)
+     c.fillStyle = label.ink
+     c.fill()
+     c.strokeStyle = hot ? '#10212c66' : '#ffffff4a'
+diff --git a/src/scene/director.ts b/src/scene/director.ts
+index 98112785bed8b1bd66c038f42a4c75464b8b1811..f35304fd3775a732f1814be5565accd737cac01e 100644
+--- a/src/scene/director.ts
++++ b/src/scene/director.ts
+@@ -1,3 +1,4 @@
++import { ease, mixPose, tourFrame, type Pose } from './flight'
+ import { clamp, Relief } from './relief.js'
+ import { topology } from './topology.js'
+ import { extent, type XY } from '../atlas/boundaries'
+@@ -11,16 +12,7 @@ import {
+ } from './overlay'
+ import { design, asset } from './style'
+ 
+-type Pose = { rotation: number; pitch: number; zoom: number; shift: XY }
+ const home = (): Pose => ({ rotation: 0, pitch: design.restPitch, zoom: 1, shift: [0, 0] })
+-const mix = (a: number, b: number, t: number) => a + (b - a) * t
+-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
+-const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
+-  rotation: mix(a.rotation, b.rotation, t),
+-  pitch: mix(a.pitch, b.pitch, t),
+-  zoom: Math.exp(mix(Math.log(a.zoom), Math.log(b.zoom), t)),
+-  shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)],
+-})
+ export type Canvases = {
+   background: HTMLCanvasElement
+   terrain: HTMLCanvasElement
+@@ -44,6 +36,14 @@ export class Director {
+   pose: Pose = home()
+   renderID = 0
+   shown = false
++  private visibleLayer = 1
++  touring = false
++  onTourChange?: (active: boolean) => void
++  private setTouring(active: boolean) {
++    if (active === this.touring) return
++    this.touring = active
++    if (!this.dead) this.onTourChange?.(active)
++  }
+   constructor(canvases: Canvases, frame: Frame) {
+     this.canvases = canvases
+     this.frame = frame
+@@ -62,8 +62,10 @@ export class Director {
+     this.loaded = false
+   }
+   stop() {
++    this.setTouring(false)
+     cancelAnimationFrame(this.raf)
+     clearTimeout(this.settle)
++    this.settle = 0
+     this.renderID++
+     this.raf = 0
+   }
+@@ -79,11 +81,23 @@ export class Director {
+     this.shown = true
+     const target = this.fitted()
+     if (introduced) {
+-      this.pose = { ...target, zoom: target.zoom * 0.95 }
++      this.pose = {
++        ...target,
++        pitch: target.pitch - 0.075,
++        rotation: target.rotation - 0.12,
++        zoom: target.zoom * 1.23,
++      }
+       this.animate(target, design.blendMs)
+     } else {
+       introduced = true
+-      this.pose = { ...home(), pitch: 0.97, rotation: -0.42, zoom: 0.7 }
++      // Start low and close to the surface, then pull out to the fitted frame.
++      this.pose = {
++        ...target,
++        pitch: 0.52,
++        rotation: target.rotation - 0.235,
++        zoom: target.zoom * (this.w < 560 ? 1.57 : 1.93),
++        shift: [target.shift[0] - 0.043 * this.w, target.shift[1] + 0.08 * this.h],
++      }
+       this.animate(target, design.introMs, true)
+     }
+   }
+@@ -150,27 +164,98 @@ export class Director {
+       this.render(false, 1)
+       return
+     }
+-    const start = performance.now(),
+-      initial = this.pose,
++    // Measure from the first painted frame. Slow asset decoding should never
++    // consume the flight before the viewer has seen it.
++    let start: number | undefined
++    let settled = false
++    const initial = this.pose,
+       serial = this.renderID
+     const tick = (now: number) => {
+       if (this.dead || serial !== this.renderID) return
++      start ??= now
+       const progress = clamp((now - start) / ms, 0, 1)
+-      const t = ease(Math.min(1, progress / (intro ? 0.82 : 1)))
++      const travel = intro ? Math.min(1, progress / 0.76) : progress
++      const t = ease(travel)
+       this.pose = mixPose(initial, target, t)
+-      this.render(progress < 1, intro ? clamp((progress - 0.72) / 0.28, 0, 1) : 0.45 + 0.55 * t)
++      const fade = intro ? ease(clamp((progress - 0.76) / 0.24, 0, 1)) : 0.45 + 0.55 * t
++      if (!settled) {
++        this.render(travel < 1, fade)
++        settled = travel === 1
++      } else this.redraw(fade)
+       this.raf = progress < 1 ? requestAnimationFrame(tick) : 0
+     }
+     this.raf = requestAnimationFrame(tick)
+   }
++  // Orbit around the selected place in world space rather than rotating
++  // an old screen offset. The place stays at the same pixel as pitch changes.
++  private pivot(from: Pose, to: Pose, anchor: XY) {
++    const oldCam = this.map.camera(this.w, this.h, from)
++    const nextCam = this.map.camera(this.w, this.h, to)
++    const a = oldCam.surface(anchor),
++      b = nextCam.surface(anchor)
++    return { ...to, shift: [to.shift[0] + a[0] - b[0], to.shift[1] + a[1] - b[1]] as XY }
++  }
++  playTour() {
++    if (this.dead || !this.loaded || !this.w) return
++    if (this.touring) {
++      this.stop()
++      this.request = this.pose
++      this.render(false, 1)
++      return
++    }
++    const start = this.pose,
++      target = this.fitted()
++    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
++      this.animate(target, 0)
++      return
++    }
++    this.stop()
++    this.focus = none
++    this.setTouring(true)
++    const serial = this.renderID,
++      anchor = this.frame.atlas.places[this.frame.selected]?.anchor
++    let begin: number | undefined,
++      landed = false
++    const tick = (now: number) => {
++      if (this.dead || serial !== this.renderID) return
++      begin ??= now
++      const t = clamp((now - begin) / design.tourMs, 0, 1)
++      const { pose, fade } = tourFrame(start, target, t, this.w < 560, !!anchor)
++      if (anchor && t > 0 && t < 0.895) {
++        // Compensate only for the orbit, never for intentional reframing.
++        const base = mixPose(start, target, ease(Math.min(1, t / (0.895 * 0.46))))
++        this.pose = this.pivot(base, pose, anchor)
++      } else this.pose = pose
++      this.request = this.pose
++      if (!landed) {
++        landed = t >= 0.895
++        this.render(!landed, fade)
++      } else this.redraw(fade)
++      if (t < 1) this.raf = requestAnimationFrame(tick)
++      else {
++        this.raf = 0
++        this.setTouring(false)
++      }
++    }
++    this.raf = requestAnimationFrame(tick)
++  }
++  setSettings(next: RenderSettings) {
++    const resample = next.heightScale !== this.settings.heightScale
++    this.settings = next
++    if (resample && this.loaded && this.w) {
++      this.map.heightScale = next.heightScale
++      this.change(this.request)
++    } else this.redraw()
++  }
+   render(fast: boolean, fade: number) {
+     if (!this.loaded || !this.w || this.dead) return
+     const before = performance.now()
+     Object.assign(this.map, this.pose)
++    this.map.heightScale = this.settings.heightScale
+     this.map.render(this.w, this.h, fast)
+     this.map.background(this.canvases.background, fast)
+-    this.overlay.project(this.map, this.frame, this.w, this.h, fast)
+-    this.redraw(fade)
++    if (!fast || fade > 0) this.overlay.project(this.map, this.frame, this.w, this.h, fast)
++    if (fade > 0 || this.visibleLayer > 0 || !fast) this.redraw(fade)
+     const { rot, tilt } = this.map.cam
+     this.canvases.terrain.parentElement?.parentElement?.style.setProperty(
+       '--north',
+@@ -184,12 +269,15 @@ export class Director {
+       else if (elapsed < 15 && q < 1) this.map.movingQuality = Math.min(1, q + 0.065)
+     }
+   }
+-  redraw(fade = 1) {
++  redraw(fade = this.visibleLayer) {
++    this.visibleLayer = fade
+     if (this.loaded && this.map.cam && !this.dead)
+       this.overlay.draw(this.map, this.frame, this.focus, this.settings, fade)
+   }
+   point(x: number, y: number) {
+-    return this.loaded && this.map.cam ? this.overlay.hit(this.map, x, y) : none
++    return this.loaded && this.map.cam && this.visibleLayer > 0.35
++      ? this.overlay.hit(this.map, x, y)
++      : none
+   }
+   hover(focus: Target) {
+     if (focus.index === this.focus.index) return
+@@ -226,17 +314,13 @@ export class Director {
+   move(dx: number, dy: number, orbit: boolean) {
+     const r = this.request
+     if (orbit) {
+-      const da = dx * 0.004,
+-        cos = Math.cos(da),
+-        sin = Math.sin(da),
+-        [x, y] = r.shift
+-      const pitch = clamp(r.pitch + dy * 0.0028, 0.44, 1)
+-      this.change({
++      const next = {
+         ...r,
+-        pitch,
+-        rotation: r.rotation + da,
+-        shift: [cos * x - (sin * y) / r.pitch, (sin * x + (cos * y) / r.pitch) * pitch],
+-      })
++        pitch: clamp(r.pitch + dy * 0.0028, 0.44, 1),
++        rotation: r.rotation + dx * 0.004,
++      }
++      const anchor = this.frame.atlas.places[this.frame.selected]?.anchor
++      this.change(anchor ? this.pivot(r, next, anchor) : next)
+     } else
+       this.change({
+         ...r,
+diff --git a/src/scene/MapView.tsx b/src/scene/MapView.tsx
+index 2c242dcf5f859dcc4dc8c9cd4e3b36bead6bdc2d..3a82fb2d2cea6591f651dddc19a60b39b558ccd8 100644
+--- a/src/scene/MapView.tsx
++++ b/src/scene/MapView.tsx
+@@ -10,6 +10,8 @@ import {
+   Check,
+   RotateCcw,
+   MapPinned,
++  Play,
++  Square,
+   X,
+ } from 'lucide-react'
+ import { Director } from './director'
+@@ -28,6 +30,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+     view = useRef<Director | null>(null)
+   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+   const [attempt, retry] = useState(0)
++  const [touring, setTouring] = useState(false)
+   const [open, setOpen] = useState(false),
+     [orbit, setOrbit] = useState(false)
+   const [settings, setSettings] = useState(defaultSettings)
+@@ -39,6 +42,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+       [background, terrain, ink] = Array.from(el.querySelectorAll('canvas'))
+     let alive = true
+     const d = (view.current = new Director({ background, terrain, ink }, latest.current.frame))
++    d.onTourChange = setTouring
+     d.settings = settings
+     const size = () => d.resize(el.clientWidth, el.clientHeight)
+     const ro = new ResizeObserver(size)
+@@ -96,7 +100,10 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+       latest.current.point(-1)
+       if (touches.size >= 2) {
+         const next = gap()
+-        if (distance > 1) d.zoom(next / distance)
++        if (distance > 1) {
++          const [a, b] = [...touches.values()]
++          d.zoom(next / distance, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
++        }
+         distance = next
+       } else d.move(xy[0] - last[0], xy[1] - last[1], ev.shiftKey || latest.current.orbit)
+     }
+@@ -147,11 +154,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+     view.current?.setFrame(frame)
+   }, [frame])
+   useEffect(() => {
+-    const d = view.current
+-    if (d) {
+-      d.settings = settings
+-      d.redraw()
+-    }
++    view.current?.setSettings(settings)
+   }, [settings])
+   useEffect(() => {
+     const d = view.current
+@@ -171,7 +174,16 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+     })
+   const subtitle = frame.atlas.places[frame.selected]?.name
+   return (
+-    <section className="mapStage" aria-label="מפת תבליט של רצועת עזה">
++    <section
++      className="mapStage"
++      aria-label="מפת תבליט של רצועת עזה"
++      onKeyDown={(e) => {
++        if (e.key === 'Escape') {
++          setOpen(false)
++          if (view.current?.touring) view.current.playTour()
++        }
++      }}
++    >
+       <div ref={host} className="surfaces" onClick={() => setOpen(false)}>
+         <canvas />
+         <canvas />
+@@ -289,6 +301,20 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+             >
+               <Layers3 />
+             </button>
++            <button
++              className="mapTour"
++              title={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
++              aria-label={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
++              aria-pressed={touring}
++              onClick={() => {
++                setOpen(false)
++                setOrbit(false)
++                view.current?.playTour()
++              }}
++            >
++              {touring ? <Square fill="currentColor" /> : <Play fill="currentColor" />}
++              <span>{touring ? 'עצירה' : 'סיור'}</span>
++            </button>
+           </div>
+           {open && (
+             <div className="layerCard glass">
+@@ -309,6 +335,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+                 <label>
+                   עוצמת הצבע
+                   <input
++                    aria-label="עוצמת הצבע"
+                     type="range"
+                     min="0"
+                     max="0.65"
+@@ -317,6 +344,22 @@ export function MapView({ frame, hover, select, point, source }: Props) {
+                     onChange={(e) => setSettings({ ...settings, opacity: +e.target.value })}
+                   />
+                 </label>
++                <label className="heightControl">
++                  <span>
++                    הדגשת התבליט <bdi dir="ltr">{settings.heightScale.toFixed(1)}×</bdi>
++                  </span>
++                  <input
++                    type="range"
++                    aria-label="הדגשת התבליט"
++                    min="0.3"
++                    max="1.8"
++                    step="0.1"
++                    value={settings.heightScale}
++                    onChange={(e) =>
++                      setSettings({ ...settings, heightScale: Number(e.target.value) })
++                    }
++                  />
++                </label>
+               </>
+               <button onClick={image}>
+                 שמירת תמונה
+diff --git a/src/atlas/PlaceShape.tsx b/src/atlas/PlaceShape.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..5724134550551fd2d4b1c5507a20d84024de5965
+--- /dev/null
++++ b/src/atlas/PlaceShape.tsx
+@@ -0,0 +1,70 @@
++import { memo, useId, useMemo } from 'react'
++import type { Place } from './boundaries'
++
++// The sidebar uses the same geographic outlines as the relief. Project
++// into an icon-sized isometric plate and drop subpixel repeats only here.
++export const PlaceShape = memo(function PlaceShape({ place, ink }: { place: Place; ink: string }) {
++  const id = 'place' + useId().replace(/\W/g, '')
++  const shapes = useMemo(() => {
++    const [l, t, r, b] = place.bounds
++    const scale = 32 / Math.max(1, r - l + 0.16 * (b - t), 0.84 * (b - t) + 0.12 * (r - l))
++    const paths: string[] = []
++    for (const poly of place.polygons) {
++      let path = ''
++      for (const ring of poly) {
++        let last = ''
++        for (const [x, y] of ring) {
++          const u = (x - (l + r) / 2) * scale,
++            v = (y - (b + t) / 2) * scale
++          const p = (19 + u - 0.16 * v).toFixed(1) + ' ' + (17 + 0.12 * u + 0.84 * v).toFixed(1)
++          if (p === last) continue
++          path += (last ? 'L' : 'M') + p
++          last = p
++        }
++        path += 'Z'
++      }
++      paths.push(path)
++    }
++    return paths
++  }, [place])
++  return (
++    <svg className="placeShape" width="42" height="42" viewBox="0 0 38 39" aria-hidden="true">
++      <defs>
++        <linearGradient id={id + 'glaze'} x1=".23" y1="0" x2=".68" y2="1">
++          <stop stopColor={ink} />
++          <stop offset=".55" stopColor={ink} stopOpacity=".74" />
++          <stop offset="1" stopColor={ink} stopOpacity=".4" />
++        </linearGradient>
++        <g id={id} fillRule="evenodd">
++          {shapes.map((d, i) => (
++            <path key={i} d={d} />
++          ))}
++        </g>
++      </defs>
++      <use
++        href={'#' + id}
++        y="3.3"
++        fill="#050e1a"
++        stroke={ink}
++        strokeOpacity=".6"
++        strokeWidth=".7"
++      />
++      <use href={'#' + id} y="1.8" fill={ink} opacity=".39" />
++      <use
++        href={'#' + id}
++        fill={'url(#' + id + 'glaze)'}
++        stroke={ink}
++        strokeWidth="1.2"
++        strokeLinejoin="round"
++      />
++      <use
++        href={'#' + id}
++        fill="none"
++        stroke="#fff"
++        strokeOpacity=".6"
++        strokeWidth=".54"
++        strokeLinejoin="round"
++      />
++    </svg>
++  )
++})
+diff --git a/src/atlas/AtlasPanel.tsx b/src/atlas/AtlasPanel.tsx
+index 7f8653901995fbf910d457d235444c0a80964088..8ee48408b1474f5bae1042aba96d3b71a97621d6 100644
+--- a/src/atlas/AtlasPanel.tsx
++++ b/src/atlas/AtlasPanel.tsx
+@@ -1,27 +1,43 @@
+ import { useEffect, useMemo, useRef, useState } from 'react'
+ import { Search, X, Focus, Check, MapPinned } from 'lucide-react'
+ import { type Atlas } from './boundaries'
++import { PlaceShape } from './PlaceShape'
+ import { mapTitle, atlasPalette } from '../config/map'
+-const normalize = (s: string) => s.toLocaleLowerCase().replace(/[^\p{L}\d]/gu, '')
++import { nameKey, navigateRows } from '../ui/sidebar'
+ type Props = {
++  folded: boolean
+   atlas: Atlas
+   selected: number
+   hover: number
+   select: (i: number) => void
+   highlight: (i: number) => void
+ }
+-export function AtlasPanel({ atlas, selected, hover, select, highlight }: Props) {
++export function AtlasPanel({ folded, atlas, selected, hover, select, highlight }: Props) {
+   const [search, find] = useState('')
+   const list = useRef<HTMLDivElement>(null)
++  const input = useRef<HTMLInputElement>(null)
++  const query = nameKey(search)
++  const places = useMemo(
++    () =>
++      atlas.places.map((place, i) => ({
++        place,
++        i,
++        names: [nameKey(place.name), nameKey(place.sourceName ?? '')],
++      })),
++    [atlas],
++  )
+   const visible = useMemo(
+     () =>
+-      atlas.places
+-        .map((place, i) => ({ place, i }))
+-        .filter(({ place }) =>
+-          normalize(place.name + ' ' + place.sourceName).includes(normalize(search)),
+-        ),
+-    [atlas, search],
++      query ? places.filter(({ names }) => names.some((name) => name.includes(query))) : places,
++    [places, query],
+   )
++  function reset() {
++    find('')
++    highlight(-1)
++    input.current?.focus()
++  }
++  const count = visible.length
++  const total = atlas.places.length
+   useEffect(() => {
+     if (selected < 0) return
+     if (!list.current?.querySelector('[data-place="' + selected + '"]')) find('')
+@@ -33,24 +49,65 @@ export function AtlasPanel({ atlas, selected, hover, select, highlight }: Props)
+     return () => cancelAnimationFrame(id)
+   }, [selected])
+   return (
+-    <aside className="side atlasPanel">
++    <aside
++      className="side atlasPanel"
++      id="workspace-sidebar"
++      inert={folded}
++      aria-labelledby="atlas-title"
++    >
+       <div className="sideTop">
+-        <h2>
+-          {mapTitle}
+-          <bdi>{atlas.places.length}</bdi>
+-        </h2>
++        <h2 id="atlas-title">{mapTitle}</h2>
+       </div>
+-      <label className="search">
++      <div className="search">
+         <Search />
+         <input
++          ref={input}
+           type="search"
+           aria-label="חיפוש לפי שם"
+-          placeholder="חיפוש לפי שם"
++          aria-controls="district-list"
++          placeholder="חיפוש מחוז"
+           value={search}
+-          onChange={(e) => find(e.target.value)}
++          onChange={(e) => {
++            highlight(-1)
++            find(e.target.value)
++          }}
++          onKeyDown={(e) => {
++            if (e.nativeEvent.isComposing) return
++            if (e.key === 'Escape' && search) {
++              e.preventDefault()
++              reset()
++            }
++            if (e.key === 'ArrowDown' && count) {
++              e.preventDefault()
++              list.current?.querySelector<HTMLButtonElement>('.nameButton')?.focus()
++            }
++            if (e.key === 'Enter' && count === 1) {
++              e.preventDefault()
++              if (visible[0].i !== selected) select(visible[0].i)
++            }
++          }}
+         />
+-      </label>
+-      <div className="scroll places" ref={list} onPointerLeave={() => highlight(-1)}>
++        {search && (
++          <button className="clearSearch" aria-label="ניקוי החיפוש" onClick={reset}>
++            <X />
++          </button>
++        )}
++        <span className="resultCount" role="status" aria-atomic="true">
++          <span className="sideSr">
++            {count} מתוך {total} מחוזות
++          </span>
++          <bdi aria-hidden="true" dir="ltr">
++            {query ? count + ' / ' + total : total}
++          </bdi>
++        </span>
++      </div>
++      <div
++        className="scroll places"
++        id="district-list"
++        ref={list}
++        onKeyDown={navigateRows}
++        onPointerLeave={() => highlight(-1)}
++      >
+         {visible.map(({ place: p, i }) => (
+           <div
+             key={i}
+@@ -62,12 +119,13 @@ export function AtlasPanel({ atlas, selected, hover, select, highlight }: Props)
+           >
+             <button
+               className="nameButton"
++              data-list-row=""
+               aria-pressed={selected === i}
+               onFocus={() => highlight(i)}
+               onBlur={() => highlight(-1)}
+               onClick={() => select(i)}
+             >
+-              <i className="swatch" style={{ background: atlasPalette[i % atlasPalette.length] }} />
++              <PlaceShape place={p} ink={atlasPalette[i % atlasPalette.length]} />
+               <span>
+                 <strong>{p.name}</strong>
+                 {p.sourceName && <small dir="auto">{p.sourceName}</small>}
+@@ -78,19 +136,26 @@ export function AtlasPanel({ atlas, selected, hover, select, highlight }: Props)
+         ))}
+         {!visible.length && (
+           <div className="empty">
+-            אין תוצאות לחיפוש<button onClick={() => find('')}>ניקוי החיפוש</button>
++            לא נמצאו מחוזות מתאימים<button onClick={reset}>ניקוי החיפוש</button>
+           </div>
+         )}
+       </div>
+       {selected >= 0 ? (
+-        <button className="panelFoot" onClick={() => select(-1)}>
++        <button
++          className="panelFoot"
++          onClick={() => {
++            find('')
++            select(-1)
++          }}
++        >
+           <X />
+           חזרה למפה המלאה
++          <bdi>{atlas.places[selected]?.name}</bdi>
+         </button>
+       ) : (
+         <div className="mapHint">
+           <MapPinned />
+-          בחירת אזור תקרב אליו את המפה
++          בחרו מחוז כדי להתקרב אליו
+         </div>
+       )}
+     </aside>
+diff --git a/src/atlas/CivilMap.tsx b/src/atlas/CivilMap.tsx
+index 4f27a8a13914f0d2376f8dc9f60f641ad77dc515..86ef8132d7f5f4150a5082f96f49cbe767280101 100644
+--- a/src/atlas/CivilMap.tsx
++++ b/src/atlas/CivilMap.tsx
+@@ -1,12 +1,15 @@
+-import { useState, useMemo } from 'react'
++import { useEffect, useState, useMemo } from 'react'
+ import atlas from '../config/civil.geojson?atlas'
+ import { mapSource } from '../config/map'
+ import { AtlasPanel } from './AtlasPanel'
+ import { MapView } from '../scene/MapView'
+ // This module owns only civil geography. The service's status never colors a region.
+-export function CivilMap() {
++export function CivilMap({ folded = false }: { folded?: boolean }) {
+   const [selected, set] = useState(-1)
+   const [hover, highlight] = useState(-1)
++  useEffect(() => {
++    if (folded) highlight(-1)
++  }, [folded])
+   const frame = useMemo(() => ({ atlas, selected }), [selected])
+   const select = (i: number) => {
+     set((prev) => (i === prev ? -1 : i))
+@@ -22,6 +25,7 @@ export function CivilMap() {
+         select={(t) => select(t.index)}
+       />
+       <AtlasPanel
++        folded={folded}
+         atlas={atlas}
+         selected={selected}
+         hover={hover}

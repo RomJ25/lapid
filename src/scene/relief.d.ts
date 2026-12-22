@@ -10,6 +10,7 @@ export class Relief {
   constructor(canvas: HTMLCanvasElement)
   ready: boolean
   movingQuality: number
+  heightScale: number
   pitch: number
   rotation: number
   zoom: number
@@ -17,7 +18,7 @@ export class Relief {
   rim: Path2D
   cam: Camera
   load(asset: (name: string) => string): Promise<void>
-  camera(w: number, h: number): Camera
+  camera(w: number, h: number, pose?: import('./flight').Pose): Camera
   render(w: number, h: number, fast?: boolean): void
   background(canvas: HTMLCanvasElement, fast: boolean): void
   hitTest(x: number, y: number): number

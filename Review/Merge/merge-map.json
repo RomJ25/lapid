@@ -1,0 +1,3840 @@
+{
+  "from": 11,
+  "to": 16,
+  "versions": {
+    "11": {
+      "commit": "9b26e2695b43f4c2583e2d32d37212f85ae98a27",
+      "sourceZipSha256": "2ea2758094855480b6ef437bd2593974381cc830570a777a14626701527ec468",
+      "ancillary": {},
+      "files": 72,
+      "bytes": 3031699
+    },
+    "12": {
+      "commit": "fbcdc88ebbf8688d056e40bcfdd3e22904f6b36a",
+      "sourceZipSha256": "6b4ba189ebda5c3428d7853d706bf3c7a6996c72cd17d581a5bfac5a391e5102",
+      "ancillary": {},
+      "files": 82,
+      "bytes": 3114584,
+      "fromPrevious": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/main.tsx",
+        "src/scene/director.ts",
+        "src/scene/style.ts",
+        "src/styles/plot.css",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/series.ts",
+        "src/ui/transition.ts",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/ui.integration.mjs",
+        "tsconfig.json"
+      ]
+    },
+    "13": {
+      "commit": "7a7d1478c956485bb3ab694e649c9ce23bf55e51",
+      "sourceZipSha256": "5eebf0908ba385f9d0cd1e86bfe88bd8ef6defa2618fcb1b4b3a97e6f3826fc2",
+      "ancillary": {
+        "Review/Graph-Review.html": "6be759782034b6708990b5804cc5f3f327ee036708dfceda0056a5e42d423ed8",
+        "Review/START-HERE.md": "586306cc7b4331974ccf2348b796d144dab97823a5dfe05836a244e58c75291a",
+        "Review/chart-sample.png": "dae08e05d195787194733b144252c524d2ebdcbd45aee08a4ccea11001f3d251",
+        "Review/source.sha256": "7f7d146fed91544583dc5b84a2b9c0d617f4697a517d2ed38816b67474f1d73a",
+        "Review/v11-to-v13.patch": "15766a8429eca716d6646fd403ed96d003d4764c4ae7d0fdb142f25b8e095c8a",
+        "Review/v12-to-v13.patch": "15cc28c8a45250f02dda0a38daf675383693cb5b4ed12b71d33231a1ebef366b"
+      },
+      "files": 83,
+      "bytes": 3145788,
+      "fromPrevious": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/styles/plot.css",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/series.ts",
+        "src/ui/transition.ts",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    },
+    "14": {
+      "commit": "07bab68fba6df1d12c33497b9203ffe5e138b817",
+      "sourceZipSha256": "52ff43a2997eb57a5cb9e568ee88cc323713fea5df7b3ddf61a5eaaac582933f",
+      "ancillary": {
+        "Review/Graph-Review.html": "efbbd8b423404cabe5ea63a3d527d94e3495bd8bf2e57756c8a3aa3448706a33",
+        "Review/START-HERE.md": "1ac0dfad942031f0c5aebee69fac897712e06ed1b6af199bbe1f3a0ae3d7d095",
+        "Review/changes.json": "f346c0964cdeb835279ffd79291d7b76e092841726123089184268d0481e1c7b",
+        "Review/comparison.png": "d31bd6a3913173b0f5a5a4baaa803e659cb155fae880e95ea33cf22ebb954566",
+        "Review/focus.png": "b78cdf49e28887d72352671f04d3163010144f59dee4b1435449c22bb5f5ef04",
+        "Review/source.sha256": "9a6f00ae49b1714e91dcadd6b14abaa559df8f8a3610d4b5a682c80ed0893463",
+        "Review/trend.png": "737b2bc8889745d2f6b769c9b76185a16bd08579df5f6319713bd0c40562650b",
+        "Review/v11-to-v14.patch": "a10b856327ec21095c6ea9835cfea68ed853fbec51f34ea5782357287580b23d",
+        "Review/v12-to-v14.patch": "43a1e1a2b2d4198aaf076f78f1ec8bf49dab4be9d68b3ad91a10a5c40a0359a4",
+        "Review/v13-to-v14.patch": "534660fc4006167e70627376f21ac55db2cb1cac4153ad8b85db7708567d0544"
+      },
+      "files": 87,
+      "bytes": 3181877,
+      "fromPrevious": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/styles/plot.css",
+        "src/system/Chart.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/series.ts",
+        "tests/check-review.mjs",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    },
+    "15": {
+      "commit": "f0fc61d3dd10015a08455caeb6377d108dfac54f",
+      "sourceZipSha256": "c9b1e3c5625559801e91a3ac82a088806e6fe893ea3cd7bd187943c3be3fef52",
+      "ancillary": {
+        "Review/Atlas-Review.html": "963254f2b8ea82c6a569d6a6866fd06f56d8fe22a5b404f7f0e967ca606de035",
+        "Review/Atlas.png": "3626f254813e4c7bfd7efde94b4253af419626c68fb43c33839822b1f0d8e4fe",
+        "Review/Graph-Review.html": "586e349b5d1c4f66254dfc90a00ab6be0b9411cdfefb67bc8d9f76f9f12b44d6",
+        "Review/START-HERE.md": "ef0d247cb4f4a6c546946260023bd9ccafc8b90389f201dca63c606e607647f5",
+        "Review/changes.json": "e4fdc47f0761b440d69a8943535c50df738b73cb90338de7dbb9e0dc426e58c7",
+        "Review/source.sha256": "ef0a2c65d4669bad3509fc221c3d8b874a89a6914867d0a0db70a269aa0ef845",
+        "Review/v11-to-v15.patch": "83985bd085d1a25e67108c415a549b79dcc5533e2e208adbc555f19cc67417a1",
+        "Review/v12-to-v15.patch": "6249102de9dee4a6b44a0b1ec5c848770c85b17781546dc60ef280c4e35dd2a1",
+        "Review/v13-to-v15.patch": "13f98c6b238238020cf2102bb610f88d9d186128987e1fa805caecfdd704d43d",
+        "Review/v14-to-v15.patch": "f7f1b065616633414b769225b25d6958d90c76eda801d9f0f2db3bef78f2d18e"
+      },
+      "files": 93,
+      "bytes": 3212823,
+      "fromPrevious": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/config/map.ts",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/scene/relief.js",
+        "src/scene/sea.js",
+        "src/scene/style.ts",
+        "src/styles/workspace.css",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/scene.test.mjs"
+      ]
+    },
+    "16": {
+      "ancillary": {
+        "Review/Atlas-Review.html": "252c08132122cd40603966c287e9948a2f906b5d64303b955888069afea65226",
+        "Review/Graph-Review.html": "8da8aeb7a8d289771b94b889a7f4086c94e37da731b5dedfe696121a50027236"
+      },
+      "files": 95,
+      "bytes": 3233216,
+      "fromPrevious": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/ui/sidebar.ts",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs"
+      ],
+      "commit": "3d5faffbb8b257d3265347ac2350ba20252f0c88"
+    }
+  },
+  "patches": {
+    "11": {
+      "path": "patches/v11-to-v16.patch",
+      "sha256": "62165deb6c044f50a4eb4e479317788d0f8a65db624d4a1a80ed80df0ffae076",
+      "changed": 42,
+      "add": 23,
+      "edit": 19,
+      "delete": 0,
+      "paths": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/config/map.ts",
+        "src/main.tsx",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/scene/relief.js",
+        "src/scene/sea.js",
+        "src/scene/style.ts",
+        "src/styles/plot.css",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/series.ts",
+        "src/ui/sidebar.ts",
+        "src/ui/transition.ts",
+        "tests/check-review.mjs",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/scene.test.mjs",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs",
+        "tsconfig.json"
+      ]
+    },
+    "12": {
+      "path": "patches/v12-to-v16.patch",
+      "sha256": "87bca28c642e71fd37babc0a7b98b423aef4fc97e8b8b88fa8d51859799e0999",
+      "changed": 40,
+      "add": 13,
+      "edit": 27,
+      "delete": 0,
+      "paths": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/config/map.ts",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/scene/relief.js",
+        "src/scene/sea.js",
+        "src/scene/style.ts",
+        "src/styles/plot.css",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/series.ts",
+        "src/ui/sidebar.ts",
+        "src/ui/transition.ts",
+        "tests/check-review.mjs",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/scene.test.mjs",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    },
+    "13": {
+      "path": "patches/v13-to-v16.patch",
+      "sha256": "3b033f6269f397b40f564e457bdd8351412c8247b3212224531f3f8a4c851638",
+      "changed": 37,
+      "add": 12,
+      "edit": 25,
+      "delete": 0,
+      "paths": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/config/map.ts",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/scene/relief.js",
+        "src/scene/sea.js",
+        "src/scene/style.ts",
+        "src/styles/plot.css",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/series.ts",
+        "src/ui/sidebar.ts",
+        "tests/check-review.mjs",
+        "tests/plot.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/scene.test.mjs",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    },
+    "14": {
+      "path": "patches/v14-to-v16.patch",
+      "sha256": "990e2c469134f7cc13fabe08c8b7fb327883197f601ce4561c25ef21addfa01a",
+      "changed": 27,
+      "add": 8,
+      "edit": 19,
+      "delete": 0,
+      "paths": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/config/map.ts",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/scene/relief.js",
+        "src/scene/sea.js",
+        "src/scene/style.ts",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/ui/sidebar.ts",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/scene.test.mjs",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    },
+    "15": {
+      "path": "patches/v15-to-v16.patch",
+      "sha256": "8a726ca4e798fdb3c13e6a2749b8e6d13022c656344b3c3d362c223c1b3816f5",
+      "changed": 12,
+      "add": 2,
+      "edit": 10,
+      "delete": 0,
+      "paths": [
+        "README.md",
+        "package-lock.json",
+        "package.json",
+        "src/App.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/styles/workspace.css",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx",
+        "src/ui/sidebar.ts",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs"
+      ]
+    }
+  },
+  "groups": {
+    "01-model": {
+      "title": "מודל הנתונים לגרף",
+      "paths": [
+        "src/system/series.ts",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts"
+      ],
+      "patch": "groups/01-model.patch",
+      "sha256": "4b8a121b3055f7c97c575e9ce3bee64078cbae8015f770be3137167543997602",
+      "importsGroups": []
+    },
+    "02-ui": {
+      "title": "ניווט ומעברים",
+      "paths": [
+        "src/ui/transition.ts",
+        "src/ui/sidebar.ts"
+      ],
+      "patch": "groups/02-ui.patch",
+      "sha256": "bc28c44b12903b911c451ed1a7e3166216240e258a79c5b1d2191bb8ce56244e",
+      "importsGroups": []
+    },
+    "03-plot": {
+      "title": "רכיבי הגרף",
+      "paths": [
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/Chart.tsx"
+      ],
+      "patch": "groups/03-plot.patch",
+      "sha256": "3b87748800850768c5a68902c84d833d923f07dbef6454d996e61b094e7b782c",
+      "importsGroups": [
+        "01-model",
+        "02-ui"
+      ]
+    },
+    "04-terrain": {
+      "title": "תבליט ותאורה",
+      "paths": [
+        "src/scene/materials.js",
+        "src/scene/sea.js",
+        "src/scene/flight.ts",
+        "src/scene/relief.js",
+        "src/scene/relief.d.ts",
+        "src/scene/style.ts"
+      ],
+      "patch": "groups/04-terrain.patch",
+      "sha256": "50220f0ac9d67e461a43fe1f0db2c81c88e01e82bb709bfa18308d8cf83f0d0c",
+      "importsGroups": []
+    },
+    "05-map": {
+      "title": "מפה ורשימת מחוזות",
+      "paths": [
+        "src/config/map.ts",
+        "src/scene/callouts.ts",
+        "src/scene/overlay.ts",
+        "src/scene/director.ts",
+        "src/scene/MapView.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx"
+      ],
+      "patch": "groups/05-map.patch",
+      "sha256": "ad4c673208864edac778877fdcb60895ed00d5fc8fc5e21a44dd295b77fe63ac",
+      "importsGroups": [
+        "02-ui",
+        "04-terrain"
+      ]
+    },
+    "06-shell": {
+      "title": "סנכרון והרכבת המסכים",
+      "paths": [
+        "src/system/Panels.tsx",
+        "src/App.tsx"
+      ],
+      "patch": "groups/06-shell.patch",
+      "sha256": "0c56f2e60a88013403cc3e29fd55efc90c0f389bf5fa0850636f1e21ed5fa133",
+      "importsGroups": [
+        "02-ui",
+        "03-plot",
+        "05-map"
+      ]
+    },
+    "07-style": {
+      "title": "סגנון ופריסה",
+      "paths": [
+        "src/styles/workspace.css",
+        "src/styles/plot.css",
+        "src/main.tsx"
+      ],
+      "patch": "groups/07-style.patch",
+      "sha256": "f6f4a9b1d2af13929e370b3d4c4118b7a617768e0d666b82d9ff49a1fd12f367",
+      "importsGroups": [
+        "06-shell"
+      ]
+    },
+    "08-tests": {
+      "title": "בדיקות ודפי המחשה",
+      "paths": [
+        "tests/plot.test.mjs",
+        "tests/scene.test.mjs",
+        "tests/sidebar.test.mjs",
+        "tests/ui.integration.mjs",
+        "tests/review-entry.tsx",
+        "tests/review.mjs",
+        "tests/check-review.mjs"
+      ],
+      "patch": "groups/08-tests.patch",
+      "sha256": "adeba69410b5520cab483e9f1193ce43e8ee0f0b49f83048948557a01b7352be",
+      "importsGroups": [
+        "01-model",
+        "02-ui",
+        "04-terrain",
+        "05-map",
+        "06-shell",
+        "07-style"
+      ]
+    },
+    "09-build": {
+      "title": "הגדרות ותיעוד",
+      "paths": [
+        "package.json",
+        "package-lock.json",
+        "tsconfig.json",
+        "README.md"
+      ],
+      "patch": "groups/09-build.patch",
+      "sha256": "545fc3bd8203a83aa263f3aa9cfec5431783a3328960880e7f9fcd752ff2ce74",
+      "importsGroups": []
+    }
+  },
+  "files": [
+    {
+      "path": ".gitignore",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817",
+        "12": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817",
+        "13": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817",
+        "14": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817",
+        "15": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817",
+        "16": "932cbbda01a2eaa935e8fc6d2fbc6b2a4b756b57e7091c8560c941f2da4c3817"
+      },
+      "bytes": {
+        "11": 100,
+        "12": 100,
+        "13": 100,
+        "14": 100,
+        "15": 100,
+        "16": 100
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "README.md",
+      "group": "09-build",
+      "action": "edit",
+      "sha256": {
+        "11": "cd41e48ecbd409519acc9efd7d922247c6bb2edfa4ca09fb21f4af07873de29f",
+        "12": "88a5074e4974880820d2ddb9d2d1c207cdbae64ece055158ce606413eb58af0b",
+        "13": "0eab3cb265c4aca7a1d98ec6dba34ec5287e376d503ad98c3e6c10417e96323b",
+        "14": "94fb4b207a6b6ac64f8ee9b60eace442c47f8b24257ced4b40345acc188baf0c",
+        "15": "895dc45aeaf084e3026948fed0a24127c59d60735658f53e7a747083fa808f4e",
+        "16": "9c1e2a7b92130f4e790cd86b72f1702ac2d3d107551a8db998912d0ea9a1ed1e"
+      },
+      "bytes": {
+        "11": 14459,
+        "12": 19155,
+        "13": 21722,
+        "14": 23066,
+        "15": 25332,
+        "16": 26952
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "plus": 65,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "תיעוד הגרפים, פקדי המפה, הסרגל והבדיקות.",
+      "merge": "שלבו את פרקי הממשק במדריך הקיים. שמרו הוראות סביבה, הרשאות ופריסה מקומיות."
+    },
+    {
+      "path": "drizzle/0001_service_hours.sql",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075",
+        "12": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075",
+        "13": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075",
+        "14": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075",
+        "15": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075",
+        "16": "f62fc4cadb5946f4be0906e2232c5de4556d79d85d43330499a457ff1baba075"
+      },
+      "bytes": {
+        "11": 395,
+        "12": 395,
+        "13": 395,
+        "14": 395,
+        "15": 395,
+        "16": 395
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "סכמת השירות נשמרה.",
+      "merge": "אין מיגרציה חדשה כחלק מהשדרוג הזה. אל תפעילו שוב מיגרציה קיימת."
+    },
+    {
+      "path": "index.html",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44",
+        "12": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44",
+        "13": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44",
+        "14": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44",
+        "15": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44",
+        "16": "60328a4a5392b700586aeadf84ea9616682e6c1f70b993d64b860f400458ed44"
+      },
+      "bytes": {
+        "11": 755,
+        "12": 755,
+        "13": 755,
+        "14": 755,
+        "15": 755,
+        "16": 755
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "package-lock.json",
+      "group": "09-build",
+      "action": "edit",
+      "sha256": {
+        "11": "8b6ee4a58b37342d9d2ad2dcb064a65fc61d9db36a01256239d36f0f5116a821",
+        "12": "11c66ebc97bccfbfdf00529bca42b5bb889b28fbb4b55a9bb77cfa723054d182",
+        "13": "4e3987805540f9ba4cfff9a6a43f7a4dece9d64092494788214f3815750e18ea",
+        "14": "b4fe69f1d9ded1fe17e25eed23bd6bf406a6acd621ab97408442eb2d8631be31",
+        "15": "9715df22d52d28970918b91df1e75460bd460ba7642859d5728f4a452ef7e5e2",
+        "16": "4d0892feb861d3ef11988a0f1044debf24278a559f0913247357c3690fa2ffd9"
+      },
+      "bytes": {
+        "11": 80166,
+        "12": 80166,
+        "13": 80166,
+        "14": 80166,
+        "15": 80166,
+        "16": 80166
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "plus": 2,
+      "minus": 2,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "התעדכנו שני מספרי גרסה בלבד. עץ התלויות נשאר זהה לגרסה 11.",
+      "merge": "בענף עם חבילות שונות שמרו את קובץ הנעילה של הצוות והפיקו אותו מחדש באמצעות מנהל החבילות שלו לפי הצורך."
+    },
+    {
+      "path": "package.json",
+      "group": "09-build",
+      "action": "edit",
+      "sha256": {
+        "11": "dbfc0bfc0291a1f0fd7d2872d2b5a8a978974bc5faf96a44a830d26e6b52b4a1",
+        "12": "ecdd739ff5e6b740197302836a8f5e73f8a324393186fb218f530584673dd7ac",
+        "13": "c9e789e808d1876ecb2838e8e14098066396f49fc2c65265bd9dc758b9357c8c",
+        "14": "784c7eef4f23f121cbf2dd93386536a17f4f817472e4156516230ac7e5a9074a",
+        "15": "aac23687d51622e216051573d64e4bf1f60b718273fc54ed27179be777e788cc",
+        "16": "bdf51c15a48a89537df45cf649ad82a23ff9a2503cdc8eb54446bb57a0b9252c"
+      },
+      "bytes": {
+        "11": 1036,
+        "12": 1102,
+        "13": 1102,
+        "14": 1197,
+        "15": 1197,
+        "16": 1197
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        15,
+        16
+      ],
+      "plus": 4,
+      "minus": 2,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נוספו review ו־test:review. הגרסה עודכנה ל־16.0.0.",
+      "merge": "שמרו את הפקודות ואת התלויות של הצוות. הוסיפו את שתי פקודות ההמחשה רק עם הקבצים בתיקיית tests."
+    },
+    {
+      "path": "public/assets/NotoSansHebrew-Bold.ttf",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+        "12": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+        "13": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+        "14": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+        "15": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3",
+        "16": "d3b01343f71e8a93fffb84c345a1aecbaf4694b98d0eaace916cb9eac9e6dcd3"
+      },
+      "bytes": {
+        "11": 27156,
+        "12": 27156,
+        "13": 27156,
+        "14": 27156,
+        "15": 27156,
+        "16": 27156
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/NotoSansHebrew-Regular.ttf",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7",
+        "12": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7",
+        "13": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7",
+        "14": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7",
+        "15": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7",
+        "16": "436900d5ad77d33e4234247f3076eaecd25b92b9bea0519514f684140e3566a7"
+      },
+      "bytes": {
+        "11": 26892,
+        "12": 26892,
+        "13": 26892,
+        "14": 26892,
+        "15": 26892,
+        "16": 26892
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/NotoSerifHebrew-Bold.ttf",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da",
+        "12": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da",
+        "13": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da",
+        "14": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da",
+        "15": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da",
+        "16": "95150a28d438cba6c79393ef18ad06f39a8b53a7d457e61d8c9d585176ef36da"
+      },
+      "bytes": {
+        "11": 31888,
+        "12": 31888,
+        "13": 31888,
+        "14": 31888,
+        "15": 31888,
+        "16": 31888
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/coast.jpg",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5",
+        "12": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5",
+        "13": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5",
+        "14": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5",
+        "15": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5",
+        "16": "c4bde6a88b8e0caf041bc4395a8e2bdd312175ebc3fabd73ed4218db4428c8d5"
+      },
+      "bytes": {
+        "11": 724393,
+        "12": 724393,
+        "13": 724393,
+        "14": 724393,
+        "15": 724393,
+        "16": 724393
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/inter.woff2",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+        "12": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+        "13": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+        "14": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+        "15": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af",
+        "16": "f052ee44c3728dfd23aba8a4567150bc314d23903026fbb6ad089422c2df56af"
+      },
+      "bytes": {
+        "11": 48444,
+        "12": 48444,
+        "13": 48444,
+        "14": 48444,
+        "15": 48444,
+        "16": 48444
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/mark.svg",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f",
+        "12": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f",
+        "13": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f",
+        "14": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f",
+        "15": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f",
+        "16": "471b1f689e547571af51a85c16f545d1d28574947fba157a1967bac2585acd8f"
+      },
+      "bytes": {
+        "11": 1245,
+        "12": 1245,
+        "13": 1245,
+        "14": 1245,
+        "15": 1245,
+        "16": 1245
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/regions.png",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6",
+        "12": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6",
+        "13": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6",
+        "14": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6",
+        "15": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6",
+        "16": "b3eb7acdcb587c45b19d751221ea018e37648cc4e94968a8ac6f6aa459c803a6"
+      },
+      "bytes": {
+        "11": 18970,
+        "12": 18970,
+        "13": 18970,
+        "14": 18970,
+        "15": 18970,
+        "16": 18970
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/relief.png",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84",
+        "12": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84",
+        "13": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84",
+        "14": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84",
+        "15": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84",
+        "16": "2f092913190247c2293522ce62f01b8767e345233d7d4dc8b57aa7eef433be84"
+      },
+      "bytes": {
+        "11": 532564,
+        "12": 532564,
+        "13": 532564,
+        "14": 532564,
+        "15": 532564,
+        "16": 532564
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/assets/surface.jpg",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae",
+        "12": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae",
+        "13": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae",
+        "14": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae",
+        "15": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae",
+        "16": "6b3f7a2980bb94acea7efd8c567f21d82567f7670630b0dfe2516127b179dfae"
+      },
+      "bytes": {
+        "11": 1197042,
+        "12": 1197042,
+        "13": 1197042,
+        "14": 1197042,
+        "15": 1197042,
+        "16": 1197042
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "public/licenses.txt",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3",
+        "12": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3",
+        "13": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3",
+        "14": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3",
+        "15": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3",
+        "16": "0a98ec730683681be9c2e5ba3b9a12fd08e90e470cd892e29bf0d3e1bbce32c3"
+      },
+      "bytes": {
+        "11": 38267,
+        "12": 38267,
+        "13": 38267,
+        "14": 38267,
+        "15": 38267,
+        "16": 38267
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "נכס קיים של היישום.",
+      "merge": "שמרו על גרסת הנכס והייחוס המתאימים לפרויקט. בדקו את נתיב הטעינה בעותק היעד."
+    },
+    {
+      "path": "scripts/assets.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989",
+        "12": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989",
+        "13": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989",
+        "14": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989",
+        "15": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989",
+        "16": "dcc253512fda992874e295fac66ea76cbed18b8305acd7a82eedac3481576989"
+      },
+      "bytes": {
+        "11": 1885,
+        "12": 1885,
+        "13": 1885,
+        "14": 1885,
+        "15": 1885,
+        "16": 1885
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [
+        "scripts/build.mjs",
+        "server/dev.mjs"
+      ],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "scripts/build.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46",
+        "12": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46",
+        "13": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46",
+        "14": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46",
+        "15": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46",
+        "16": "a3b4e9790e04d5e1250b6bc8f7a4e6595063f6c2bb03cd8e9da3655214cf7b46"
+      },
+      "bytes": {
+        "11": 1557,
+        "12": 1557,
+        "13": 1557,
+        "14": 1557,
+        "15": 1557,
+        "16": 1557
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "scripts/assets.mjs",
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "scripts/package.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122",
+        "12": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122",
+        "13": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122",
+        "14": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122",
+        "15": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122",
+        "16": "7e304c3bf4baa52df8e3264e35fec959cc4f23e4361945c10724474fe2ebd122"
+      },
+      "bytes": {
+        "11": 1098,
+        "12": 1098,
+        "13": 1098,
+        "14": 1098,
+        "15": 1098,
+        "16": 1098
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "scripts/smoke.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68",
+        "12": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68",
+        "13": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68",
+        "14": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68",
+        "15": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68",
+        "16": "efaee1f3e75a41e6dc9468c5ae463c220cc9bc0faf40e418f2eee3fa8f285e68"
+      },
+      "bytes": {
+        "11": 1871,
+        "12": 1871,
+        "13": 1871,
+        "14": 1871,
+        "15": 1871,
+        "16": 1871
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/sqlite.mjs",
+        "src/config/catalog.ts",
+        "src/system/contract.ts"
+      ],
+      "usedBy": [],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "scripts/start.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994",
+        "12": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994",
+        "13": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994",
+        "14": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994",
+        "15": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994",
+        "16": "4e80c1d0d565107dc09a5562341c4c5030b827a055619fafb6441a92bdbba994"
+      },
+      "bytes": {
+        "11": 897,
+        "12": 897,
+        "13": 897,
+        "14": 897,
+        "15": 897,
+        "16": 897
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/sqlite.mjs"
+      ],
+      "usedBy": [],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "scripts/validate-artifact.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43",
+        "12": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43",
+        "13": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43",
+        "14": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43",
+        "15": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43",
+        "16": "6db0e62560b979768bc03e7c531e8d59079806f7556d5c873aa0139a44aabf43"
+      },
+      "bytes": {
+        "11": 940,
+        "12": 940,
+        "13": 940,
+        "14": 940,
+        "15": 940,
+        "16": 940
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "תשתית הבנייה והאימות נשארה זהה.",
+      "merge": "הריצו את בדיקות הבנייה המקבילות אצלכם ושמרו את תהליך הפריסה של הצוות."
+    },
+    {
+      "path": "server/api.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d",
+        "12": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d",
+        "13": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d",
+        "14": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d",
+        "15": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d",
+        "16": "50fb8a94433006355a601a086e94b5ac9294053ac4100388d408d6fbf636955d"
+      },
+      "bytes": {
+        "11": 1325,
+        "12": 1325,
+        "13": 1325,
+        "14": 1325,
+        "15": 1325,
+        "16": 1325
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/hourly.ts",
+        "src/config/communication.ts"
+      ],
+      "usedBy": [
+        "server/dev.mjs",
+        "server/worker.ts",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "מימוש השירות ומאגר המדידות קיים כבר בגרסה 11.",
+      "merge": "שמרו את השרת, חיבורי בסיס הנתונים והאימות של היעד. בדקו תאימות לחוזה המדידות והנוהל."
+    },
+    {
+      "path": "server/dev.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5",
+        "12": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5",
+        "13": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5",
+        "14": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5",
+        "15": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5",
+        "16": "a2f0b22e4f5ea202600a115d95c28bda722a759727b828af9bdf9b87ca4910c5"
+      },
+      "bytes": {
+        "11": 1082,
+        "12": 1082,
+        "13": 1082,
+        "14": 1082,
+        "15": 1082,
+        "16": 1082
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "scripts/assets.mjs",
+        "server/api.ts",
+        "server/sqlite.mjs"
+      ],
+      "usedBy": [
+        "vite.config.ts"
+      ],
+      "purpose": "מימוש השירות ומאגר המדידות קיים כבר בגרסה 11.",
+      "merge": "שמרו את השרת, חיבורי בסיס הנתונים והאימות של היעד. בדקו תאימות לחוזה המדידות והנוהל."
+    },
+    {
+      "path": "server/hourly.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d",
+        "12": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d",
+        "13": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d",
+        "14": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d",
+        "15": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d",
+        "16": "18654a45173cfa661a12545d38b54fe6f809a00b1bb14c0a166c0d7296bc076d"
+      },
+      "bytes": {
+        "11": 3499,
+        "12": 3499,
+        "13": 3499,
+        "14": 3499,
+        "15": 3499,
+        "16": 3499
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts"
+      ],
+      "usedBy": [
+        "server/api.ts",
+        "server/worker.ts",
+        "tests/regression.test.mjs",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "מימוש השירות ומאגר המדידות קיים כבר בגרסה 11.",
+      "merge": "שמרו את השרת, חיבורי בסיס הנתונים והאימות של היעד. בדקו תאימות לחוזה המדידות והנוהל."
+    },
+    {
+      "path": "server/sqlite.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9",
+        "12": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9",
+        "13": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9",
+        "14": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9",
+        "15": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9",
+        "16": "008fb21935fbbe09ae0d44382c34c9f38eae95498a8f73e9c152d2a155bc19a9"
+      },
+      "bytes": {
+        "11": 1669,
+        "12": 1669,
+        "13": 1669,
+        "14": 1669,
+        "15": 1669,
+        "16": 1669
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "scripts/smoke.mjs",
+        "scripts/start.mjs",
+        "server/dev.mjs",
+        "tests/regression.test.mjs",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "מימוש השירות ומאגר המדידות קיים כבר בגרסה 11.",
+      "merge": "שמרו את השרת, חיבורי בסיס הנתונים והאימות של היעד. בדקו תאימות לחוזה המדידות והנוהל."
+    },
+    {
+      "path": "server/worker.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346",
+        "12": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346",
+        "13": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346",
+        "14": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346",
+        "15": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346",
+        "16": "f531d20bd976a4bf2cc51750e1791fb2a9da5ec1e2e05f5e6cd4f7a679b7a346"
+      },
+      "bytes": {
+        "11": 1526,
+        "12": 1526,
+        "13": 1526,
+        "14": 1526,
+        "15": 1526,
+        "16": 1526
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/api.ts",
+        "server/hourly.ts"
+      ],
+      "usedBy": [],
+      "purpose": "מימוש השירות ומאגר המדידות קיים כבר בגרסה 11.",
+      "merge": "שמרו את השרת, חיבורי בסיס הנתונים והאימות של היעד. בדקו תאימות לחוזה המדידות והנוהל."
+    },
+    {
+      "path": "src/App.tsx",
+      "group": "06-shell",
+      "action": "edit",
+      "sha256": {
+        "11": "73c05975c43243308a6a42f7a0aab50ba01b7eef1b78e77948a8b541e82062d3",
+        "12": "4a6b5b16611e9cce6938908f335f34609c3070afbe0d766d3cd8570e50dff50a",
+        "13": "60944af9ff4f9717f60680032d7fc012b3a07acde356a14176b4be67e5b18a0e",
+        "14": "60944af9ff4f9717f60680032d7fc012b3a07acde356a14176b4be67e5b18a0e",
+        "15": "60944af9ff4f9717f60680032d7fc012b3a07acde356a14176b4be67e5b18a0e",
+        "16": "7068ba752fa2379e96f9e6e06a8fab5f7a8d23a9d404d578ab7f11a275811b74"
+      },
+      "bytes": {
+        "11": 4423,
+        "12": 6418,
+        "13": 6774,
+        "14": 6774,
+        "15": 6774,
+        "16": 7673
+      },
+      "changedIn": [
+        12,
+        13,
+        16
+      ],
+      "plus": 104,
+      "minus": 19,
+      "imports": [
+        "src/atlas/CivilMap.tsx",
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/Chart.tsx",
+        "src/system/Guide.tsx",
+        "src/system/Panels.tsx",
+        "src/system/contract.ts",
+        "src/system/hooks.ts",
+        "src/system/plot/Inspector.tsx",
+        "src/ui/Header.tsx",
+        "src/ui/transition.ts"
+      ],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "Workspace מקבל את מצב השירות. הוא מחבר את השעון, המסך, הבחירה, הריחוף, חלון השעה והקיפול.",
+      "merge": "נקודת מיזוג מרכזית. שמרו את ספקי הנתונים והניתוב הקיימים. הפרידו pin מסימון שמחליף קטגוריה באמצעות show. דרושה התאמה משותפת מול Chart, Feed ו־CivilMap."
+    },
+    {
+      "path": "src/atlas/AtlasPanel.tsx",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "0cd2a781a7cedc9808417fdd87a03498dc788a077b6f2cf83565bcbebf9dd1fe",
+        "12": "0cd2a781a7cedc9808417fdd87a03498dc788a077b6f2cf83565bcbebf9dd1fe",
+        "13": "0cd2a781a7cedc9808417fdd87a03498dc788a077b6f2cf83565bcbebf9dd1fe",
+        "14": "0cd2a781a7cedc9808417fdd87a03498dc788a077b6f2cf83565bcbebf9dd1fe",
+        "15": "71347c43e4c7c17520b1e37949bb4cc7e62db103f42b50e995ea4c5b98d0a25d",
+        "16": "c0316210266322a294b4249d6ba4b4da4bb9104b7070b2aca1d05de6c0a3e9ff"
+      },
+      "bytes": {
+        "11": 3236,
+        "12": 3236,
+        "13": 3236,
+        "14": 3236,
+        "15": 3255,
+        "16": 5028
+      },
+      "changedIn": [
+        15,
+        16
+      ],
+      "plus": 87,
+      "minus": 22,
+      "imports": [
+        "src/atlas/PlaceShape.tsx",
+        "src/atlas/boundaries.ts",
+        "src/config/map.ts",
+        "src/ui/sidebar.ts"
+      ],
+      "usedBy": [
+        "src/atlas/CivilMap.tsx"
+      ],
+      "purpose": "צורות מחוז, חיפוש לפי שני שמות, מונה תוצאות, מקשים ובחירה המסונכרנת עם המפה.",
+      "merge": "שמרו על האינדקס המקורי גם אחרי סינון. העבירו folded, שמרו על workspace-sidebar ועל aria-controls. בדקו שחיפוש שמסתיר בחירה מתנקה בבחירת מחוז אחר במפה."
+    },
+    {
+      "path": "src/atlas/CivilMap.tsx",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "9ec390a3ad7afd68e86e7b3dc56a80c0439a906e8ad9a5e88190830c45980f30",
+        "12": "9ec390a3ad7afd68e86e7b3dc56a80c0439a906e8ad9a5e88190830c45980f30",
+        "13": "9ec390a3ad7afd68e86e7b3dc56a80c0439a906e8ad9a5e88190830c45980f30",
+        "14": "9ec390a3ad7afd68e86e7b3dc56a80c0439a906e8ad9a5e88190830c45980f30",
+        "15": "9ec390a3ad7afd68e86e7b3dc56a80c0439a906e8ad9a5e88190830c45980f30",
+        "16": "daabaff69921c97f57075d7a59606f97a3d65bf0c4f1b079af4b6ff0180d0129"
+      },
+      "bytes": {
+        "11": 923,
+        "12": 923,
+        "13": 923,
+        "14": 923,
+        "15": 923,
+        "16": 1063
+      },
+      "changedIn": [
+        16
+      ],
+      "plus": 6,
+      "minus": 2,
+      "imports": [
+        "src/atlas/AtlasPanel.tsx",
+        "src/config/civil.geojson",
+        "src/config/map.ts",
+        "src/scene/MapView.tsx"
+      ],
+      "usedBy": [
+        "src/App.tsx"
+      ],
+      "purpose": "מצב הקיפול מגיע מהמסך ומנקה הדגשה זמנית. המחוז הנבחר נשמר.",
+      "merge": "העבירו folded לסרגל. השאירו את מקור האטלס ואת תרגום האינדקסים אצל המפה. בלי תלות במצב בדיקות השרת."
+    },
+    {
+      "path": "src/atlas/PlaceShape.tsx",
+      "group": "05-map",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "ede2dc77a11fa06b4f539ed3160a73b7c2debb6ece190d25ebceb9a0a8b401a1",
+        "16": "ede2dc77a11fa06b4f539ed3160a73b7c2debb6ece190d25ebceb9a0a8b401a1"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 2212,
+        "16": 2212
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 70,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [
+        "src/atlas/AtlasPanel.tsx"
+      ],
+      "purpose": "סמל SVG לכל מחוז נוצר מאותם פוליגונים המשמשים את המפה.",
+      "merge": "העבירו Place עם bounds ו־polygons וצבע ink. שמרו מזהי SVG ייחודיים וחורים בפוליגונים. הסמל משתמש בפישוט לתצוגה קטנה בלבד."
+    },
+    {
+      "path": "src/atlas/boundaries.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d",
+        "12": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d",
+        "13": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d",
+        "14": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d",
+        "15": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d",
+        "16": "a7351bf98aed51ee5ce9e8aac1af557ca64ca31fc391ca3d28b1406d5d19412d"
+      },
+      "bytes": {
+        "11": 9407,
+        "12": 9407,
+        "13": 9407,
+        "14": 9407,
+        "15": 9407,
+        "16": 9407
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/atlas/lexicon.js",
+        "src/config/map.ts",
+        "src/scene/topology.js"
+      ],
+      "usedBy": [
+        "scripts/assets.mjs",
+        "scripts/build.mjs",
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/PlaceShape.tsx",
+        "src/scene/MapView.tsx",
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/flight.ts",
+        "src/scene/overlay.ts",
+        "src/scene/relief.d.ts",
+        "src/vite-env.d.ts",
+        "tests/atlas.test.mjs",
+        "tests/ui.integration.mjs",
+        "vite.config.ts"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/atlas/lexicon.js",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9",
+        "12": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9",
+        "13": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9",
+        "14": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9",
+        "15": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9",
+        "16": "ad5423c607c5e8dccfe8f7e199495a41743087fe5a81dd6e87773fc9900c86d9"
+      },
+      "bytes": {
+        "11": 11236,
+        "12": 11236,
+        "13": 11236,
+        "14": 11236,
+        "15": 11236,
+        "16": 11236
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/atlas/boundaries.ts",
+        "src/ui/Header.tsx"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/config/catalog.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d",
+        "12": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d",
+        "13": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d",
+        "14": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d",
+        "15": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d",
+        "16": "d2d09cbac26cd55c99b74776ccad492a45e9122a060d6921e5274e9b6d2b0a6d"
+      },
+      "bytes": {
+        "11": 3346,
+        "12": 3346,
+        "13": 3346,
+        "14": 3346,
+        "15": 3346,
+        "16": 3346
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "scripts/smoke.mjs",
+        "server/hourly.ts",
+        "src/App.tsx",
+        "src/system/Chart.tsx",
+        "src/system/Guide.tsx",
+        "src/system/Panels.tsx",
+        "src/system/contract.ts",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/trackModel.ts",
+        "src/system/series.ts",
+        "src/ui/Header.tsx",
+        "tests/check-review.mjs",
+        "tests/regression.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/service.test.mjs",
+        "tests/ui.integration.mjs"
+      ],
+      "purpose": "הגדרות הנתונים של הפרויקט נשארו קבועות.",
+      "merge": "שמרו התאמות מקומיות ובדקו מזהים, יחידות, שמות ונתיבי מקור מול החוזים של היעד."
+    },
+    {
+      "path": "src/config/civil.geojson",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc",
+        "12": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc",
+        "13": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc",
+        "14": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc",
+        "15": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc",
+        "16": "57e5c2faec964f683db93e602e2a0e34a538194c302befee5391d75f975290dc"
+      },
+      "bytes": {
+        "11": 32420,
+        "12": 32420,
+        "13": 32420,
+        "14": 32420,
+        "15": 32420,
+        "16": 32420
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/atlas/CivilMap.tsx"
+      ],
+      "purpose": "הגדרות הנתונים של הפרויקט נשארו קבועות.",
+      "merge": "שמרו התאמות מקומיות ובדקו מזהים, יחידות, שמות ונתיבי מקור מול החוזים של היעד."
+    },
+    {
+      "path": "src/config/communication.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8",
+        "12": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8",
+        "13": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8",
+        "14": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8",
+        "15": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8",
+        "16": "a59c4e5335ce9cd361614f3ef0ae8ddf0fb8d8c73bc2b228884655b5fe1365b8"
+      },
+      "bytes": {
+        "11": 1022,
+        "12": 1022,
+        "13": 1022,
+        "14": 1022,
+        "15": 1022,
+        "16": 1022
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "server/api.ts",
+        "tests/review-entry.tsx",
+        "tests/ui.integration.mjs"
+      ],
+      "purpose": "הגדרות הנתונים של הפרויקט נשארו קבועות.",
+      "merge": "שמרו התאמות מקומיות ובדקו מזהים, יחידות, שמות ונתיבי מקור מול החוזים של היעד."
+    },
+    {
+      "path": "src/config/map.ts",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "c8b60332acb0f6f0967d1484f0cc29d2c3faee8f50f2059f7dd67d41660bed1d",
+        "12": "c8b60332acb0f6f0967d1484f0cc29d2c3faee8f50f2059f7dd67d41660bed1d",
+        "13": "c8b60332acb0f6f0967d1484f0cc29d2c3faee8f50f2059f7dd67d41660bed1d",
+        "14": "c8b60332acb0f6f0967d1484f0cc29d2c3faee8f50f2059f7dd67d41660bed1d",
+        "15": "c67855c572be51bc89cbfaea18b51e57695b9d0845367b9b45fcaa824ff256a4",
+        "16": "c67855c572be51bc89cbfaea18b51e57695b9d0845367b9b45fcaa824ff256a4"
+      },
+      "bytes": {
+        "11": 572,
+        "12": 572,
+        "13": 572,
+        "14": 572,
+        "15": 572,
+        "16": 572
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 5,
+      "minus": 5,
+      "imports": [],
+      "usedBy": [
+        "src/atlas/AtlasPanel.tsx",
+        "src/atlas/CivilMap.tsx",
+        "src/atlas/boundaries.ts",
+        "vite.config.ts"
+      ],
+      "purpose": "חמשת הצבעים הראשונים בלוח ברירת המחדל השתנו. הכותרת והמקור נשארו זהים.",
+      "merge": "בחירה עיצובית. אפשר להשאיר לוח קיים. השתמשו באותו סדר צבעים לסמל ולמפה ואל תדרסו שמות או מקורות."
+    },
+    {
+      "path": "src/insights/time.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307",
+        "12": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307",
+        "13": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307",
+        "14": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307",
+        "15": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307",
+        "16": "d28fb27579c2877d1f389122e19ea387a7042ad498184f86f847ddd6550a0307"
+      },
+      "bytes": {
+        "11": 4213,
+        "12": 4213,
+        "13": 4213,
+        "14": 4213,
+        "15": 4213,
+        "16": 4213
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "server/hourly.ts",
+        "src/App.tsx",
+        "src/system/Chart.tsx",
+        "src/system/Guide.tsx",
+        "src/system/Panels.tsx",
+        "src/system/contract.ts",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/series.ts",
+        "src/ui/Header.tsx",
+        "src/ui/HistoryClock.tsx",
+        "tests/clock.test.mjs",
+        "tests/plot.test.mjs",
+        "tests/regression.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/service.test.mjs",
+        "tests/ui.integration.mjs"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/main.tsx",
+      "group": "07-style",
+      "action": "edit",
+      "sha256": {
+        "11": "d212a023bd7f0ba5ac5080d8234c9421f2c781735c6537d628c78670e05b4996",
+        "12": "1ccdcdc7e40e0f342001f90018fe6fe8ef249b30c1cfa5ad913d22964c4502d4",
+        "13": "1ccdcdc7e40e0f342001f90018fe6fe8ef249b30c1cfa5ad913d22964c4502d4",
+        "14": "1ccdcdc7e40e0f342001f90018fe6fe8ef249b30c1cfa5ad913d22964c4502d4",
+        "15": "1ccdcdc7e40e0f342001f90018fe6fe8ef249b30c1cfa5ad913d22964c4502d4",
+        "16": "1ccdcdc7e40e0f342001f90018fe6fe8ef249b30c1cfa5ad913d22964c4502d4"
+      },
+      "bytes": {
+        "11": 336,
+        "12": 395,
+        "13": 395,
+        "14": 395,
+        "15": 395,
+        "16": 395
+      },
+      "changedIn": [
+        12
+      ],
+      "plus": 2,
+      "minus": 0,
+      "imports": [
+        "src/App.tsx",
+        "src/styles/analysis.css",
+        "src/styles/base.css",
+        "src/styles/clock.css",
+        "src/styles/finish.css",
+        "src/styles/map.css",
+        "src/styles/plot.css",
+        "src/styles/responsive.css",
+        "src/styles/service.css",
+        "src/styles/workspace.css"
+      ],
+      "usedBy": [],
+      "purpose": "שתי שכבות סגנון נטענות בסוף הכניסה ליישום.",
+      "merge": "לאחר service.css טענו workspace.css ואז plot.css. השאירו את ספקי ההקשר ואת שיטת ההרכבה של הצוות. בדקו גם את כניסת ההמחשה."
+    },
+    {
+      "path": "src/scene/MapView.tsx",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "bcaa57100d0e92cff97dc64eb9884fb834c668f84b7d8202679b624dcda81031",
+        "12": "bcaa57100d0e92cff97dc64eb9884fb834c668f84b7d8202679b624dcda81031",
+        "13": "bcaa57100d0e92cff97dc64eb9884fb834c668f84b7d8202679b624dcda81031",
+        "14": "bcaa57100d0e92cff97dc64eb9884fb834c668f84b7d8202679b624dcda81031",
+        "15": "f707f60096b8ef2a9730fea9f84739a6ea19f0f792657e26b3d76e1a7e1d3d83",
+        "16": "f707f60096b8ef2a9730fea9f84739a6ea19f0f792657e26b3d76e1a7e1d3d83"
+      },
+      "bytes": {
+        "11": 11383,
+        "12": 11383,
+        "13": 11383,
+        "14": 11383,
+        "15": 13033,
+        "16": 13033
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 50,
+      "minus": 7,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/scene/director.ts",
+        "src/scene/overlay.ts",
+        "src/scene/style.ts",
+        "src/ui/common.tsx"
+      ],
+      "usedBy": [
+        "src/atlas/CivilMap.tsx"
+      ],
+      "purpose": "נוספו פקדי סיור, הדגשת גובה ואיפוס. מחזור החיים מחבר את Director ל־React.",
+      "merge": "שמרו על סדר שלושת משטחי הציור, ResizeObserver, ביטול משאבים ביציאה וטיפול בכשל טעינה. העבירו את הגדרות התצוגה המורחבות."
+    },
+    {
+      "path": "src/scene/callouts.ts",
+      "group": "05-map",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "265ed26c23174c1d4309fa6723782cfb1da6386bce3c274554bf4a6f20c0a136",
+        "16": "265ed26c23174c1d4309fa6723782cfb1da6386bce3c274554bf4a6f20c0a136"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 5037,
+        "16": 5037
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 150,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/scene/relief.js"
+      ],
+      "usedBy": [
+        "src/scene/overlay.ts",
+        "tests/scene.test.mjs"
+      ],
+      "purpose": "מיקום תיבות טקסט, מניעת חפיפה וציור מחברים לתוויות עבריות.",
+      "merge": "שלבו עם Overlay. חשבו מיקום לאחר הקרנת הנקודה והשתמשו ביחידות תצוגה עקביות. בדקו שמות ארוכים ומסכים צרים."
+    },
+    {
+      "path": "src/scene/director.ts",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "6b03befa332ed698f4bf8f0b5f52bf0d60a532215d278539774e68b2c8aabbbb",
+        "12": "e41479c8c26023848937ff6193c421526c15bf2e9474799a711916ea1d41b189",
+        "13": "e41479c8c26023848937ff6193c421526c15bf2e9474799a711916ea1d41b189",
+        "14": "e41479c8c26023848937ff6193c421526c15bf2e9474799a711916ea1d41b189",
+        "15": "a90076ac8a2f7ac9cef223f396c123a9e0264ca057786ad6eb61f2a49b7adf80",
+        "16": "a90076ac8a2f7ac9cef223f396c123a9e0264ca057786ad6eb61f2a49b7adf80"
+      },
+      "bytes": {
+        "11": 9092,
+        "12": 9898,
+        "13": 9898,
+        "14": 9898,
+        "15": 11993,
+        "16": 11993
+      },
+      "changedIn": [
+        12,
+        15
+      ],
+      "plus": 113,
+      "minus": 29,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/scene/flight.ts",
+        "src/scene/overlay.ts",
+        "src/scene/relief.js",
+        "src/scene/style.ts",
+        "src/scene/topology.js"
+      ],
+      "usedBy": [
+        "src/scene/MapView.tsx"
+      ],
+      "purpose": "המצלמה מסיימת תנועה לפני הופעת התוויות. הסיור מקיף את הבחירה וניתן לעצירה.",
+      "merge": "מזגו עם flight, style, overlay, Relief ו־MapView. ודאו שביטול מסגרת ישנה, מצב הפחתת תנועה ושינוי גודל עוצרים תנועה קודמת."
+    },
+    {
+      "path": "src/scene/flight.ts",
+      "group": "04-terrain",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "769c77f3be1e86eac74f019462ab5edb80d8145698d928a6a01985ce87ba1e39",
+        "16": "769c77f3be1e86eac74f019462ab5edb80d8145698d928a6a01985ce87ba1e39"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 1542,
+        "16": 1542
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 37,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [
+        "src/scene/director.ts",
+        "src/scene/relief.d.ts",
+        "tests/scene.test.mjs"
+      ],
+      "purpose": "Pose, אינטרפולציית זווית ומרחק ומסלול סיור לפי זמן שחלף.",
+      "merge": "העבירו עם Director ועם הצהרות הטיפוסים של Relief. הזום חייב להיות חיובי. שמרו על מצב התחלה וסיום מדויקים."
+    },
+    {
+      "path": "src/scene/materials.js",
+      "group": "04-terrain",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "12aea2f51fc65e4f155c06ee58f79bd15ca0ea40906988b8bd98485612132cb3",
+        "16": "12aea2f51fc65e4f155c06ee58f79bd15ca0ea40906988b8bd98485612132cb3"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 4212,
+        "16": 4212
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 110,
+      "minus": 0,
+      "imports": [
+        "src/scene/topology.js"
+      ],
+      "usedBy": [
+        "src/scene/relief.js",
+        "tests/scene.test.mjs"
+      ],
+      "purpose": "עיבוד תמונות, תאורת פני שטח ודפנות ומרקם מוקטן לתנועה.",
+      "merge": "שמרו את ממדי גריד הגובה ואת סדר ערוצי הצבע. החישוב מתבסס על נכסי המקור הקיימים."
+    },
+    {
+      "path": "src/scene/overlay.ts",
+      "group": "05-map",
+      "action": "edit",
+      "sha256": {
+        "11": "424c5db5b1c8d00ff27338b267aeb9375e2b72c5dfc55998d599e6171b4f5efa",
+        "12": "424c5db5b1c8d00ff27338b267aeb9375e2b72c5dfc55998d599e6171b4f5efa",
+        "13": "424c5db5b1c8d00ff27338b267aeb9375e2b72c5dfc55998d599e6171b4f5efa",
+        "14": "424c5db5b1c8d00ff27338b267aeb9375e2b72c5dfc55998d599e6171b4f5efa",
+        "15": "813e2b5b87f067e5525c907c99fd365ec7dbbdedf07538b4cea4ee88e792051d",
+        "16": "813e2b5b87f067e5525c907c99fd365ec7dbbdedf07538b4cea4ee88e792051d"
+      },
+      "bytes": {
+        "11": 9956,
+        "12": 9956,
+        "13": 9956,
+        "14": 9956,
+        "15": 11470,
+        "16": 11470
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 139,
+      "minus": 67,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/scene/callouts.ts",
+        "src/scene/relief.js",
+        "src/scene/style.ts"
+      ],
+      "usedBy": [
+        "src/scene/MapView.tsx",
+        "src/scene/director.ts"
+      ],
+      "purpose": "הקרנת גבולות וטקסט, תיבות לחיצות ו־RenderSettings.heightScale.",
+      "merge": "שלבו עם callouts ועם המצלמה העדכנית. שמרו על תיאום בין ציור, hit testing, בחירה וסקלת הגובה."
+    },
+    {
+      "path": "src/scene/relief.d.ts",
+      "group": "04-terrain",
+      "action": "edit",
+      "sha256": {
+        "11": "7b564b38cdc0703bbf641562e51a196bcffd433fb6b2ac58e33bf7d0a63f0596",
+        "12": "7b564b38cdc0703bbf641562e51a196bcffd433fb6b2ac58e33bf7d0a63f0596",
+        "13": "7b564b38cdc0703bbf641562e51a196bcffd433fb6b2ac58e33bf7d0a63f0596",
+        "14": "7b564b38cdc0703bbf641562e51a196bcffd433fb6b2ac58e33bf7d0a63f0596",
+        "15": "ef2fc4eaa0f50df3e8131d9645d602924226d0c805510a9c4eb7bdef9a70e5b6",
+        "16": "ef2fc4eaa0f50df3e8131d9645d602924226d0c805510a9c4eb7bdef9a70e5b6"
+      },
+      "bytes": {
+        "11": 661,
+        "12": 661,
+        "13": 661,
+        "14": 661,
+        "15": 715,
+        "16": 715
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 2,
+      "minus": 1,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/scene/flight.ts"
+      ],
+      "usedBy": [],
+      "purpose": "נוספו heightScale והפרמטר pose האופציונלי ב־camera.",
+      "merge": "הקובץ מתאר את relief.js ונדרש גם כשהמימוש ב־JavaScript. עדכנו את שניהם יחד."
+    },
+    {
+      "path": "src/scene/relief.js",
+      "group": "04-terrain",
+      "action": "edit",
+      "sha256": {
+        "11": "8ec1b941705a612c1285d4fc62e2b5f1102a0cf1ee8f421dccc0bbaaaf35bcd6",
+        "12": "8ec1b941705a612c1285d4fc62e2b5f1102a0cf1ee8f421dccc0bbaaaf35bcd6",
+        "13": "8ec1b941705a612c1285d4fc62e2b5f1102a0cf1ee8f421dccc0bbaaaf35bcd6",
+        "14": "8ec1b941705a612c1285d4fc62e2b5f1102a0cf1ee8f421dccc0bbaaaf35bcd6",
+        "15": "8391440dcf61e663f0de44757c9995f90dc3705392741113c98f6cf424180121",
+        "16": "8391440dcf61e663f0de44757c9995f90dc3705392741113c98f6cf424180121"
+      },
+      "bytes": {
+        "11": 13225,
+        "12": 13225,
+        "13": 13225,
+        "14": 13225,
+        "15": 15555,
+        "16": 15555
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 114,
+      "minus": 59,
+      "imports": [
+        "src/scene/materials.js",
+        "src/scene/sea.js",
+        "src/scene/topology.js"
+      ],
+      "usedBy": [
+        "src/scene/callouts.ts",
+        "src/scene/director.ts",
+        "src/scene/overlay.ts",
+        "tests/scene.test.mjs"
+      ],
+      "purpose": "דגימת צבעים, דפנות מוצללות, הדגשת גובה, ציור רקע ומצלמה לפי תנוחה.",
+      "merge": "שלבו עם materials, sea ו־relief.d.ts. שמרו את topology ואת מידות הנכסים. בדקו התאמה בין ציור לבחירת מחוז בזמן שינוי גובה."
+    },
+    {
+      "path": "src/scene/sea.js",
+      "group": "04-terrain",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "a121901cc81aa6b0c1322811dc4e5e6d8d9d301acf29dfc4b017554327a3cb90",
+        "16": "a121901cc81aa6b0c1322811dc4e5e6d8d9d301acf29dfc4b017554327a3cb90"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 1244,
+        "16": 1244
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 38,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/scene/relief.js"
+      ],
+      "purpose": "קווי רקע דקורטיביים מחושבים לפי המצלמה וצפיפות הפיקסלים.",
+      "merge": "העבירו עם שכבת הרקע של Relief. הקווים אינם נתוני עומק."
+    },
+    {
+      "path": "src/scene/style.ts",
+      "group": "04-terrain",
+      "action": "edit",
+      "sha256": {
+        "11": "bbfe30400d4ea7cfbd7ddcc946a324fef9253a4a03ee791eb96a6f8852f45527",
+        "12": "80586e0994ce8ef5dbf9e7ccd496ed2f6c5c179b2708d365e07a5398130f0389",
+        "13": "80586e0994ce8ef5dbf9e7ccd496ed2f6c5c179b2708d365e07a5398130f0389",
+        "14": "80586e0994ce8ef5dbf9e7ccd496ed2f6c5c179b2708d365e07a5398130f0389",
+        "15": "0395a07d42fd8377200a5dd606ab333f92ae0bd4f7912664b5427de1c5a6971a",
+        "16": "0395a07d42fd8377200a5dd606ab333f92ae0bd4f7912664b5427de1c5a6971a"
+      },
+      "bytes": {
+        "11": 443,
+        "12": 444,
+        "13": 444,
+        "14": 444,
+        "15": 460,
+        "16": 460
+      },
+      "changedIn": [
+        12,
+        15
+      ],
+      "plus": 4,
+      "minus": 3,
+      "imports": [],
+      "usedBy": [
+        "src/scene/MapView.tsx",
+        "src/scene/director.ts",
+        "src/scene/overlay.ts",
+        "src/ui/Header.tsx"
+      ],
+      "purpose": "ברירות המחדל הן 1540 אלפיות שנייה לכניסה, 6840 לסיור, 590 למיזוג שכבות ושקיפות מחוזות 0.44.",
+      "merge": "ודאו שקיים tourMs אם מעבירים את הסיור. שמרו את פונקציית נתיבי הנכסים המקומית ואת שם משפחת הגופן של הפרויקט."
+    },
+    {
+      "path": "src/scene/topology.js",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033",
+        "12": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033",
+        "13": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033",
+        "14": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033",
+        "15": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033",
+        "16": "16f9e2a1e7616fb22b5d094310b5f2d3804ec12b0b6ef5ce3c5f387e21bb2033"
+      },
+      "bytes": {
+        "11": 9646,
+        "12": 9646,
+        "13": 9646,
+        "14": 9646,
+        "15": 9646,
+        "16": 9646
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/atlas/boundaries.ts",
+        "src/scene/director.ts",
+        "src/scene/materials.js",
+        "src/scene/relief.js",
+        "tests/scene.test.mjs"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/styles/analysis.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709",
+        "12": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709",
+        "13": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709",
+        "14": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709",
+        "15": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709",
+        "16": "93b1d4b6c69decf5fe11cdf6490c9f95f6a2184d542a14676c01d24ab4d25709"
+      },
+      "bytes": {
+        "11": 4208,
+        "12": 4208,
+        "13": 4208,
+        "14": 4208,
+        "15": 4208,
+        "16": 4208
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/base.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff",
+        "12": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff",
+        "13": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff",
+        "14": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff",
+        "15": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff",
+        "16": "a18aa97a40371518d361a13adc745e290066e6b88cb78852aa5342bbe3cc55ff"
+      },
+      "bytes": {
+        "11": 8603,
+        "12": 8603,
+        "13": 8603,
+        "14": 8603,
+        "15": 8603,
+        "16": 8603
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/clock.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651",
+        "12": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651",
+        "13": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651",
+        "14": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651",
+        "15": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651",
+        "16": "daac97e48c7936535b7f11f9e7d8643ad27fe98541fe53a6a6dadba6b25d9651"
+      },
+      "bytes": {
+        "11": 3968,
+        "12": 3968,
+        "13": 3968,
+        "14": 3968,
+        "15": 3968,
+        "16": 3968
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/finish.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf",
+        "12": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf",
+        "13": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf",
+        "14": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf",
+        "15": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf",
+        "16": "4519626a35075bc20a15eaaa53e3ff90216bdddc4aa40e5e7900854b46bc98bf"
+      },
+      "bytes": {
+        "11": 6759,
+        "12": 6759,
+        "13": 6759,
+        "14": 6759,
+        "15": 6759,
+        "16": 6759
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/map.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260",
+        "12": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260",
+        "13": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260",
+        "14": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260",
+        "15": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260",
+        "16": "e22b92a42f6e4192580b0fd8f213ee3baa99fd1abe9c9f01d3449e145d230260"
+      },
+      "bytes": {
+        "11": 7560,
+        "12": 7560,
+        "13": 7560,
+        "14": 7560,
+        "15": 7560,
+        "16": 7560
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/plot.css",
+      "group": "07-style",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "d55a0a64b9026c7f631796740b9c68ef0bd64692e1147de30ecf1699f61c61a6",
+        "13": "732e3072a95352ce424eb82bb3bacdff96a2b07e00807bef82b03678d32f8076",
+        "14": "553614f02f6200492dd9c8afb1e7ecec81706a3738bebbc709001aace40a503e",
+        "15": "553614f02f6200492dd9c8afb1e7ecec81706a3738bebbc709001aace40a503e",
+        "16": "553614f02f6200492dd9c8afb1e7ecec81706a3738bebbc709001aace40a503e"
+      },
+      "bytes": {
+        "11": null,
+        "12": 14394,
+        "13": 14981,
+        "14": 18325,
+        "15": 18325,
+        "16": 18325
+      },
+      "changedIn": [
+        12,
+        13,
+        14
+      ],
+      "plus": 972,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "כותרת הגרף, צירים, השוואה, חלוניות, ניווט ושאילתות לפי רוחב הרכיב.",
+      "merge": "טענו אחרון. שמרו את מכולת המדידה ואת בוררי ה־SVG יחד עם הרכיבים. בדקו גרף ברוחב מצומצם ובמצב סרגל מקופל."
+    },
+    {
+      "path": "src/styles/responsive.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1",
+        "12": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1",
+        "13": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1",
+        "14": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1",
+        "15": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1",
+        "16": "c2b8177b0ef484461acaa9973fc4ba945eabf9fcbed44d77117c5999fb2793b1"
+      },
+      "bytes": {
+        "11": 8704,
+        "12": 8704,
+        "13": 8704,
+        "14": 8704,
+        "15": 8704,
+        "16": 8704
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/service.css",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997",
+        "12": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997",
+        "13": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997",
+        "14": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997",
+        "15": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997",
+        "16": "dff3971a6eb40655fe116b6c2f6c9574529bee5902df2a82949039f7fac39997"
+      },
+      "bytes": {
+        "11": 9228,
+        "12": 9228,
+        "13": 9228,
+        "14": 9228,
+        "15": 9228,
+        "16": 9228
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "שכבת עיצוב קיימת ששני קובצי הסגנון החדשים מתבססים עליה.",
+      "merge": "שמרו על סדר הטעינה. בדקו דריסות של כללי RTL, רוחב, קיפול ומצב הפחתת תנועה."
+    },
+    {
+      "path": "src/styles/workspace.css",
+      "group": "07-style",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "513a4a2bbdd56e1fdd6e1a78cf052ae9beac524d68ad4bd9b968b18f0e640b11",
+        "13": "a034c19add7df6133a78b04f2854ce0ea9cf274c8db7a9daff10f7a1941e18cf",
+        "14": "a034c19add7df6133a78b04f2854ce0ea9cf274c8db7a9daff10f7a1941e18cf",
+        "15": "7496621c9b614a8258c475d5f4669d314d0377876a60d5bc7288337e01f279ba",
+        "16": "11e1a0dd5dd0840f9c7eccb4035f745684d2f600113a7bf7f9eda0f35fe247dc"
+      },
+      "bytes": {
+        "11": null,
+        "12": 12655,
+        "13": 14202,
+        "14": 14202,
+        "15": 16430,
+        "16": 19744
+      },
+      "changedIn": [
+        12,
+        13,
+        15,
+        16
+      ],
+      "plus": 923,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/main.tsx",
+        "tests/review-entry.tsx"
+      ],
+      "purpose": "ריווח, פינות, אנימציות מעבר, סרגל צד, מגירה בטלפון, אייקוני מחוז ובקרי המפה.",
+      "merge": "טעינה אחרי הסגנונות הישנים ולפני plot.css. בענף עם מעטפת אחרת התאימו את desk, side, folded ומשתני המרווח. בדקו RTL, שטח בטוח והפחתת תנועה."
+    },
+    {
+      "path": "src/system/Chart.tsx",
+      "group": "03-plot",
+      "action": "edit",
+      "sha256": {
+        "11": "52cc5e0ae7b4e24b96d811535a1571badc14b8e4fcd7a39cb79ac83ccbfec8d0",
+        "12": "0cb2e921e4601be60f169ab25d315a6347d85db8e08d08979b1f597cec7839a8",
+        "13": "0a63bcd543cad18fef4db858901b21629dbc2bbca25fed3848f4c9f1d86905cc",
+        "14": "b4cd763c4d2dc7b1843ca8e720c8ea2906cc45edc86028dd3ab166db068109fe",
+        "15": "b4cd763c4d2dc7b1843ca8e720c8ea2906cc45edc86028dd3ab166db068109fe",
+        "16": "bee4cddf37742d5b28fd4dfa281cf1450516a709a320f67a1c075d8d37c61544"
+      },
+      "bytes": {
+        "11": 16813,
+        "12": 14421,
+        "13": 16275,
+        "14": 20733,
+        "15": 20733,
+        "16": 20976
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        16
+      ],
+      "plus": 545,
+      "minus": 373,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "src/system/series.ts",
+        "src/ui/art.js",
+        "src/ui/common.tsx",
+        "src/ui/transition.ts"
+      ],
+      "usedBy": [
+        "src/App.tsx"
+      ],
+      "purpose": "הרכיב מרכז בחירת שעה, מעבר בין מגמה להתפלגות, השוואה, ניווט, ריחוף וסימון המדידה שנבחרה מהרשימה.",
+      "merge": "מזגו את חוזה הרכיב עם App ועם כל תיקיית plot. המסך מחזיק את הבחירה, הגרף מחזיק את מקטע ההגדלה. אל תפעילו איסוף נתונים נוסף ברכיב."
+    },
+    {
+      "path": "src/system/Guide.tsx",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52",
+        "12": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52",
+        "13": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52",
+        "14": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52",
+        "15": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52",
+        "16": "1094b68b5d9a5eb754d5891ef1c5b5660ed3ad134c3bc918a14dc2e16deccf52"
+      },
+      "bytes": {
+        "11": 2604,
+        "12": 2604,
+        "13": 2604,
+        "14": 2604,
+        "15": 2604,
+        "16": 2604
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts",
+        "src/system/hooks.ts",
+        "src/ui/common.tsx"
+      ],
+      "usedBy": [
+        "src/App.tsx"
+      ],
+      "purpose": "רכיב קבוע בשכבת תקינות המערכת.",
+      "merge": "בדקו תאימות של טיפוסי השירות והנתונים שמסופקים לרכיבי הניתוח במעטפת המקומית."
+    },
+    {
+      "path": "src/system/Panels.tsx",
+      "group": "06-shell",
+      "action": "edit",
+      "sha256": {
+        "11": "e82a6c83ae75e0a3ab75784b85787fdbeaae43a95cc2647bfe0e7129d9eaff8d",
+        "12": "2f47a1a6a5496de23e69b2b5dc4dca26207dd7764568a1a2c5be5604194a27c9",
+        "13": "e1c7874320e2a71ab6cf9469c4f5e9eb3c122bdf48e59e673d640f5dafa1b272",
+        "14": "e1c7874320e2a71ab6cf9469c4f5e9eb3c122bdf48e59e673d640f5dafa1b272",
+        "15": "e1c7874320e2a71ab6cf9469c4f5e9eb3c122bdf48e59e673d640f5dafa1b272",
+        "16": "19461b998d900ddc577df00606ec976b046321c6a837485feaefa1bc0c223e7e"
+      },
+      "bytes": {
+        "11": 6407,
+        "12": 9034,
+        "13": 9093,
+        "14": 9093,
+        "15": 9093,
+        "16": 11899
+      },
+      "changedIn": [
+        12,
+        13,
+        16
+      ],
+      "plus": 185,
+      "minus": 38,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts",
+        "src/ui/common.tsx",
+        "src/ui/sidebar.ts",
+        "src/ui/transition.ts"
+      ],
+      "usedBy": [
+        "src/App.tsx"
+      ],
+      "purpose": "Launcher מציג ספירה לפי קטגוריה. Feed מציג שתי לשוניות, 48 שורות לעמוד, מצב שקט ופעולות מפורשות לחריגה.",
+      "merge": "סנכרנו את מפתח הרשומה, preview, select, pin, drill, inspect, folded ו־feedEpoch מול Workspace. שמרו על הבחנה בין אפס נתונים לאפס חריגות."
+    },
+    {
+      "path": "src/system/client.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8",
+        "12": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8",
+        "13": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8",
+        "14": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8",
+        "15": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8",
+        "16": "11c79cf0cc581fccfb207c38c7d31efa0fd8a0c76d17cfcb3b502ae30efb88b8"
+      },
+      "bytes": {
+        "11": 2332,
+        "12": 2332,
+        "13": 2332,
+        "14": 2332,
+        "15": 2332,
+        "16": 2332
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/system/contract.ts"
+      ],
+      "usedBy": [
+        "src/system/hooks.ts",
+        "src/ui/Header.tsx",
+        "tests/regression.test.mjs",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "רכיב קבוע בשכבת תקינות המערכת.",
+      "merge": "בדקו תאימות של טיפוסי השירות והנתונים שמסופקים לרכיבי הניתוח במעטפת המקומית."
+    },
+    {
+      "path": "src/system/contract.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09",
+        "12": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09",
+        "13": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09",
+        "14": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09",
+        "15": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09",
+        "16": "6b606bf8840b243c775538c2e10aae92e61c3e04f63e51c4518a7fe9377dfe09"
+      },
+      "bytes": {
+        "11": 3621,
+        "12": 3621,
+        "13": 3621,
+        "14": 3621,
+        "15": 3621,
+        "16": 3621
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts"
+      ],
+      "usedBy": [
+        "scripts/smoke.mjs",
+        "server/hourly.ts",
+        "src/App.tsx",
+        "src/system/Chart.tsx",
+        "src/system/Guide.tsx",
+        "src/system/Panels.tsx",
+        "src/system/client.ts",
+        "src/system/hooks.ts",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/series.ts",
+        "tests/development.test.mjs",
+        "tests/regression.test.mjs",
+        "tests/review-entry.tsx",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "רכיב קבוע בשכבת תקינות המערכת.",
+      "merge": "בדקו תאימות של טיפוסי השירות והנתונים שמסופקים לרכיבי הניתוח במעטפת המקומית."
+    },
+    {
+      "path": "src/system/hooks.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c",
+        "12": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c",
+        "13": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c",
+        "14": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c",
+        "15": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c",
+        "16": "24695ef569f58990a247ab3e5cb75f1174b34e607f31d20471f9d53e1ee5d08c"
+      },
+      "bytes": {
+        "11": 1511,
+        "12": 1511,
+        "13": 1511,
+        "14": 1511,
+        "15": 1511,
+        "16": 1511
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/system/client.ts",
+        "src/system/contract.ts"
+      ],
+      "usedBy": [
+        "src/App.tsx",
+        "src/system/Guide.tsx"
+      ],
+      "purpose": "רכיב קבוע בשכבת תקינות המערכת.",
+      "merge": "בדקו תאימות של טיפוסי השירות והנתונים שמסופקים לרכיבי הניתוח במעטפת המקומית."
+    },
+    {
+      "path": "src/system/plot/Compare.tsx",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": "670de944e2c101bb3223c35258a65098e326c896364afbda604079fcfb16ddef",
+        "15": "670de944e2c101bb3223c35258a65098e326c896364afbda604079fcfb16ddef",
+        "16": "670de944e2c101bb3223c35258a65098e326c896364afbda604079fcfb16ddef"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": 6685,
+        "15": 6685,
+        "16": 6685
+      },
+      "changedIn": [
+        14
+      ],
+      "plus": 202,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "קווים נפרדים על סולם יחסי ומקרא אינטראקטיבי עם אפשרות לנעול קו.",
+      "merge": "נדרש trackModel. שמרו על מקרא לפי מזהה קבוע, חיווי חסר לכל שעה והתאמה לצבע המסלול."
+    },
+    {
+      "path": "src/system/plot/Inspector.tsx",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "d68b2d0927cbb4ee4de7628b7931d278e7009b235a7b31ecc88285cb967a1c84",
+        "13": "d68b2d0927cbb4ee4de7628b7931d278e7009b235a7b31ecc88285cb967a1c84",
+        "14": "3b6398e18769336fbc4f9d896d78e258a3fb6f65517f7d06ea79ead6dadf8ee8",
+        "15": "3b6398e18769336fbc4f9d896d78e258a3fb6f65517f7d06ea79ead6dadf8ee8",
+        "16": "3b6398e18769336fbc4f9d896d78e258a3fb6f65517f7d06ea79ead6dadf8ee8"
+      },
+      "bytes": {
+        "11": null,
+        "12": 5078,
+        "13": 5078,
+        "14": 5213,
+        "15": 5213,
+        "16": 5213
+      },
+      "changedIn": [
+        12,
+        14
+      ],
+      "plus": 151,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/series.ts",
+        "src/ui/art.js",
+        "src/ui/common.tsx"
+      ],
+      "usedBy": [
+        "src/App.tsx",
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "חלון השעה וחלון הבחירה מתוך עמודת התפלגות. מדידה מוצגת גם ביחידות המקור.",
+      "merge": "חברו את HourInspector למסך ואת BinInspector לגרף. שינוי מוצג רק מול השעה הקודמת בפועל. במעבר בין חלונות סגרו קודם את הקודם."
+    },
+    {
+      "path": "src/system/plot/Marks.tsx",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "451e0a0b196237c0fcdbe0757b6272c8dd709e49c55273dd659ecb2abbde8ab8",
+        "13": "e5df5807f631e34a9e4ed1da7b75bff75a9a3a9e75aa15634d865e2c231e4ef5",
+        "14": "e64524a067620c8982d95e6814a353a1d59cd9875e06e44006538d62256dd9ae",
+        "15": "e64524a067620c8982d95e6814a353a1d59cd9875e06e44006538d62256dd9ae",
+        "16": "e64524a067620c8982d95e6814a353a1d59cd9875e06e44006538d62256dd9ae"
+      },
+      "bytes": {
+        "11": null,
+        "12": 12747,
+        "13": 22158,
+        "14": 23305,
+        "15": 23305,
+        "16": 23305
+      },
+      "changedIn": [
+        12,
+        13,
+        14
+      ],
+      "plus": 756,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/plot/model.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "רשת הצירים, קו המגמה, סף, התפלגות, סימון נקודה והצללה בעת גרירה.",
+      "merge": "שמרו את אותם גבולות ויחידות במסגרת ובבדיקת לחיצה. origin מייצג את שיא השעה ו־point מייצג את השורה הפעילה."
+    },
+    {
+      "path": "src/system/plot/Navigator.tsx",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "e13c020269ff00a3bcf47c01fbdd4d111d6e4528c55303edbd7baf089700de4d",
+        "13": "2ca0a5e4dc49736e752e62cc4bf068250795b58b731ba9538c9a51ad41523bea",
+        "14": "2ca0a5e4dc49736e752e62cc4bf068250795b58b731ba9538c9a51ad41523bea",
+        "15": "2ca0a5e4dc49736e752e62cc4bf068250795b58b731ba9538c9a51ad41523bea",
+        "16": "2ca0a5e4dc49736e752e62cc4bf068250795b58b731ba9538c9a51ad41523bea"
+      },
+      "bytes": {
+        "11": null,
+        "12": 6295,
+        "13": 6363,
+        "14": 6363,
+        "15": 6363,
+        "16": 6363
+      },
+      "changedIn": [
+        12,
+        13
+      ],
+      "plus": 177,
+      "minus": 0,
+      "imports": [
+        "src/insights/time.ts",
+        "src/system/plot/model.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "מפת התמצאות לאורך הטווח עם גרירת הקצוות, מקלדת, הזזה ואיפוס.",
+      "merge": "העבירו full ו־view בנפרד. עדכון המקטע לא אמור לשנות את השעון, את מספר ההתרעות או את השאילתה."
+    },
+    {
+      "path": "src/system/plot/model.ts",
+      "group": "01-model",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "f65c6f965e1ab82181711afd5e86b45a748dda81028e007c763f36541e3d8e74",
+        "13": "141bc2535a4191c523fdf891acdc69a8d0c8c454e548aad3237507a3994a6f1f",
+        "14": "47a5696eac1b2ccc49513f471cdbcfcb2ebd9249b11ad85dc29c5c13ab729722",
+        "15": "47a5696eac1b2ccc49513f471cdbcfcb2ebd9249b11ad85dc29c5c13ab729722",
+        "16": "47a5696eac1b2ccc49513f471cdbcfcb2ebd9249b11ad85dc29c5c13ab729722"
+      },
+      "bytes": {
+        "11": null,
+        "12": 7114,
+        "13": 9006,
+        "14": 9887,
+        "15": 9887,
+        "16": 9887
+      },
+      "changedIn": [
+        12,
+        13,
+        14
+      ],
+      "plus": 259,
+      "minus": 0,
+      "imports": [
+        "src/insights/time.ts",
+        "src/system/contract.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/trackModel.ts",
+        "src/system/plot/usePlotDrag.ts",
+        "src/system/plot/useZoomMotion.ts",
+        "tests/plot.test.mjs"
+      ],
+      "purpose": "חישוב חלון, קנה מידה, סימון שיא, גרירה, נקודות צפופות ועקומה ששומרת על המדידות.",
+      "merge": "השתמשו ב־HOUR וב־Sample כפי שהם מוגדרים במקור. חסרים יוצרים הפסקה בקו. בדקו גבולות גרירה בשני הכיוונים."
+    },
+    {
+      "path": "src/system/plot/trackModel.ts",
+      "group": "01-model",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": "90808e07067f57f12d8dd66f13fec3c8042b51e6d0e1e724746119f23d240d19",
+        "15": "90808e07067f57f12d8dd66f13fec3c8042b51e6d0e1e724746119f23d240d19",
+        "16": "90808e07067f57f12d8dd66f13fec3c8042b51e6d0e1e724746119f23d240d19"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": 2116,
+        "15": 2116,
+        "16": 2116
+      },
+      "changedIn": [
+        14
+      ],
+      "plus": 62,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/system/contract.ts",
+        "src/system/plot/model.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx",
+        "src/system/plot/Compare.tsx",
+        "src/system/plot/Inspector.tsx",
+        "tests/plot.test.mjs"
+      ],
+      "purpose": "נרמול סדרות, התאמה לשעה מדויקת ובחירת הקו הקרוב.",
+      "merge": "החישוב מתבסס על relative ועל רצפים ממוינים. אין להחליף שעה חסרה בשעה סמוכה."
+    },
+    {
+      "path": "src/system/plot/usePlotDrag.ts",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": "3a3550b573bb4e3bc64b22149a0821655c833880e2c7a78af892cc2c4465c3f7",
+        "14": "3a3550b573bb4e3bc64b22149a0821655c833880e2c7a78af892cc2c4465c3f7",
+        "15": "3a3550b573bb4e3bc64b22149a0821655c833880e2c7a78af892cc2c4465c3f7",
+        "16": "3a3550b573bb4e3bc64b22149a0821655c833880e2c7a78af892cc2c4465c3f7"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": 1837,
+        "14": 1837,
+        "15": 1837,
+        "16": 1837
+      },
+      "changedIn": [
+        13
+      ],
+      "plus": 57,
+      "minus": 0,
+      "imports": [
+        "src/system/plot/model.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "הפרדה בין לחיצה לגרירה, לכידת סמן, ביטול ומניעת לחיצה מיותרת בסיום.",
+      "merge": "העבירו את מאזיני הסמן כמכלול. בטלו גרירה בהחלפת מצב ואל תפתחו חלון פרטים כשהיא מסתיימת."
+    },
+    {
+      "path": "src/system/plot/useZoomMotion.ts",
+      "group": "03-plot",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": "d595d67aef31b3528ecf10ccece4e9216bb737519847be1384170d76b2b42b46",
+        "15": "d595d67aef31b3528ecf10ccece4e9216bb737519847be1384170d76b2b42b46",
+        "16": "d595d67aef31b3528ecf10ccece4e9216bb737519847be1384170d76b2b42b46"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": 1848,
+        "15": 1848,
+        "16": 1848
+      },
+      "changedIn": [
+        14
+      ],
+      "plus": 45,
+      "minus": 0,
+      "imports": [
+        "src/system/plot/model.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx"
+      ],
+      "purpose": "הגדלה מקומית של שכבת SVG למשך 310 אלפיות שנייה.",
+      "merge": "שמרו על plotData ועל ביטול האנימציה. גם ללא תמיכת הדפדפן התצוגה צריכה להתעדכן."
+    },
+    {
+      "path": "src/system/series.ts",
+      "group": "01-model",
+      "action": "edit",
+      "sha256": {
+        "11": "ef92fee6f4fdc7e8e6427eb3eb76ccf775fe266bff68078906377cf96a6db354",
+        "12": "1d5cdbb20f346c2fe19a19f3eb78a37eaf3cc610e92397be4475bd426fc441cd",
+        "13": "e154b486d642b1f68863c1b9f17abfa578ada54839e25b82fd0f0bfe8abc443b",
+        "14": "c427b3a8e92b113377a570b28c538a9a0bb97323316743229448b3aa6af6cf9f",
+        "15": "c427b3a8e92b113377a570b28c538a9a0bb97323316743229448b3aa6af6cf9f",
+        "16": "c427b3a8e92b113377a570b28c538a9a0bb97323316743229448b3aa6af6cf9f"
+      },
+      "bytes": {
+        "11": 3729,
+        "12": 3772,
+        "13": 3824,
+        "14": 4195,
+        "15": 4195,
+        "16": 4195
+      },
+      "changedIn": [
+        12,
+        13,
+        14
+      ],
+      "plus": 20,
+      "minus": 8,
+      "imports": [
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/contract.ts"
+      ],
+      "usedBy": [
+        "src/system/Chart.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/system/plot/Marks.tsx",
+        "src/system/plot/Navigator.tsx",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "tests/plot.test.mjs",
+        "tests/regression.test.mjs",
+        "tests/service.test.mjs"
+      ],
+      "purpose": "הפונקציה relative משותפת לגרפים. ציר הערכים מדויק יותר, לכל טווח בהתפלגות יש ספירת חריגות ומרחקי הבחירה ניתנים לכוונון.",
+      "merge": "שמרו על קריאות קיימות עם ערכי ברירת מחדל. כל שעה מיוצגת פעם אחת בגרף המשולב. אחוז מהסף מחושב רק מול סף חיובי."
+    },
+    {
+      "path": "src/ui/Header.tsx",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0",
+        "12": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0",
+        "13": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0",
+        "14": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0",
+        "15": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0",
+        "16": "847f9db1ee2c0589a054a9f276549b93a931c180f6472ccdcf007ffdcf978ad0"
+      },
+      "bytes": {
+        "11": 7580,
+        "12": 7580,
+        "13": 7580,
+        "14": 7580,
+        "15": 7580,
+        "16": 7580
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/atlas/lexicon.js",
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/scene/style.ts",
+        "src/system/client.ts",
+        "src/ui/HistoryClock.tsx",
+        "src/ui/common.tsx"
+      ],
+      "usedBy": [
+        "src/App.tsx"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/ui/HistoryClock.tsx",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7",
+        "12": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7",
+        "13": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7",
+        "14": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7",
+        "15": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7",
+        "16": "c7477bfede60dfe96efd6458bb52ebacc156b79a83c6994beac9a53b7e8ae6f7"
+      },
+      "bytes": {
+        "11": 7605,
+        "12": 7605,
+        "13": 7605,
+        "14": 7605,
+        "15": 7605,
+        "16": 7605
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/insights/time.ts"
+      ],
+      "usedBy": [
+        "src/ui/Header.tsx"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/ui/art.js",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6",
+        "12": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6",
+        "13": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6",
+        "14": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6",
+        "15": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6",
+        "16": "83dace09fd6061964f10b39096f98fc96477b9e26615a63b846659812b9acad6"
+      },
+      "bytes": {
+        "11": 5315,
+        "12": 5315,
+        "13": 5315,
+        "14": 5315,
+        "15": 5315,
+        "16": 5315
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/system/Chart.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/ui/common.tsx"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/ui/common.tsx",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e",
+        "12": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e",
+        "13": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e",
+        "14": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e",
+        "15": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e",
+        "16": "af3ac434da1661a1deef134f1f73baf4cddcf2dadbb6589c5426aabd9f2cc88e"
+      },
+      "bytes": {
+        "11": 2002,
+        "12": 2002,
+        "13": 2002,
+        "14": 2002,
+        "15": 2002,
+        "16": 2002
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/ui/art.js"
+      ],
+      "usedBy": [
+        "src/scene/MapView.tsx",
+        "src/system/Chart.tsx",
+        "src/system/Guide.tsx",
+        "src/system/Panels.tsx",
+        "src/system/plot/Inspector.tsx",
+        "src/ui/Header.tsx"
+      ],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "src/ui/sidebar.ts",
+      "group": "02-ui",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": "56b48d1b5775d8f22436a9e8d703e70bf5bdb3b9727ccd5c375b7edf86645371"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": 1151
+      },
+      "changedIn": [
+        16
+      ],
+      "plus": 37,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/atlas/AtlasPanel.tsx",
+        "src/system/Panels.tsx",
+        "tests/sidebar.test.mjs"
+      ],
+      "purpose": "בחירת לשונית ברירת המחדל, נרמול טקסט לחיפוש וניווט בשורות.",
+      "merge": "העבירו יחד עם שני הסרגלים. נקודות כניסה נושאות data-list-row. פעולות פנימיות ושדות טקסט שומרים על התנהגות המקלדת שלהם."
+    },
+    {
+      "path": "src/ui/transition.ts",
+      "group": "02-ui",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "5b0e5ebab4859acf734998bae0314f3262b771eb5e2602b6399a7c9c76412f98",
+        "13": "b8ca5fc5ef40c26e40f48eaa98e880ffd50327d9c519e6360787b07deeed2383",
+        "14": "b8ca5fc5ef40c26e40f48eaa98e880ffd50327d9c519e6360787b07deeed2383",
+        "15": "b8ca5fc5ef40c26e40f48eaa98e880ffd50327d9c519e6360787b07deeed2383",
+        "16": "b8ca5fc5ef40c26e40f48eaa98e880ffd50327d9c519e6360787b07deeed2383"
+      },
+      "bytes": {
+        "11": null,
+        "12": 1039,
+        "13": 1999,
+        "14": 1999,
+        "15": 1999,
+        "16": 1999
+      },
+      "changedIn": [
+        12,
+        13
+      ],
+      "plus": 63,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [
+        "src/App.tsx",
+        "src/system/Chart.tsx",
+        "src/system/Panels.tsx"
+      ],
+      "purpose": "הפרדה בין מעבר מסך למעבר גרף, סמל משותף וביטול בקשות מעבר ישנות.",
+      "merge": "שמרו על transition, sharedIcon וכללי התנועה ב־workspace.css. רענון נתונים לא יוזם מעבר. בדקו פעולה מהירה כפולה."
+    },
+    {
+      "path": "src/vite-env.d.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49",
+        "12": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49",
+        "13": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49",
+        "14": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49",
+        "15": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49",
+        "16": "593d5bd358adb7a230668c51b14d5fb6b9ff1e72253a0adc4457bd3d38abbf49"
+      },
+      "bytes": {
+        "11": 148,
+        "12": 148,
+        "13": 148,
+        "14": 148,
+        "15": 148,
+        "16": 148
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    },
+    {
+      "path": "tests/atlas.test.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015",
+        "12": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015",
+        "13": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015",
+        "14": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015",
+        "15": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015",
+        "16": "9a4020bf02b1735d548090a91ddb5623881218cb8ea2cb05d3db3a4c54cc9015"
+      },
+      "bytes": {
+        "11": 4265,
+        "12": 4265,
+        "13": 4265,
+        "14": 4265,
+        "15": 4265,
+        "16": 4265
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/atlas/boundaries.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת בסיס מהגרסה המקורית.",
+      "merge": "השאירו אותה לצד הבדיקות החדשות כדי לאתר נסיגות."
+    },
+    {
+      "path": "tests/check-review.mjs",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": "36ac58813ccb1ba7a0096170517682f5df1722b70604db7dde535fd35e4a7ba3",
+        "15": "36ac58813ccb1ba7a0096170517682f5df1722b70604db7dde535fd35e4a7ba3",
+        "16": "36ac58813ccb1ba7a0096170517682f5df1722b70604db7dde535fd35e4a7ba3"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": 4702,
+        "15": 4702,
+        "16": 4702
+      },
+      "changedIn": [
+        14
+      ],
+      "plus": 132,
+      "minus": 0,
+      "imports": [
+        "src/config/catalog.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת דף הגרף העצמאי כולל הפעלה, עצירה והתקדמות בין המצבים.",
+      "merge": "נדרש פלט טרי של review. אם הותאמו בוררים, עדכנו גם את הבדיקה ואת תסריט ההמחשה."
+    },
+    {
+      "path": "tests/clock.test.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c",
+        "12": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c",
+        "13": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c",
+        "14": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c",
+        "15": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c",
+        "16": "167df436226f0e02d5f21ed22bb5cf4fda926c8b3971daa296131349eb86281c"
+      },
+      "bytes": {
+        "11": 1902,
+        "12": 1902,
+        "13": 1902,
+        "14": 1902,
+        "15": 1902,
+        "16": 1902
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/insights/time.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת בסיס מהגרסה המקורית.",
+      "merge": "השאירו אותה לצד הבדיקות החדשות כדי לאתר נסיגות."
+    },
+    {
+      "path": "tests/development.test.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711",
+        "12": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711",
+        "13": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711",
+        "14": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711",
+        "15": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711",
+        "16": "d13c625f443caf64596a916fefa94e02ec9f7035ae60b5a42406781a7a1c7711"
+      },
+      "bytes": {
+        "11": 2066,
+        "12": 2066,
+        "13": 2066,
+        "14": 2066,
+        "15": 2066,
+        "16": 2066
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "src/system/contract.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת בסיס מהגרסה המקורית.",
+      "merge": "השאירו אותה לצד הבדיקות החדשות כדי לאתר נסיגות."
+    },
+    {
+      "path": "tests/plot.test.mjs",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "fec1686fc0d675f5416611ef6d31b246f6208b0d1e0a63e8ac976888153f96f3",
+        "13": "c1595dd3064a8c5018f26e67659410b612852f76aa25773bad9dce2c523b28f2",
+        "14": "4dfd21024e9bd395928995df8ce5f34afd6258ab1f52fd16a0d6eb8e674b8c55",
+        "15": "4dfd21024e9bd395928995df8ce5f34afd6258ab1f52fd16a0d6eb8e674b8c55",
+        "16": "4dfd21024e9bd395928995df8ce5f34afd6258ab1f52fd16a0d6eb8e674b8c55"
+      },
+      "bytes": {
+        "11": null,
+        "12": 4146,
+        "13": 6198,
+        "14": 9416,
+        "15": 9416,
+        "16": 9416
+      },
+      "changedIn": [
+        12,
+        13,
+        14
+      ],
+      "plus": 240,
+      "minus": 0,
+      "imports": [
+        "src/insights/time.ts",
+        "src/system/plot/model.ts",
+        "src/system/plot/trackModel.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקות קצב דגימה, צירים, בחירת נקודה, התפלגות, חלונות והשוואת סדרות.",
+      "merge": "שלבו עם בדיקות התחום של היעד ושמרו דוגמאות של שעות חסרות, שיאים צמודים וערכים שבריים."
+    },
+    {
+      "path": "tests/regression.test.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26",
+        "12": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26",
+        "13": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26",
+        "14": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26",
+        "15": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26",
+        "16": "052016a567f1b701a8fc7cc7f5dc86d04a9facfce713d270a598341dfe9a4d26"
+      },
+      "bytes": {
+        "11": 6481,
+        "12": 6481,
+        "13": 6481,
+        "14": 6481,
+        "15": 6481,
+        "16": 6481
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/hourly.ts",
+        "server/sqlite.mjs",
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/client.ts",
+        "src/system/contract.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת בסיס מהגרסה המקורית.",
+      "merge": "השאירו אותה לצד הבדיקות החדשות כדי לאתר נסיגות."
+    },
+    {
+      "path": "tests/review-entry.tsx",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "7a201eede2736ad61ffda92284d5481d0c785be87777fd508a2f788af7cdd40b",
+        "13": "0a4d83676e15520f6c543734f942faf0ba17b91cb3b622831aa0cb50a42fee95",
+        "14": "59d1f81349e352fda03dd373693095728a58c623d5576594377d0a657092a967",
+        "15": "ac55a81ab5c35389f26d472898825551d73b1e439e254aa19711c4a342b00c67",
+        "16": "ac55a81ab5c35389f26d472898825551d73b1e439e254aa19711c4a342b00c67"
+      },
+      "bytes": {
+        "11": null,
+        "12": 1965,
+        "13": 4081,
+        "14": 5350,
+        "15": 5462,
+        "16": 5462
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "plus": 142,
+      "minus": 0,
+      "imports": [
+        "src/App.tsx",
+        "src/config/catalog.ts",
+        "src/config/communication.ts",
+        "src/insights/time.ts",
+        "src/styles/analysis.css",
+        "src/styles/base.css",
+        "src/styles/clock.css",
+        "src/styles/finish.css",
+        "src/styles/map.css",
+        "src/styles/plot.css",
+        "src/styles/responsive.css",
+        "src/styles/service.css",
+        "src/styles/workspace.css",
+        "src/system/contract.ts"
+      ],
+      "usedBy": [],
+      "purpose": "כניסת React נפרדת להצגת שני מסכי ההמחשה עם נתוני בדיקה ותסריט תנועה.",
+      "merge": "השאירו אותה מחוץ ל־src/main.tsx. טענו את הסגנונות באותו סדר והשתמשו באותו Workspace."
+    },
+    {
+      "path": "tests/review.mjs",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": "8fc5e4182e04c6787a278181a94e7572d74f7a6a02b9c12d8d21d8a68896c903",
+        "13": "40aff6e9611c09b8f85cb8c254008e202ac96dd04952617f99131162dd1a9317",
+        "14": "df493cfd17452d119947701e05514252a6d7ae631b08c80b47a5354649c32bc1",
+        "15": "f718e133b1b37a002482ecd8d6f7fad564c2e92566eaafeefec112a734aa9077",
+        "16": "f718e133b1b37a002482ecd8d6f7fad564c2e92566eaafeefec112a734aa9077"
+      },
+      "bytes": {
+        "11": null,
+        "12": 2780,
+        "13": 3596,
+        "14": 4683,
+        "15": 5253,
+        "16": 5253
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        15
+      ],
+      "plus": 96,
+      "minus": 0,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "בונה שני קובצי HTML עצמאיים עם הקוד, המדיה והגופנים המקומיים.",
+      "merge": "הקובץ תלוי במבנה תיקיות הנכסים ובכניסת ההמחשה. אל תפרסו את הפלט בתור שרת הייצור."
+    },
+    {
+      "path": "tests/scene.test.mjs",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": "cf793d020383b72d0d79f4e59cc342fe3821c12bd356ebfd387dfb18593684dc",
+        "16": "cf793d020383b72d0d79f4e59cc342fe3821c12bd356ebfd387dfb18593684dc"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": 3845,
+        "16": 3845
+      },
+      "changedIn": [
+        15
+      ],
+      "plus": 104,
+      "minus": 0,
+      "imports": [
+        "src/scene/callouts.ts",
+        "src/scene/flight.ts",
+        "src/scene/materials.js",
+        "src/scene/relief.js",
+        "src/scene/topology.js"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקות תנועה, הקרנה, הצללה ותיבות שמות המחוזות.",
+      "merge": "התאימו נתוני בדיקה אם שונו יחידות המצלמה או ממדי הרשת. בדיקה חזותית בדפדפן משלימה את החישובים."
+    },
+    {
+      "path": "tests/service.test.mjs",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff",
+        "12": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff",
+        "13": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff",
+        "14": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff",
+        "15": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff",
+        "16": "d0260beebb435c6ebac9f03dd11bb2a3b5c90f9fa3d0b6482c5d0b780e79aeff"
+      },
+      "bytes": {
+        "11": 9302,
+        "12": 9302,
+        "13": 9302,
+        "14": 9302,
+        "15": 9302,
+        "16": 9302
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/api.ts",
+        "server/hourly.ts",
+        "server/sqlite.mjs",
+        "src/config/catalog.ts",
+        "src/insights/time.ts",
+        "src/system/client.ts",
+        "src/system/contract.ts",
+        "src/system/series.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקת בסיס מהגרסה המקורית.",
+      "merge": "השאירו אותה לצד הבדיקות החדשות כדי לאתר נסיגות."
+    },
+    {
+      "path": "tests/sidebar.test.mjs",
+      "group": "08-tests",
+      "action": "add",
+      "sha256": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": "f7f10f1ff8e58419ec7c76d3de46f4e0ab648e4a7dbfc8ea80a6335fa28f0bc1"
+      },
+      "bytes": {
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": 938
+      },
+      "changedIn": [
+        16
+      ],
+      "plus": 23,
+      "minus": 0,
+      "imports": [
+        "src/ui/sidebar.ts"
+      ],
+      "usedBy": [],
+      "purpose": "בדיקות נרמול שמות וכללי בחירה בלשוניות.",
+      "merge": "הרצה ישירה כחלק מ־npm test. הוסיפו תעתיקים מקומיים לפי צורכי הצוות."
+    },
+    {
+      "path": "tests/ui.integration.mjs",
+      "group": "08-tests",
+      "action": "edit",
+      "sha256": {
+        "11": "3eb97ebd135bba9503ae9fc67e9fed632b0ce380ef9874af99a0925e0fd7c139",
+        "12": "04a3855f64d104588c69e15529190764d7ffb7d62410e7f278d187d7575c4528",
+        "13": "0ddb0c6a15b02e5aa3982c21261cf4f29138b32bc03cae58395ed091f019c0d2",
+        "14": "115c5fa0be9d53eecaa8972cd57734963cfa0e16130ab9574d03f5916fb437ae",
+        "15": "115c5fa0be9d53eecaa8972cd57734963cfa0e16130ab9574d03f5916fb437ae",
+        "16": "305acc816ccdf7e0cd6caa14ab4397b0447470b7f502eb04f9a4b27f74a8ba34"
+      },
+      "bytes": {
+        "11": 10202,
+        "12": 16947,
+        "13": 21977,
+        "14": 25366,
+        "15": 25366,
+        "16": 32875
+      },
+      "changedIn": [
+        12,
+        13,
+        14,
+        16
+      ],
+      "plus": 540,
+      "minus": 2,
+      "imports": [
+        "src/atlas/boundaries.ts",
+        "src/config/catalog.ts",
+        "src/config/communication.ts",
+        "src/insights/time.ts"
+      ],
+      "usedBy": [],
+      "purpose": "תרחישי React מול חבילת הייצור ונתוני שירות מבוקרים. נבדקים גם הסרגל, קיפול, בחירה ועדכון.",
+      "merge": "הריצו אחרי הבנייה. התאימו נתוני קטלוג ושמות מחוזות ליעד. הבדיקות רצות ב־jsdom."
+    },
+    {
+      "path": "tsconfig.json",
+      "group": "09-build",
+      "action": "edit",
+      "sha256": {
+        "11": "5a00aa9a551924dd4efde3e5e4e89052e56dad4e291f01fe7ec7bdad1f8ebed1",
+        "12": "42fb1e91c090cec517e2eda227caf4b07e0afd68ed6ee2f0f3745d7adbac5e69",
+        "13": "42fb1e91c090cec517e2eda227caf4b07e0afd68ed6ee2f0f3745d7adbac5e69",
+        "14": "42fb1e91c090cec517e2eda227caf4b07e0afd68ed6ee2f0f3745d7adbac5e69",
+        "15": "42fb1e91c090cec517e2eda227caf4b07e0afd68ed6ee2f0f3745d7adbac5e69",
+        "16": "42fb1e91c090cec517e2eda227caf4b07e0afd68ed6ee2f0f3745d7adbac5e69"
+      },
+      "bytes": {
+        "11": 535,
+        "12": 561,
+        "13": 561,
+        "14": 561,
+        "15": 561,
+        "16": 561
+      },
+      "changedIn": [
+        12
+      ],
+      "plus": 1,
+      "minus": 1,
+      "imports": [],
+      "usedBy": [],
+      "purpose": "הכניסה לתצוגה העצמאית נכללת כעת בבדיקת TypeScript.",
+      "merge": "הוסיפו tests/review-entry.tsx ל־include הקיים אם מעבירים את דפי ההמחשה. שמרו הגדרות כינויים ונתיבים."
+    },
+    {
+      "path": "vite.config.ts",
+      "group": "stable",
+      "action": "keep",
+      "sha256": {
+        "11": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d",
+        "12": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d",
+        "13": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d",
+        "14": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d",
+        "15": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d",
+        "16": "1c873851bb4d3c04dcd44867d7443163483bedff4670fdf715856bb778935c6d"
+      },
+      "bytes": {
+        "11": 1588,
+        "12": 1588,
+        "13": 1588,
+        "14": 1588,
+        "15": 1588,
+        "16": 1588
+      },
+      "changedIn": [],
+      "plus": 0,
+      "minus": 0,
+      "imports": [
+        "server/dev.mjs",
+        "src/atlas/boundaries.ts",
+        "src/config/map.ts"
+      ],
+      "usedBy": [],
+      "purpose": "הקובץ נשאר זהה בכל גרסאות המקור שנבדקו.",
+      "merge": "ניתן לשמור את מימוש היעד ולבדוק את ההתאמה לתלויות המוצגות."
+    }
+  ],
+  "summary": {
+    "add": 23,
+    "edit": 19,
+    "keep": 53,
+    "plus": 6834,
+    "minus": 640
+  },
+  "scope": {
+    "compared": "All source release entries except Review/. Includes assets, build scripts, tests, docs, configuration and source.",
+    "excluded": [
+      ".openai/",
+      "dist/",
+      "node_modules/",
+      "artifacts/",
+      "Review/",
+      ".cache/"
+    ],
+    "nonSourceGitChanges": [
+      "dist/server/index.js"
+    ],
+    "lineCounts": "Git diff relative to v11",
+    "imports": "Local module references, including type imports, from TypeScript static preprocessing of v16. Runtime assets, CSS selectors and callback dependencies require review."
+  }
+}

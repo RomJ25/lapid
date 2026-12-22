@@ -10,6 +10,8 @@ import {
   Check,
   RotateCcw,
   MapPinned,
+  Play,
+  Square,
   X,
 } from 'lucide-react'
 import { Director } from './director'
@@ -28,6 +30,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     view = useRef<Director | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [attempt, retry] = useState(0)
+  const [touring, setTouring] = useState(false)
   const [open, setOpen] = useState(false),
     [orbit, setOrbit] = useState(false)
   const [settings, setSettings] = useState(defaultSettings)
@@ -39,6 +42,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
       [background, terrain, ink] = Array.from(el.querySelectorAll('canvas'))
     let alive = true
     const d = (view.current = new Director({ background, terrain, ink }, latest.current.frame))
+    d.onTourChange = setTouring
     d.settings = settings
     const size = () => d.resize(el.clientWidth, el.clientHeight)
     const ro = new ResizeObserver(size)
@@ -96,7 +100,10 @@ export function MapView({ frame, hover, select, point, source }: Props) {
       latest.current.point(-1)
       if (touches.size >= 2) {
         const next = gap()
-        if (distance > 1) d.zoom(next / distance)
+        if (distance > 1) {
+          const [a, b] = [...touches.values()]
+          d.zoom(next / distance, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2])
+        }
         distance = next
       } else d.move(xy[0] - last[0], xy[1] - last[1], ev.shiftKey || latest.current.orbit)
     }
@@ -147,11 +154,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     view.current?.setFrame(frame)
   }, [frame])
   useEffect(() => {
-    const d = view.current
-    if (d) {
-      d.settings = settings
-      d.redraw()
-    }
+    view.current?.setSettings(settings)
   }, [settings])
   useEffect(() => {
     const d = view.current
@@ -171,7 +174,16 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     })
   const subtitle = frame.atlas.places[frame.selected]?.name
   return (
-    <section className="mapStage" aria-label="מפת תבליט של רצועת עזה">
+    <section
+      className="mapStage"
+      aria-label="מפת תבליט של רצועת עזה"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') {
+          setOpen(false)
+          if (view.current?.touring) view.current.playTour()
+        }
+      }}
+    >
       <div ref={host} className="surfaces" onClick={() => setOpen(false)}>
         <canvas />
         <canvas />
@@ -289,6 +301,20 @@ export function MapView({ frame, hover, select, point, source }: Props) {
             >
               <Layers3 />
             </button>
+            <button
+              className="mapTour"
+              title={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
+              aria-label={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
+              aria-pressed={touring}
+              onClick={() => {
+                setOpen(false)
+                setOrbit(false)
+                view.current?.playTour()
+              }}
+            >
+              {touring ? <Square fill="currentColor" /> : <Play fill="currentColor" />}
+              <span>{touring ? 'עצירה' : 'סיור'}</span>
+            </button>
           </div>
           {open && (
             <div className="layerCard glass">
@@ -309,12 +335,29 @@ export function MapView({ frame, hover, select, point, source }: Props) {
                 <label>
                   עוצמת הצבע
                   <input
+                    aria-label="עוצמת הצבע"
                     type="range"
                     min="0"
                     max="0.65"
                     step=".01"
                     value={settings.opacity}
                     onChange={(e) => setSettings({ ...settings, opacity: +e.target.value })}
+                  />
+                </label>
+                <label className="heightControl">
+                  <span>
+                    הדגשת התבליט <bdi dir="ltr">{settings.heightScale.toFixed(1)}×</bdi>
+                  </span>
+                  <input
+                    type="range"
+                    aria-label="הדגשת התבליט"
+                    min="0.3"
+                    max="1.8"
+                    step="0.1"
+                    value={settings.heightScale}
+                    onChange={(e) =>
+                      setSettings({ ...settings, heightScale: Number(e.target.value) })
+                    }
                   />
                 </label>
               </>

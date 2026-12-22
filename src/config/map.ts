@@ -2,11 +2,11 @@
 export const mapTitle = 'מחוזות הרצועה'
 export const mapSource = 'גבולות אזרחיים'
 export const atlasPalette = [
-  '#ffa76c',
-  '#f57875',
-  '#6fdbbe',
-  '#ffd578',
-  '#60cee8',
+  '#ff9954',
+  '#ff5871',
+  '#23dbbd',
+  '#ffcd60',
+  '#3fc5f7',
   '#bcacee',
   '#89d6a1',
 ]

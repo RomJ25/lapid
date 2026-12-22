@@ -1,0 +1,112 @@
+diff --git a/src/ui/transition.ts b/src/ui/transition.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7088a97643324850157f68ecc04452ddcc00c8a5
+--- /dev/null
++++ b/src/ui/transition.ts
+@@ -0,0 +1,63 @@
++import { flushSync } from 'react-dom'
++
++// A scene change can carry one icon between the launcher and the chart.
++// Only that icon is extracted from the workspace snapshot. The chart-only
++// transition leaves the surrounding UI (including the clock) in place.
++type Motion = { scope?: 'scene' | 'plot'; carry?: string }
++let running: ViewTransition | undefined
++let revision = 0
++const token = (id: string) => '--carry-' + (id ? 'id-' + id : 'all')
++
++export function sharedIcon(id: string) {
++  return { viewTransitionName: 'var(' + token(id) + ', none)' }
++}
++
++export function transition(update: () => void, { scope = 'scene', carry }: Motion = {}) {
++  const request = ++revision
++  const root = document.documentElement
++  running?.skipTransition()
++  running = undefined
++  if (root.dataset.carry) root.style.removeProperty(root.dataset.carry)
++  delete root.dataset.carry
++  delete root.dataset.motion
++  if (
++    !document.startViewTransition ||
++    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
++    document.hidden
++  ) {
++    delete root.dataset.nativeNavigation
++    update()
++    return
++  }
++
++  let committed = false
++  const commit = () => {
++    if (committed || request !== revision) return
++    committed = true
++    flushSync(update)
++  }
++  const finish = () => {
++    if (request !== revision) return
++    if (carry !== undefined) root.style.removeProperty(token(carry))
++    delete root.dataset.carry
++    delete root.dataset.motion
++    running = undefined
++  }
++  root.dataset.nativeNavigation = 'on'
++  root.dataset.motion = scope
++  if (carry !== undefined) {
++    root.dataset.carry = token(carry)
++    root.style.setProperty(token(carry), 'lapid-icon')
++  }
++  try {
++    const effect = document.startViewTransition(commit)
++    running = effect
++    // An interrupted or unsupported capture still needs to deliver the navigation.
++    void effect.ready.catch(commit)
++    void effect.finished.then(finish, finish)
++  } catch {
++    finish()
++    delete root.dataset.nativeNavigation
++    commit()
++  }
++}
+diff --git a/src/ui/sidebar.ts b/src/ui/sidebar.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..7abcf7a11bdce320e4e0398c79f01307ec1f5469
+--- /dev/null
++++ b/src/ui/sidebar.ts
+@@ -0,0 +1,37 @@
++import type { KeyboardEvent } from 'react'
++
++export function nameKey(s: string) {
++  return s
++    .normalize('NFKD')
++    .toLowerCase()
++    .replace(/[^\p{L}\d]/gu, '')
++}
++
++// Keep ordinary button semantics and Tab order. Nested actions and text
++// fields use their own keyboard behavior.
++export function navigateRows(e: KeyboardEvent<HTMLDivElement>) {
++  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
++  if (!['Home', 'End', 'ArrowDown', 'ArrowUp'].includes(e.key)) return
++  const rows = Array.from(
++    e.currentTarget.querySelectorAll<HTMLButtonElement>('button[data-list-row]'),
++  )
++  const current = rows.indexOf(e.target as HTMLButtonElement)
++  if (current < 0) return
++  const next =
++    e.key === 'Home'
++      ? 0
++      : e.key === 'End'
++        ? rows.length - 1
++        : current + (e.key === 'ArrowUp' ? -1 : 1)
++  e.preventDefault()
++  rows[next]?.focus()
++}
++
++export type FeedMode = 'alerts' | 'readings'
++export function feedMode(
++  preference: FeedMode | undefined,
++  hasReadings: boolean,
++  alertCount: number,
++): FeedMode {
++  return preference ?? (hasReadings && alertCount === 0 ? 'readings' : 'alerts')
++}

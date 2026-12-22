@@ -17,5 +17,5 @@
     "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server/*.ts"]
+  "include": ["src", "server/*.ts", "tests/review-entry.tsx"]
 }

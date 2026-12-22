@@ -1,3 +1,5 @@
+import { drawSea } from './sea.js'
+import { lightTerrain, lightSurround, edgeLight, edgeTones, halfTexture } from './materials.js'
 import { topology } from './topology.js'
 /* Two-point perspective. The depth and region ID buffers use the same height samples as the visible terrain. */
 const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
@@ -14,6 +16,31 @@ const worldStep = (ring) => {
   return a
 }
 const outer = worldStep(coast)
+const sampleHeight = (h, a, u, v) =>
+  lerp(lerp(h[a], h[a + 1], u), lerp(h[a + TW], h[a + TW + 1], u), v)
+function samplePhoto(p, stride, x, y) {
+  const left = x | 0,
+    top = y | 0,
+    u = x - left,
+    v = y - top,
+    a = top * stride + left
+  const tl = p[a],
+    tr = p[a + 1],
+    bl = p[a + stride],
+    br = p[a + stride + 1]
+  const red = lerp(lerp(tl & 255, tr & 255, u), lerp(bl & 255, br & 255, u), v)
+  const green = lerp(
+    lerp((tl >> 8) & 255, (tr >> 8) & 255, u),
+    lerp((bl >> 8) & 255, (br >> 8) & 255, u),
+    v,
+  )
+  const blue = lerp(
+    lerp((tl >> 16) & 255, (tr >> 16) & 255, u),
+    lerp((bl >> 16) & 255, (br >> 16) & 255, u),
+    v,
+  )
+  return 0xff000000 | (blue << 16) | (green << 8) | red
+}
 let rasters = null
 async function readRasters(asset) {
   const result = {}
@@ -51,6 +78,10 @@ async function readRasters(asset) {
     }
   })
   c.width = c.height = 1
+  lightTerrain(result.natural, result.height, result.land)
+  result.half = halfTexture(result.natural, TW)
+  result.quarter = halfTexture(result.half, TW / 2)
+  lightSurround(result.far)
   return result
 }
 
@@ -60,6 +91,7 @@ class Relief {
     this.pitch = 0.717
     this.rotation = 0
     this.zoom = 1
+    this.heightScale = 1
     this.shift = [0, 0]
     this.movingQuality = 1
     this.ready = false
@@ -75,19 +107,19 @@ class Relief {
     Object.assign(this, await rasters)
     this.ready = true
   }
-  camera(w, h) {
+  camera(w, h, pose = this) {
     const ratio = w / h,
       narrow = w < 560
-    const rot = clamp(0.238 + (ratio - 1.43) * 0.57, -0.42, 0.65) + this.rotation
+    const rot = clamp(0.146 + (ratio - 1.43) * 0.58, -0.49, 0.65) + pose.rotation
     const co = Math.cos(rot),
       si = Math.sin(rot),
-      tilt = clamp(this.pitch - 0.06 + (narrow ? 0.16 : 0), 0.32, 0.986)
+      tilt = clamp(pose.pitch - 0.06 + (narrow ? 0.16 : 0), 0.32, 0.986)
     const dz = Math.sqrt(1 - tilt * tilt),
-      lens = dz / 4640,
+      lens = dz / 5400,
       cx = 1125,
       cy = 1370,
-      bed = 41,
-      exag = 0.298
+      bed = 62,
+      exag = 0.395 * this.heightScale
     let x1 = 1e8,
       x2 = -1e8,
       y1 = 1e8,
@@ -98,28 +130,28 @@ class Relief {
         m = 1 / (1 - v * lens)
       x1 = Math.min(u * m, x1)
       x2 = Math.max(u * m, x2)
-      y1 = Math.min((v * tilt - dz * (bed + 30)) * m, y1)
+      // Fit the constant base envelope. Changing height must leave the camera still.
+      y1 = Math.min((v * tilt - dz * (bed + 90 * 0.395)) * m, y1)
       y2 = Math.max(v * tilt * m, y2)
     }
     const padding = narrow ? Math.min(67, 0.128 * h) : Math.min(76, 0.093 * h)
     const scale =
       Math.min(
-        ((narrow ? 0.795 : clamp(0.87 + (1.46 - ratio) * 0.018, 0.81, 0.89)) * w) / (x2 - x1),
+        ((narrow ? 0.815 : clamp(0.875 + (1.46 - ratio) * 0.018, 0.81, 0.89)) * w) / (x2 - x1),
         (h - 2 * padding) / (y2 - y1),
-      ) * this.zoom
-    const dx = w * 0.5 - (x2 + x1) * 0.5 * scale + this.shift[0],
-      dy = h * (narrow ? 0.473 : 0.48) - (y2 + y1) * 0.5 * scale + this.shift[1]
+      ) * pose.zoom
+    const dx = w * 0.5 - (x2 + x1) * 0.5 * scale + pose.shift[0],
+      dy = h * (narrow ? 0.473 : 0.48) - (y2 + y1) * 0.5 * scale + pose.shift[1]
     const surface = ([x, y], base = false) => {
       let u = (x - cx) * co - (y - cy) * si,
         v = (y - cy) * co + (x - cx) * si,
         m = scale / (1 - v * lens)
-      let z = base
+      const sx = clamp(x, 0, TW - 1.001),
+        sy = clamp(y, 0, TH - 1.001)
+      const z = base
         ? 0
         : bed +
-          (this.height[
-            Math.max(0, Math.min(TH - 1, y | 0)) * TW + Math.max(0, Math.min(TW - 1, x | 0))
-          ] || 0) *
-            exag
+          sampleHeight(this.height, (sy | 0) * TW + (sx | 0), sx - (sx | 0), sy - (sy | 0)) * exag
       return [dx + u * m, dy + (v * tilt - z * dz) * m]
     }
     return {
@@ -187,30 +219,31 @@ class Relief {
       c.stroke(p)
       c.shadowBlur = 0
     }
-    // Sun at upper left. Diffuse occlusion and a tight contact shadow on the ground.
+    // Keep the caster under the model. Only the penumbra projects past
+    // the cut edge; translating the solid footprint gives a hard double rim.
     c.save()
+    c.fillStyle = '#06131e'
     if (!fast) {
-      c.translate(depth * 0.62, depth * 0.6)
-      c.shadowColor = '#020813bb'
-      c.shadowBlur = depth * dpr * 1.8
-      c.fillStyle = '#070e12ab'
+      const reach = Math.min(depth, 65) * dpr
+      c.shadowColor = '#000913c9'
+      c.shadowBlur = Math.min(94, reach * 1.64)
+      c.shadowOffsetX = reach * 0.48
+      c.shadowOffsetY = reach * 0.72
       c.fill(base)
-      c.translate(-depth * 0.55, -depth * 0.48)
-      c.shadowColor = '#01090ded'
-      c.shadowBlur = 6 * dpr
-      c.fill(base)
-    } else {
-      c.translate(2, 4)
-      c.fillStyle = '#040c1390'
-      c.fill(base)
+      c.shadowColor = '#010a11ed'
+      c.shadowBlur = reach * 0.37
+      c.shadowOffsetX = reach * 0.08
+      c.shadowOffsetY = reach * 0.16
     }
+    c.fill(base)
     c.restore()
+
     const q = dpr * scale,
       px = dpr * dx,
       py = dpr * dy
     const l = Math.max(0, Math.floor(px + x1 * q) - 3),
       right = Math.min(W, Math.ceil(px + x2 * q) + 3),
-      t = Math.max(0, Math.floor(py + (y1 - dz * 140) * q) - 2),
+      t = Math.max(0, Math.floor(py + (y1 - dz * 192) * q) - 2),
       bottom = Math.min(H, Math.ceil(py + y2 * q) + 3)
     const bw = right - l,
       bh = bottom - t
@@ -227,13 +260,14 @@ class Relief {
     const ids = this.hit?.ids.length === bw * bh ? this.hit.ids.fill(0) : new Uint8Array(bw * bh)
     this.hit = { l, t, bw, bh, ids, dpr }
     const { height, land, natural } = this
-    const step = fast ? 1 : Math.min(0.84, Math.max(0.45, q * 0.75))
-    let prev = new Int32Array(bw),
-      was = new Uint8Array(bw),
-      grain = new Float32Array(bw)
-    for (let i = 0; i < bw; i++)
-      grain[i] =
-        Math.sin(i * 0.179) * 0.058 + Math.cos(i * 0.63) * 0.049 + Math.sin(i * 3.921) * 0.043
+    const step = fast ? 1 : Math.min(0.82, Math.max(0.5, q * 0.75))
+    const lod = fast ? scale * 1.15 : q
+    const divider = lod < 0.25 ? 4 : lod < 0.51 ? 2 : 1
+    const texture = divider === 1 ? natural : divider === 2 ? this.half : this.quarter
+    const textureStride = TW / divider,
+      offset = 0.5 / divider - 0.5
+    const prev = new Int32Array(bw),
+      was = new Uint8Array(bw)
     const first = Math.max(t, py + (y1 - 5) * q) - t,
       end = Math.min(py + y2 * q + 4, H + q * dz * (bed + exag * 255) * 1.45) - t
     // Scan the ground plane from back to front. Each row has its own vanishing scale.
@@ -254,32 +288,32 @@ class Relief {
           id = x >= 0 && x < TW && y >= 0 && y < TH && j <= end ? land[a] : 0,
           last = was[i]
         if (!id && !last) continue
-        const yy = id ? Math.floor(j - z * (bed + height[a] * exag)) : Math.floor(j)
+        const h0 = id ? sampleHeight(height, a, x - (x | 0), y - (y | 0)) : height[a]
+        const yy = id ? Math.floor(j - z * (bed + h0 * exag)) : Math.floor(j)
         const prevY = prev[i]
         was[i] = id
         prev[i] = yy
         if (last && last !== id && yy > prevY + 1) {
-          let span = yy - prevY
+          const span = yy - prevY
+          const tx = x - (si * step) / q,
+            ty = y - (co * step) / q
+          const face = edgeLight(land, (ty | 0) * TW + (tx | 0))
+          const phase =
+            0.91 * Math.sin(tx * 0.022 + ty * 0.019) + 0.48 * Math.sin(ty * 0.075 - tx * 0.03)
+          const grain = fast ? 0 : 2.1 * Math.sin(tx * 1.17 + ty * 0.78)
           for (let sy = Math.max(0, prevY + 1); sy <= yy && sy < bh; sy++) {
-            let f = (sy - prevY) / span,
+            const f = (sy - prevY) / span,
               idx = sy * bw + i
-            // Stratified cut face with an occlusion falloff; no emissive border.
-            const band = sy * 0.58 - yy * 0.49 + Math.sin(i * 0.013) + 0.48 * Math.sin(i * 0.066)
-            const lum =
-              (0.28 +
-                0.61 * (1 - f) +
-                0.068 * Math.cos(band) +
-                0.064 * Math.cos(band * 0.29) +
-                grain[i] * 0.71 +
-                0.063 * Math.sin(band * 3.19 + i * 2.53)) *
-              (f > 0.9 ? 0.76 : 1)
-            data[idx] =
-              0xff000000 | ((13 + 46 * lum) << 16) | ((12 + 52 * lum) << 8) | (10 + 59 * lum) | 0
+            const layer = f * 37 + phase
+            const level = fast
+              ? face
+              : face + grain + Math.sin(layer) * 2.8 + Math.cos(layer * 2.79 + phase) * 1.9
+            data[idx] = edgeTones[((level | 0) << 8) + ((f * 255) | 0)]
             ids[idx] = last
           }
         }
         if (!id || yy < 0) continue
-        const col = natural[a]
+        const col = samplePhoto(texture, textureStride, x / divider + offset, y / divider + offset)
         for (
           let p = last === id ? Math.max(0, Math.min(yy, prevY + 1)) : yy;
           p <= yy && p < bh;
@@ -301,14 +335,34 @@ class Relief {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(tmp, l, t)
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    stroke(rim, '#ffedd99e', 0.91)
+    if (!fast) {
+      // Trace only the camera-facing portion of the foot. The depth mask
+      // excludes rear edges and overlapping turns in a concave boundary.
+      const lip = new Path2D()
+      let p = surface(outer.at(-1), true),
+        join = false
+      for (const v of outer) {
+        const next = surface(v, true)
+        const x = (p[0] + next[0]) * 0.5,
+          y = (p[1] + next[1]) * 0.5
+        if (next[0] > p[0] && this.hitTest(x, y + 2.5) < 0 && this.hitTest(x, y - 2.5) >= 0) {
+          if (!join) lip.moveTo(...p)
+          lip.lineTo(...next)
+          join = true
+        } else join = false
+        p = next
+      }
+      stroke(lip, '#79d3ee86', 1.12, 3.4, '#5fc7dcaa')
+      stroke(rim, '#7dd6e562', 1.6, 5, '#84d9efaa')
+    }
+    stroke(rim, '#fff5ddc4', 0.94)
     if (!fast) {
       c.save()
       c.clip(rim)
       let sunlight = c.createLinearGradient(0, 0, w * 0.34, h)
-      sunlight.addColorStop(0, '#fff4da27')
+      sunlight.addColorStop(0, '#fff4da20')
       sunlight.addColorStop(0.6, '#f9eac901')
-      sunlight.addColorStop(1, '#0a172507')
+      sunlight.addColorStop(1, '#0a172513')
       c.fillStyle = sunlight
       c.fillRect(0, 0, w, h)
       c.restore()
@@ -390,6 +444,7 @@ class Relief {
       }
     }
     ctx.putImageData(img, 0, 0)
+    drawSea(ctx, this.cam, dpr)
     const vign = ctx.createRadialGradient(
       w * dpr * 0.4,
       h * dpr * 0.425,
@@ -398,9 +453,9 @@ class Relief {
       h * dpr * 0.425,
       Math.max(W, H) * 0.76,
     )
-    vign.addColorStop(0, '#19253206')
-    vign.addColorStop(0.45, '#101c2624')
-    vign.addColorStop(0.79, '#0b141fbf')
+    vign.addColorStop(0, '#12243410')
+    vign.addColorStop(0.45, '#091c2b27')
+    vign.addColorStop(0.79, '#08182aba')
     vign.addColorStop(1, '#0a1219ff')
     ctx.fillStyle = vign
     ctx.fillRect(0, 0, W, H)

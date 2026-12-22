@@ -1,0 +1,2406 @@
+diff --git a/src/system/plot/Marks.tsx b/src/system/plot/Marks.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..129d4bbf6afe05ddd8090f3b571ac26f159aa7eb
+--- /dev/null
++++ b/src/system/plot/Marks.tsx
+@@ -0,0 +1,756 @@
++import { memo, useId, useMemo } from 'react'
++import { display, levelText } from '../../config/catalog'
++import { stamp, hourlyClock, dateKey } from '../../insights/time'
++import { buckets, type Sample } from '../series'
++import {
++  trace,
++  axisNumber,
++  clamp,
++  lengthOf,
++  peakIndex,
++  peakLabel,
++  denseMarks,
++  type Frame,
++  type WindowHours,
++} from './model'
++
++type Bins = ReturnType<typeof buckets>
++const heat = ['#6fe3d1', '#ffce61', '#ff8a4e', '#ff5869']
++const mean = (p: Sample) => p.item.total / p.item.checks
++
++export const Grid = memo(function Grid({
++  p,
++  threshold,
++  hist,
++  percent,
++  inspectHour,
++}: {
++  p: Frame
++  threshold: number
++  hist: boolean
++  percent: boolean
++  inspectHour?: number
++}) {
++  const { top, head, bottom, left, right, y, ticks } = p
++  const count = bottom - head < 142 ? 2 : bottom - head > 398 && Number.isInteger(top / 8) ? 8 : 4
++  const limitY = y(threshold)
++  const cursorX = inspectHour === undefined ? undefined : clamp(p.x(inspectHour), 67, p.width - 67)
++  const id = 'grid' + useId().replace(/\W/g, '')
++  const label = (v: number) => axisNumber(v) + (!hist && percent ? '%' : '')
++  const minor = !hist && p.pitch >= 16 && p.pitch < 100
++  const markLimit =
++    !hist && limitY >= head && limitY < bottom - 19 && label(threshold).length * 7 + 10 <= left - 6
++  return (
++    <g
++      className="plotGrid"
++      fontFamily="Inter, sans-serif"
++      fontSize={p.width < 465 ? 12 : 13}
++      fill="#9eb9c9"
++    >
++      <defs>
++        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
++          <stop stopColor="#28d3c0" stopOpacity=".125" />
++          <stop offset="1" stopColor="#28d3c0" stopOpacity=".035" />
++        </linearGradient>
++      </defs>
++      {!hist && (
++        <rect
++          x={left}
++          y={Math.max(limitY, head)}
++          width={right - left}
++          height={bottom - Math.max(limitY, head)}
++          fill={'url(#' + id + ')'}
++        />
++      )}
++      {minor &&
++        Array.from({ length: lengthOf(p.view) }, (_, i) => (
++          <path
++            key={i}
++            d={'M' + (p.x(p.view.from) + i * p.pitch) + ' ' + bottom + 'v4'}
++            stroke="#82bdd1"
++            opacity=".4"
++          />
++        ))}
++      {Array.from({ length: count + 1 }, (_, k) => {
++        const v = (k * top) / count,
++          py = y(v)
++        return (
++          <g key={k}>
++            <line
++              x1={left}
++              x2={right}
++              y1={py}
++              y2={py}
++              stroke={k ? '#94becf' : '#a3d2d0'}
++              opacity={k ? 0.32 : 0.48}
++              strokeDasharray={k ? '0.8 5' : '5 5'}
++              strokeLinecap="round"
++            />
++            <text
++              x={left - 9}
++              y={py + 4}
++              opacity={markLimit && Math.abs(py - limitY) < 18 ? 0 : 1}
++              textAnchor="end"
++              textLength={label(v).length * 7.5 > left - 12 ? left - 12 : undefined}
++              lengthAdjust="spacingAndGlyphs"
++            >
++              {label(v)}
++            </text>
++          </g>
++        )
++      })}
++      {!hist &&
++        ticks.map((t, i) => {
++          const labelX = clamp(t.x, 34, p.width - 31)
++          const visible = cursorX === undefined || Math.abs(cursorX - labelX) >= 92
++          return (
++            <g key={i}>
++              <line
++                x1={t.x}
++                x2={t.x}
++                y1={head}
++                y2={bottom}
++                stroke="#93bacf"
++                opacity={t.sub && i > 0 ? 0.42 : 0.21}
++                strokeDasharray="1 5"
++                strokeLinecap="round"
++              />
++              {visible && (
++                <text x={labelX} y={bottom + 23} textAnchor="middle">
++                  {t.label}
++                </text>
++              )}
++              {visible && t.sub && (
++                <text x={labelX} y={bottom + 40} fontSize={12} opacity=".76" textAnchor="middle">
++                  {t.sub}
++                </text>
++              )}
++            </g>
++          )
++        })}
++      {!hist && limitY >= head && (
++        <g data-limit={threshold}>
++          <line
++            x1={left}
++            x2={right}
++            y1={limitY}
++            y2={limitY}
++            stroke="#ffbb79"
++            strokeWidth="1.2"
++            strokeDasharray="6 5"
++            opacity=".86"
++          />
++          <circle cx={left} cy={limitY} r="2.7" fill="#ffbb79" />
++          {markLimit && (
++            <g data-limit-label={threshold}>
++              <rect
++                x="2"
++                y={limitY - 10}
++                width={left - 9}
++                height="20"
++                rx="6"
++                fill="#392c27"
++                stroke="#efab69"
++                strokeOpacity=".36"
++              />
++              <text
++                x={(left - 5) / 2}
++                y={limitY + 4}
++                textAnchor="middle"
++                style={{ fill: '#ffd19f', fontWeight: 600, fontSize: 12 }}
++              >
++                {label(threshold)}
++              </text>
++            </g>
++          )}
++        </g>
++      )}
++    </g>
++  )
++})
++
++type LineProps = {
++  data: Sample[]
++  markers: number[]
++  p: Frame
++  threshold: number
++  accent: string
++  average: boolean
++  unit: string
++  inspecting: boolean
++}
++export const Curves = memo(function Curves({
++  data,
++  markers,
++  p,
++  threshold,
++  accent,
++  average,
++  unit,
++  inspecting,
++}: LineProps) {
++  const id = 'lines' + useId().replace(/\W/g, '')
++  const { left, right, head, bottom, x, y } = p
++  const dense = p.pitch < 1.8 && data.length > 48
++  const line = useMemo(() => (dense ? null : trace(data, x, y, bottom)), [data, p, dense])
++  const field = useMemo(() => (dense ? denseMarks(data, p) : null), [data, p, dense])
++  const avg = useMemo(
++    () => (average && !dense ? trace(data, x, y, bottom, mean) : null),
++    [average, data, p, dense],
++  )
++  const meanField = useMemo(
++    () => (average && dense ? denseMarks(data, p, mean).dots : null),
++    [average, data, p, dense],
++  )
++  const limit = y(threshold)
++  const best = useMemo(() => peakIndex(data), [data])
++  const peak = data[best]
++  const peakText =
++    peak &&
++    display(peak.value, unit) +
++      (p.width >= 510
++        ? ' · ' + (lengthOf(p.view) > 24 ? stamp(peak.hour) : hourlyClock(peak.hour))
++        : '')
++  const flag = peak && data.length > 1 && peak.value > 0 && peakLabel(p, peak, peakText)
++  const flagColor = peak?.item.severity ? heat[peak.item.severity] : accent
++  const sparse = p.pitch > 30
++  const tight = p.pitch < 9
++  const weight = tight ? 1.52 : 2.15
++  return (
++    <g data-layer="trend">
++      <defs>
++        <linearGradient
++          id={id + 'base'}
++          x1="0"
++          x2="0"
++          y1={head}
++          y2={bottom}
++          gradientUnits="userSpaceOnUse"
++        >
++          <stop stopColor={accent} stopOpacity=".24" />
++          <stop offset="1" stopColor={accent} stopOpacity=".018" />
++        </linearGradient>
++        <linearGradient
++          id={id + 'excess'}
++          x1="0"
++          x2="0"
++          y1={head}
++          y2={Math.max(head + 1, limit)}
++          gradientUnits="userSpaceOnUse"
++        >
++          <stop stopColor="#ff7356" stopOpacity=".54" />
++          <stop offset=".72" stopColor="#ff965e" stopOpacity=".22" />
++          <stop offset="1" stopColor="#ffad73" stopOpacity=".06" />
++        </linearGradient>
++        <linearGradient
++          id={id + 'hotline'}
++          x1="0"
++          x2="0"
++          y1={head}
++          y2={Math.max(head + 1, limit)}
++          gradientUnits="userSpaceOnUse"
++        >
++          <stop stopColor="#ff775a" />
++          <stop offset="1" stopColor="#ffbd7d" />
++        </linearGradient>
++        <linearGradient
++          id={id + 'thread'}
++          x1="0"
++          x2="0"
++          y1={head}
++          y2={bottom}
++          gradientUnits="userSpaceOnUse"
++        >
++          <stop stopColor={accent} />
++          <stop offset="1" stopColor={unit === '%' ? accent : '#4adfdc'} />
++        </linearGradient>
++        <clipPath id={id + 'hot'}>
++          <rect
++            x={left - 4}
++            y={head - 4}
++            width={right - left + 8}
++            height={Math.max(0, limit - head + 4)}
++          />
++        </clipPath>
++      </defs>
++      <g className="penSweep">
++        {field && (
++          <g data-layer="observations" fill="none">
++            <path
++              d={field.stems}
++              stroke={accent}
++              strokeWidth={Math.min(1, p.pitch)}
++              opacity=".14"
++            />
++            <path
++              d={field.dots}
++              stroke={accent}
++              strokeWidth="1.55"
++              strokeLinecap="round"
++              opacity=".68"
++            />
++            {limit >= head && (
++              <g clipPath={'url(#' + id + 'hot)'} data-layer="excess">
++                <path
++                  d={field.stems}
++                  stroke="#ff9769"
++                  strokeWidth={Math.min(1.25, p.pitch * 1.35)}
++                  opacity=".65"
++                />
++                <path d={field.dots} stroke="#ff9065" strokeWidth="2.4" strokeLinecap="round" />
++              </g>
++            )}
++            {meanField && (
++              <path
++                data-layer="average"
++                d={meanField}
++                stroke="#dee7fa"
++                strokeWidth="1"
++                strokeLinecap="round"
++                opacity=".46"
++              />
++            )}
++          </g>
++        )}
++        {line && (
++          <>
++            <path d={line.area} fill={'url(#' + id + 'base)'} />
++            {!tight && (
++              <path
++                d={line.line}
++                fill="none"
++                stroke={accent}
++                opacity=".082"
++                strokeWidth="7"
++                strokeLinejoin="round"
++              />
++            )}
++            <path
++              d={line.line}
++              fill="none"
++              stroke={'url(#' + id + 'thread)'}
++              strokeWidth={weight}
++              opacity={tight ? 0.83 : 1}
++              strokeLinecap="round"
++              strokeLinejoin="round"
++            />
++            <path
++              d={line.isolated}
++              fill="none"
++              stroke={accent}
++              strokeWidth="5"
++              strokeLinecap="round"
++            />
++            {limit >= head && (
++              <g clipPath={'url(#' + id + 'hot)'} data-layer="excess">
++                <path d={line.area} fill={'url(#' + id + 'excess)'} />
++                {!tight && (
++                  <path d={line.line} stroke="#ff864c" strokeWidth="9" opacity=".105" fill="none" />
++                )}
++                <path
++                  d={line.line}
++                  stroke={'url(#' + id + 'hotline)'}
++                  strokeWidth={weight * 1.1}
++                  opacity={tight ? 0.87 : 1}
++                  fill="none"
++                  strokeLinecap="round"
++                  strokeLinejoin="round"
++                />
++              </g>
++            )}
++            {avg && (
++              <g data-layer="average" opacity={tight ? 0.45 : 0.74} fill="none" stroke="#d2dbf8">
++                <path d={avg.line} strokeWidth={tight ? 0.95 : 1.45} strokeDasharray="4 5" />
++                <path d={avg.isolated} strokeWidth="3" strokeLinecap="round" />
++              </g>
++            )}
++          </>
++        )}
++      </g>
++      <g className="markerSweep">
++        {markers.map((i) => {
++          const r = data[i],
++            s = r.item.severity,
++            ink = s ? heat[s] : accent,
++            px = x(r.hour),
++            py = y(r.value)
++          if (!s && !sparse && data.length > 40) return null
++          return (
++            <g
++              key={r.hour}
++              transform={'translate(' + px + ' ' + py + ')'}
++              data-hour={r.hour}
++              data-level={s}
++            >
++              {(s > 0 || data.length === 1 || (i === best && !!flag)) && (
++                <circle r={tight ? 5 : sparse ? 10 : 8} fill={ink} opacity=".17" />
++              )}
++              {data.length === 1 && (
++                <path
++                  d={'M0 0V' + (bottom - py)}
++                  stroke={ink}
++                  strokeDasharray="3 4"
++                  opacity=".65"
++                />
++              )}
++              <circle
++                r={
++                  s
++                    ? tight
++                      ? 2.9
++                      : sparse
++                        ? 5.4
++                        : 4.4
++                    : data.length <= 6 || (i === best && flag)
++                      ? 4
++                      : tight
++                        ? 1.5
++                        : 2.35
++                }
++                fill={s || data.length > 6 ? ink : '#0b1f30'}
++                stroke={s || data.length > 6 ? '#0b1b26' : ink}
++                strokeWidth={s ? 1.65 : tight ? 0.5 : 1.15}
++              />
++            </g>
++          )
++        })}
++      </g>
++      {flag && (
++        <g
++          className="peakNote"
++          data-inspecting={inspecting}
++          data-peak={peak.hour}
++          aria-hidden="true"
++          fontFamily="Inter, sans-serif"
++          fontSize="12.5"
++          fontWeight="600"
++        >
++          <path
++            d={`M${flag.x} ${flag.y - 8}L${flag.join} ${flag.top + flag.height}`}
++            stroke={flagColor}
++            opacity=".78"
++          />
++          <rect
++            x={flag.left}
++            y={flag.top}
++            width={flag.width}
++            height={flag.height}
++            rx="8"
++            fill="#0c1c2a"
++            stroke={flagColor}
++            strokeOpacity=".55"
++          />
++          <text
++            x={flag.left + flag.width / 2}
++            y={flag.top + 17}
++            textAnchor="middle"
++            fill={flagColor}
++            style={{ fill: flagColor }}
++          >
++            {peakText}
++          </text>
++        </g>
++      )}
++    </g>
++  )
++})
++
++type HistProps = { p: Frame; bins: Bins; accent: string; hover: number }
++export function Histogram({ p, bins, accent, hover }: HistProps) {
++  const id = 'dist' + useId().replace(/\W/g, '')
++  const step = (p.right - p.left) / bins.length
++  return (
++    <g fontFamily="Inter, sans-serif" fontSize={p.width < 475 ? 12 : 13}>
++      <defs>
++        <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
++          <stop stopColor={accent} stopOpacity=".95" />
++          <stop offset=".33" stopColor={accent} stopOpacity=".62" />
++          <stop offset="1" stopColor={accent} stopOpacity=".19" />
++        </linearGradient>
++        {bins.map(
++          (b, k) =>
++            b.alerts > 0 && (
++              <clipPath id={id + 'bin' + k} key={k}>
++                <rect
++                  x={p.left + step * (k + 0.125)}
++                  y={p.y(b.count)}
++                  width={step * 0.75}
++                  height={p.bottom - p.y(b.count)}
++                  rx={Math.min(7, step * 0.16)}
++                />
++              </clipPath>
++            ),
++        )}
++      </defs>
++      {bins.map((b, k) => {
++        const pos = p.left + step * (k + 0.5),
++          top = p.y(b.count),
++          active = hover === k
++        return (
++          <g key={k} data-bin={k} data-alert-hours={b.alerts}>
++            {active && (
++              <path
++                d={`M${pos - step * 0.47} ${p.head}h${step * 0.94}V${p.bottom}h${-step * 0.94}Z`}
++                fill={accent}
++                opacity=".055"
++              />
++            )}
++            <g className="barLift" style={{ animationDelay: k * 32 + 'ms' }}>
++              <rect
++                x={pos - step * 0.375}
++                y={top}
++                width={step * 0.75}
++                height={p.bottom - top}
++                rx={Math.min(7, step * 0.16)}
++                fill={'url(#' + id + ')'}
++                stroke={accent}
++                strokeWidth=".75"
++                opacity={hover < 0 || active ? 1 : 0.55}
++              />
++              {!!b.alerts && (
++                <path
++                  d={`M${pos - step * 0.375} ${top}h${step * 0.75}V${p.y(b.count - b.alerts)}h${-step * 0.75}Z`}
++                  clipPath={'url(#' + id + 'bin' + k + ')'}
++                  fill="#ff9b63"
++                  opacity={hover < 0 || active ? 0.96 : 0.54}
++                />
++              )}
++              {!!b.count && (
++                <text
++                  x={pos}
++                  y={top - 7}
++                  fill={active ? '#fff' : '#d4e5ef'}
++                  textAnchor="middle"
++                  fontWeight="600"
++                >
++                  {axisNumber(b.count)}
++                </text>
++              )}
++            </g>
++            {k % (step < 27 ? 5 : step < 54 ? 2 : 1) === 0 && (
++              <text
++                x={p.left + step * k}
++                y={p.bottom + 23}
++                textAnchor="middle"
++                fill={active ? '#fff' : '#abc2cf'}
++              >
++                {axisNumber(b.lo)}
++              </text>
++            )}
++          </g>
++        )
++      })}
++      <text
++        x={p.right}
++        y={p.bottom + 23}
++        textAnchor="middle"
++        fill="#abc2cf"
++        style={{ fill: '#abc2cf' }}
++      >
++        {axisNumber(bins.at(-1)!.hi)}
++      </text>
++    </g>
++  )
++}
++
++type TargetProps = {
++  p: Frame
++  accent: string
++  unit: string
++  threshold: number
++  point?: Sample
++  origin?: Sample
++  bin?: Bins[number]
++  idx: number
++  combined: boolean
++  pinned: boolean
++}
++export function Target({
++  p,
++  accent,
++  unit,
++  threshold,
++  point,
++  origin,
++  bin,
++  idx,
++  combined,
++  pinned,
++}: TargetProps) {
++  if (!point && !bin) return null
++  const tx = bin ? p.left + ((idx + 0.5) * (p.right - p.left)) / 10 : p.x(point!.hour)
++  const ty = p.y(bin ? bin.count : point!.value)
++  const ink = point?.item.severity ? heat[point.item.severity] : bin?.alerts ? '#ffac76' : accent
++  const secondary = !!origin && !!point && origin.item.key !== point.item.key
++  const compact = p.width < 440 || p.height < 190
++  const width = Math.min(compact ? 178 : 218, p.width - 12)
++  const beside = tx + width + 20 < p.width || tx > width + 20
++  const left = clamp(
++    beside ? (tx + width + 20 < p.width ? tx + 15 : tx - width - 15) : tx - width * 0.5,
++    6,
++    p.width - width - 6,
++  )
++  const height = bin ? 98 : compact ? 91 : 124
++  const top = clamp(
++    beside ? ty - height * 0.52 : ty > height + 20 ? ty - height - 16 : ty + 15,
++    4,
++    p.height - height - 4,
++  )
++  const item = point?.item
++  const delta = point ? (point.value / threshold) * 100 - 100 : 0
++  return (
++    <>
++      <svg
++        className="sightline"
++        viewBox={`0 0 ${p.width} ${p.height}`}
++        preserveAspectRatio="none"
++        aria-hidden="true"
++      >
++        <line
++          x1={tx}
++          x2={tx}
++          y1={p.head}
++          y2={p.bottom}
++          stroke={ink}
++          opacity=".85"
++          strokeDasharray="3 4"
++        />
++        {point && (
++          <g>
++            <line
++              x1={p.left}
++              x2={tx}
++              y1={ty}
++              y2={ty}
++              stroke={ink}
++              opacity=".36"
++              strokeDasharray="3 5"
++            />
++            {secondary && (
++              <g data-linked-category={point.item.category}>
++                <path
++                  d={`M${tx} ${p.y(origin.value)}V${ty}`}
++                  stroke={accent}
++                  opacity=".85"
++                  strokeWidth="1.6"
++                />
++                <circle
++                  cx={tx}
++                  cy={p.y(origin.value)}
++                  r="5"
++                  fill={accent}
++                  stroke="#0c2030"
++                  strokeWidth="1.7"
++                />
++              </g>
++            )}
++            <circle cx={tx} cy={ty} r="13" fill={ink} opacity=".18" />
++            <circle
++              cx={tx}
++              cy={ty}
++              r="6"
++              fill={secondary ? '#0c2030' : ink}
++              stroke="#0a1622"
++              strokeWidth="2"
++            />
++            <circle cx={tx} cy={ty} r="8" stroke={ink} fill="none" strokeWidth="1.15" />
++          </g>
++        )}
++      </svg>
++      <div
++        className="traceTip"
++        dir="rtl"
++        role="status"
++        data-compact={compact}
++        data-pinned={pinned}
++        style={{ left, top, width, borderColor: ink + '69' }}
++      >
++        {bin ? (
++          <>
++            <strong>{bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}</strong>
++            <bdi dir="ltr">
++              {axisNumber(bin.lo)} – {axisNumber(bin.hi)} {unit}
++            </bdi>
++            <small>
++              {bin.alerts
++                ? bin.alerts === 1
++                  ? 'שעה אחת בסף או מעליו'
++                  : bin.alerts + ' שעות בסף או מעליו'
++                : bin.count
++                  ? 'כל השעות מתחת לסף'
++                  : 'אין מדידות בטווח הזה'}
++            </small>
++          </>
++        ) : (
++          point &&
++          item && (
++            <>
++              <header>
++                <span>{item.def.name}</span>
++                <bdi dir="ltr">{stamp(point.hour)}</bdi>
++              </header>
++              <div>
++                <strong style={{ color: ink }} dir="ltr">
++                  {display(point.value, unit)}
++                </strong>
++                <span>{levelText[item.severity]}</span>
++              </div>
++              <small>
++                {combined ? 'שיא בקטגוריה' : 'ממוצע'}{' '}
++                <bdi dir="ltr">{display(combined ? item.peak : mean(point), item.def.unit)}</bdi> ·{' '}
++                {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
++              </small>
++              <small>
++                {delta === 0 ? (
++                  'בדיוק בסף'
++                ) : (
++                  <>
++                    <bdi dir="ltr">{display(Math.abs(delta), '%')}</bdi>{' '}
++                    {delta > 0 ? 'מעל הסף' : 'מתחת לסף'}
++                  </>
++                )}
++              </small>
++            </>
++          )
++        )}
++      </div>
++    </>
++  )
++}
++
++export function Selection({ p, span, accent }: { p: Frame; span: WindowHours; accent: string }) {
++  const a = Math.max(p.left, p.x(span.from) - p.pitch / 2)
++  const b = Math.min(p.right, p.x(span.to) + p.pitch / 2)
++  const h = p.bottom - p.head
++  const label = hourlyClock(span.from) + ' – ' + hourlyClock(span.to)
++  const title = lengthOf(span) <= 24 ? label : dateKey(span.from) + ' – ' + dateKey(span.to)
++  const w = Math.min(156, p.width - 12, 28 + title.length * 8)
++  const x = clamp((a + b) / 2, w / 2 + 5, p.width - w / 2 - 5)
++  return (
++    <g className="selection" aria-hidden="true" data-selected-hours={lengthOf(span)}>
++      <rect x={p.left} y={p.head} width={a - p.left} height={h} fill="#06111d" opacity=".61" />
++      <rect x={b} y={p.head} width={p.right - b} height={h} fill="#06111d" opacity=".61" />
++      <rect x={a} y={p.head} width={b - a} height={h} fill={accent} opacity=".1" />
++      {[a, b].map((v) => (
++        <path key={v} d={`M${v} ${p.head}v${h}`} stroke={accent} strokeWidth="1.6" />
++      ))}
++      <rect
++        x={x - w / 2}
++        y={p.head - 9}
++        width={w}
++        height="26"
++        rx="8"
++        fill="#0d2230"
++        stroke={accent}
++      />
++      <text
++        x={x}
++        y={p.head + 9}
++        textAnchor="middle"
++        style={{ fontSize: 13, fill: accent, fontWeight: 600 }}
++      >
++        {title}
++      </text>
++    </g>
++  )
++}
+diff --git a/src/system/plot/Compare.tsx b/src/system/plot/Compare.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..c7694097537501f5603a039c6e901a8a91388a78
+--- /dev/null
++++ b/src/system/plot/Compare.tsx
+@@ -0,0 +1,202 @@
++import { memo, useMemo, type CSSProperties } from 'react'
++import { display } from '../../config/catalog'
++import { stamp } from '../../insights/time'
++import { atHour, type Track } from './trackModel'
++import { clamp, denseMarks, trace, type Frame } from './model'
++
++type LineProps = { p: Frame; track: Track; dimmed: boolean; emphasis: boolean; order: number }
++const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }: LineProps) {
++  const { samples, ink, def } = track
++  const dense = p.pitch < 1.8 && samples.length > 48
++  const curves = useMemo(
++    () =>
++      dense
++        ? { line: '', isolated: denseMarks(samples, p).dots }
++        : trace(samples, p.x, p.y, p.bottom),
++    [dense, samples, p],
++  )
++  return (
++    <g
++      data-track={def.id}
++      className="compareLine"
++      fill="none"
++      stroke={ink}
++      opacity={dimmed ? 0.23 : 1}
++      strokeLinecap="round"
++      strokeLinejoin="round"
++    >
++      <g className="penSweep" style={{ animationDelay: Math.min(order, 5) * 38 + 'ms' }}>
++        {emphasis && <path d={curves.line} strokeWidth="7" opacity=".13" />}
++        <path d={curves.line} strokeWidth={emphasis ? 2.8 : p.pitch < 9 ? 1.28 : 2.1} />
++        <path d={curves.isolated} strokeWidth={dense ? 1.65 : 5} />
++        {!dense &&
++          samples.length <= 50 &&
++          samples.map((s) => (
++            <circle
++              key={s.hour}
++              cx={p.x(s.hour)}
++              cy={p.y(s.value)}
++              r={s.value >= 100 ? 3.7 : 2}
++              stroke={s.value >= 100 ? '#0a1c2a' : ink}
++              strokeWidth={s.value >= 100 ? 1.4 : 0.6}
++              fill={ink}
++            />
++          ))}
++      </g>
++    </g>
++  )
++})
++
++type Props = { tracks: Track[]; hour?: number; active?: string }
++export function Compare({ tracks, hour, active, p }: Props & { p: Frame }) {
++  const tx = hour === undefined ? 0 : p.x(hour)
++  const labelX = clamp(tx, 67, p.width - 67)
++  const readings = active
++    ? [...tracks.filter((t) => t.def.id !== active), ...tracks.filter((t) => t.def.id === active)]
++    : tracks
++  const track = tracks.find((t) => t.def.id === active)
++  const reading = hour !== undefined && track ? atHour(track, hour) : undefined
++  const ty = reading ? p.y(reading.value) : 0
++  const title = reading ? display(reading.value, '%') : ''
++  const chip = Math.ceil(title.length * 7.9) + 18
++  const left = tx + chip + 20 < p.right ? tx + 14 : tx - chip - 14
++  const top = clamp(ty - 12, p.head - 11, p.bottom - 24)
++  return (
++    <g data-layer="comparison">
++      {tracks.map((t, i) => (
++        <TrackLine
++          key={t.def.id}
++          p={p}
++          track={t}
++          order={i}
++          dimmed={!!active && t.def.id !== active}
++          emphasis={t.def.id === active}
++        />
++      ))}
++      {hour !== undefined && (
++        <g data-inspect-hour={hour}>
++          <path
++            d={`M${tx} ${p.head}V${p.bottom}`}
++            stroke="#c6e5f3"
++            strokeDasharray="3 4"
++            opacity=".69"
++          />
++          {reading && track && (
++            <path
++              d={`M${p.left} ${ty}H${tx}`}
++              stroke={track.ink}
++              strokeDasharray="3 5"
++              opacity=".48"
++            />
++          )}
++          {readings.map((t) => {
++            const s = atHour(t, hour)
++            if (!s) return null
++            const focused = active === t.def.id
++            return (
++              <g key={t.def.id} data-reading={t.def.id} fill={t.ink}>
++                {focused && <circle cx={tx} cy={p.y(s.value)} r="11" opacity=".18" />}
++                <circle
++                  cx={tx}
++                  cy={p.y(s.value)}
++                  r={focused ? 6 : 4}
++                  stroke="#091b29"
++                  strokeWidth="2"
++                />
++              </g>
++            )
++          })}
++          {reading && track && left >= p.left && (
++            <g data-reading-tag={track.def.id}>
++              <rect
++                x={left}
++                y={top}
++                width={chip}
++                height="24"
++                rx="7"
++                fill="#091c2a"
++                stroke={track.ink}
++                strokeOpacity=".58"
++              />
++              <text
++                x={left + chip / 2}
++                y={top + 16.5}
++                textAnchor="middle"
++                style={{ fontSize: 12.5, fill: track.ink, fontWeight: 600 }}
++              >
++                {title}
++              </text>
++            </g>
++          )}
++          <rect
++            x={labelX - 63}
++            y={p.bottom + 5}
++            width="126"
++            height="24"
++            rx="7"
++            fill="#264456"
++            stroke="#507184"
++          />
++          <text
++            x={labelX}
++            y={p.bottom + 21}
++            textAnchor="middle"
++            style={{ fill: '#e1f4fc', fontSize: 12.5 }}
++          >
++            {stamp(hour)}
++          </text>
++        </g>
++      )}
++    </g>
++  )
++}
++type LegendProps = Props & {
++  locked?: string
++  highlight: (id?: string) => void
++  lock: (id?: string) => void
++}
++export function TrackLegend({ tracks, hour, active, locked, highlight, lock }: LegendProps) {
++  return (
++    <div role="group" aria-label="השוואה לפי אחוז מהסף" className="trackLegend">
++      {tracks.map((t) => {
++        const { id, name } = t.def
++        const row = hour === undefined ? undefined : atHour(t, hour)
++        return (
++          <button
++            key={id}
++            type="button"
++            style={{ '--line-ink': t.ink } as CSSProperties}
++            title={name + ' · לחיצה להדגשת הקו'}
++            data-strong={id === active}
++            disabled={!t.samples.length}
++            aria-pressed={locked === id}
++            onPointerEnter={(e) => {
++              if (e.pointerType !== 'touch') highlight(id)
++            }}
++            onPointerLeave={() => highlight()}
++            onFocus={() => highlight(id)}
++            onBlur={() => highlight()}
++            onClick={() => {
++              lock(locked === id ? undefined : id)
++              highlight()
++            }}
++          >
++            <i aria-hidden="true" />
++            <span>{name}</span>
++            <bdi dir="ltr">{hour === undefined ? '' : row ? display(row.value, '%') : '—'}</bdi>
++          </button>
++        )
++      })}
++      <span className="trackAnnouncement" role="status" aria-atomic="true">
++        {hour !== undefined &&
++          [
++            stamp(hour),
++            ...tracks.map((t) => {
++              const value = atHour(t, hour)
++              return t.def.name + ' ' + (value ? display(value.value, '%') + ' מהסף' : 'ללא מדידה')
++            }),
++          ].join(', ')}
++      </span>
++    </div>
++  )
++}
+diff --git a/src/system/plot/Navigator.tsx b/src/system/plot/Navigator.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..bc35bbb19ee6980d94bf591620c2a89d5cdc312c
+--- /dev/null
++++ b/src/system/plot/Navigator.tsx
+@@ -0,0 +1,177 @@
++import { useMemo, useRef, type PointerEvent } from 'react'
++import { Minus, Plus, Scan } from 'lucide-react'
++import { HOUR, stamp } from '../../insights/time'
++import type { Sample } from '../series'
++import { clamp, fit, zoom, lengthOf, trace, type WindowHours } from './model'
++
++type Props = {
++  full: WindowHours
++  view: WindowHours
++  data: Sample[]
++  accent: string
++  center?: number
++  onChange: (v: WindowHours, tracking?: boolean) => void
++}
++type Drag = {
++  x: number
++  pointer: number
++  view: WindowHours
++  mode: 'start' | 'move' | 'end' | 'select'
++}
++// Uses the entire clock selection. Neither dragging nor zooming requests new data.
++export function Navigator({ full, view, data, accent, center, onChange }: Props) {
++  const drag = useRef<Drag | undefined>(undefined)
++  const count = lengthOf(full),
++    span = lengthOf(view)
++  const first = (view.from - full.from) / HOUR,
++    last = (view.to - full.from) / HOUR
++  const chart = useMemo(() => {
++    const max = data.reduce((n, p) => Math.max(n, p.value), 0.001)
++    const x = (h: number) => 4 + (992 * ((h - full.from) / HOUR + 0.5)) / count
++    return trace(data, x, (v) => 31 - (26 * v) / max, 34)
++  }, [data, full, count])
++  function coord(e: PointerEvent<HTMLDivElement>) {
++    const rect = e.currentTarget.getBoundingClientRect()
++    return clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1)
++  }
++  function down(e: PointerEvent<HTMLDivElement>) {
++    if (e.button !== 0 || drag.current) return
++    const x = coord(e),
++      w = e.currentTarget.getBoundingClientRect().width
++    const dl = (x - first / count) * w,
++      dr = ((last + 1) / count - x) * w
++    const radius = e.pointerType === 'touch' ? 16 : 10
++    const inside = dl >= 0 && dr >= 0
++    const mode =
++      inside && span < count && dl + dr < radius * 2
++        ? 'move'
++        : Math.abs(dl) <= radius
++          ? 'start'
++          : Math.abs(dr) <= radius
++            ? 'end'
++            : !e.shiftKey && inside && span < count
++              ? 'move'
++              : 'select'
++    drag.current = { pointer: e.pointerId, view, x, mode }
++    e.currentTarget.setPointerCapture(e.pointerId)
++  }
++  function move(e: PointerEvent<HTMLDivElement>, released = false) {
++    const d = drag.current
++    if (!d || d.pointer !== e.pointerId) return
++    const x = coord(e),
++      n = lengthOf(d.view),
++      offset = Math.round((x - d.x) * count)
++    const i = Math.min(count - 1, Math.floor(x * count)),
++      j = Math.min(count - 1, Math.floor(d.x * count))
++    const from = (d.view.from - full.from) / HOUR
++    const track = (window: WindowHours) => onChange(window, true)
++    if (d.mode === 'move') track(fit(full, d.view.from + offset * HOUR, n))
++    else if (d.mode === 'start') {
++      const a = clamp(from + offset, 0, from + n - 2)
++      track(fit(full, full.from + a * HOUR, from + n - a))
++    } else if (d.mode === 'end') track(fit(full, d.view.from, clamp(n + offset, 2, count - from)))
++    else if (i !== j) track(fit(full, full.from + Math.min(i, j) * HOUR, Math.abs(i - j) + 1))
++    else if (released) {
++      const size = n === count ? Math.max(2, Math.round(n / 3)) : n
++      onChange(fit(full, full.from + (i - Math.floor(size / 2)) * HOUR, size))
++    }
++    if (released) drag.current = undefined
++  }
++  const text = stamp(view.from) + ' – ' + stamp(view.to)
++  return (
++    <div className="navigator" dir="ltr" role="group" aria-label="הגדלת מקטע בגרף">
++      <button
++        title="הקטנה"
++        aria-label="הקטנה"
++        disabled={span === count}
++        onClick={() => onChange(zoom(full, view, 2, center))}
++      >
++        <Minus />
++      </button>
++      <div
++        className="overview"
++        tabIndex={0}
++        role="slider"
++        aria-label="מיקום המקטע. חצים להזזה, פלוס ומינוס לשינוי ההגדלה"
++        aria-valuetext={text}
++        aria-valuemin={0}
++        aria-valuemax={count - span}
++        aria-valuenow={first}
++        title="גרירה לבחירת מקטע או להזזה. לחיצה כפולה לאיפוס"
++        onPointerDown={down}
++        onPointerMove={(e) => move(e)}
++        onPointerUp={(e) => move(e, true)}
++        onPointerCancel={() => {
++          drag.current = undefined
++        }}
++        onLostPointerCapture={() => {
++          drag.current = undefined
++        }}
++        onDoubleClick={() => onChange(full)}
++        onKeyDown={(e) => {
++          const step = Math.max(1, Math.round(span / 5))
++          const actions: Record<string, () => WindowHours> = {
++            ArrowRight: () => fit(full, view.from + step * HOUR, span),
++            ArrowLeft: () => fit(full, view.from - step * HOUR, span),
++            Home: () => fit(full, full.from, span),
++            End: () => fit(full, full.to, span),
++            '+': () => zoom(full, view, 0.5, center),
++            '=': () => zoom(full, view, 0.5, center),
++            '-': () => zoom(full, view, 2, center),
++            Escape: () => full,
++          }
++          if (Object.hasOwn(actions, e.key)) {
++            e.preventDefault()
++            onChange(actions[e.key]())
++          }
++        }}
++      >
++        <svg viewBox="0 0 1000 36" preserveAspectRatio="none" aria-hidden="true">
++          <path d={chart.area} fill={accent} opacity=".12" />
++          <path
++            d={chart.line}
++            stroke={accent}
++            fill="none"
++            strokeWidth="1.45"
++            opacity=".87"
++            vectorEffect="non-scaling-stroke"
++          />
++          <path
++            d={chart.isolated}
++            stroke={accent}
++            fill="none"
++            strokeWidth="3"
++            strokeLinecap="round"
++            vectorEffect="non-scaling-stroke"
++          />
++        </svg>
++        <div
++          className="brush"
++          style={{
++            left: (100 * first) / count + '%',
++            right: (100 * (count - last - 1)) / count + '%',
++          }}
++        >
++          <i />
++          <i />
++        </div>
++      </div>
++      <button
++        title="הגדלה"
++        aria-label="הגדלה"
++        disabled={span <= 2}
++        onClick={() => onChange(zoom(full, view, 0.5, center))}
++      >
++        <Plus />
++      </button>
++      <button
++        aria-label="כל הטווח"
++        title="כל הטווח"
++        disabled={span === count}
++        onClick={() => onChange(full)}
++      >
++        <Scan />
++      </button>
++    </div>
++  )
++}
+diff --git a/src/system/plot/Inspector.tsx b/src/system/plot/Inspector.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..211cecbc4deb3652449bbf94346aa7c7d19a349d
+--- /dev/null
++++ b/src/system/plot/Inspector.tsx
+@@ -0,0 +1,151 @@
++import { useState } from 'react'
++import { ChartSpline, FileText } from 'lucide-react'
++import { type Category, display, levelText } from '../../config/catalog'
++import { day, hourlyClock, stamp, HOUR } from '../../insights/time'
++import { Glyph, Modal } from '../../ui/common'
++import type { Incident, Summary } from '../contract'
++import { relative, type Sample } from '../series'
++import { axisNumber, byHour } from './model'
++import { categoryTint } from '../../ui/art.js'
++import { meterScale } from './trackModel'
++
++export function HourInspector({
++  hour,
++  summary,
++  def,
++  show,
++  close,
++}: {
++  hour: number
++  summary: Summary
++  def?: Category
++  show: (p: Incident) => void
++  close: () => void
++}) {
++  const at = byHour(summary, hour)
++  const items = def ? at.filter((p) => p.category === def.id) : at
++  const before = byHour(summary, hour - HOUR)
++  const scale = meterScale(items)
++  return (
++    <Modal title={def?.name ?? 'השוואת קטגוריות'} close={close}>
++      <div className="hourInspector">
++        <h3>
++          {day(hour)} · <bdi dir="ltr">{hourlyClock(hour)}</bdi>
++        </h3>
++        {!items.length && <p role="status">אין עוד נתונים לשעה שנבחרה בחלון הזמן הזה.</p>}
++        {!def && items.length > 0 && (
++          <p>לפי היחס בין השיא השעתי לסף של כל קטגוריה. 100% מציינים הגעה לסף.</p>
++        )}
++        {items.map((p) => {
++          const ratio = relative(p)
++          const prior = before.find((v) => v.category === p.category)
++          const delta = prior ? p.peak - prior.peak : undefined
++          const color = categoryTint(p.def.icon)
++          return (
++            <section key={p.key} data-level={p.severity}>
++              <header>
++                <Glyph index={p.def.icon} small />
++                <strong>{p.def.name}</strong>
++                <span>{levelText[p.severity]}</span>
++              </header>
++              <div className="ratioLabel">
++                <bdi dir="ltr">{display(ratio, '%')}</bdi> מהסף{' '}
++                <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>
++              </div>
++              <div className="ratioMeter" dir="ltr" aria-hidden="true">
++                <i
++                  style={{
++                    width: scale.width(p) + '%',
++                    background: p.severity ? 'var(--tone)' : color,
++                  }}
++                />
++                <span className="meterLimit" style={{ left: scale.mark + '%' }} />
++              </div>
++              <dl>
++                {[
++                  ['שיא', display(p.peak, p.def.unit)],
++                  ['ממוצע', display(p.total / p.checks, p.def.unit)],
++                  ['בדיקות', p.checks],
++                  [
++                    'שינוי מהשעה הקודמת',
++                    delta === undefined ? '—' : (delta > 0 ? '+' : '') + display(delta, p.def.unit),
++                  ],
++                ].map(([label, v]) => (
++                  <div key={label}>
++                    <dt>{label}</dt>
++                    <dd dir="ltr">{v}</dd>
++                  </div>
++                ))}
++              </dl>
++              {!def && (
++                <button className="tool" onClick={() => show(p)}>
++                  {p.severity ? (
++                    <>
++                      <FileText />
++                      פרטי החריגה
++                    </>
++                  ) : (
++                    <>
++                      <ChartSpline />
++                      לגרף הקטגוריה
++                    </>
++                  )}
++                </button>
++              )}
++            </section>
++          )
++        })}
++      </div>
++    </Modal>
++  )
++}
++export function BinInspector({
++  range,
++  unit,
++  data,
++  open,
++  close,
++}: {
++  range: { lo: number; hi: number }
++  unit: string
++  data: Sample[]
++  open: (s: Sample) => void
++  close: () => void
++}) {
++  const [limit, expand] = useState(48)
++  const members = data.filter((p) => p.value >= range.lo && p.value < range.hi).reverse()
++  return (
++    <Modal title="שעות בטווח הנבחר" close={close}>
++      <p>
++        שיא שעתי מ־
++        <bdi dir="ltr">
++          {axisNumber(range.lo)} {unit}
++        </bdi>{' '}
++        עד פחות מ־
++        <bdi dir="ltr">
++          {axisNumber(range.hi)} {unit}
++        </bdi>
++      </p>
++      <div className="binHours">
++        {!members.length && <p role="status">לא נותרו שעות בטווח הזה לאחר העדכון.</p>}
++        {members.slice(0, limit).map((sample) => (
++          <button key={sample.hour} data-level={sample.item.severity} onClick={() => open(sample)}>
++            <span>
++              <bdi dir="ltr">{stamp(sample.hour)}</bdi>
++              <small>{sample.item.def.name}</small>
++            </span>
++            <span>
++              <bdi dir="ltr">{display(sample.value, unit)}</bdi>
++              <small>{levelText[sample.item.severity]}</small>
++            </span>
++          </button>
++        ))}
++      </div>
++      {limit < members.length && (
++        <button className="panelFoot" onClick={() => expand((n) => n + 48)}>
++          הצגת שעות נוספות
++        </button>
++      )}
++    </Modal>
++  )
++}
+diff --git a/src/system/plot/usePlotDrag.ts b/src/system/plot/usePlotDrag.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..e5b5ea1bd3a63984bde0d49b3eb9ac812c3425f6
+--- /dev/null
++++ b/src/system/plot/usePlotDrag.ts
+@@ -0,0 +1,57 @@
++import { useRef, useState, type PointerEvent } from 'react'
++import { dragWindow, type Frame, type WindowHours } from './model'
++
++type Gesture = { id: number; x: number; frame: Frame; moved: boolean }
++type Input = PointerEvent<SVGSVGElement>
++export function usePlotDrag(p: Frame, disabled: boolean, apply: (v: WindowHours) => void) {
++  const press = useRef<Gesture | undefined>(undefined)
++  const didDrag = useRef(false)
++  const [brush, draw] = useState<WindowHours>()
++  const coordinate = (e: Input) => {
++    const box = e.currentTarget.getBoundingClientRect()
++    return ((e.clientX - box.left) * p.width) / Math.max(1, box.width)
++  }
++  function start(e: Input) {
++    didDrag.current = false
++    if (disabled || e.button !== 0 || e.isPrimary === false || press.current) return
++    const x = coordinate(e)
++    if (x < p.left - 8 || x > p.right + 8) return
++    press.current = { id: e.pointerId, x, frame: p, moved: false }
++    e.currentTarget.setPointerCapture?.(e.pointerId)
++  }
++  function clear() {
++    press.current = undefined
++    draw(undefined)
++  }
++  function track(e: Input, end = false) {
++    const g = press.current
++    if (!g || g.id !== e.pointerId) return false
++    if (disabled || g.frame !== p) {
++      clear()
++      didDrag.current = true
++      return true
++    }
++    const x = coordinate(e)
++    if (Math.abs(x - g.x) >= (e.pointerType === 'touch' ? 10 : 6)) g.moved = true
++    if (g.moved) {
++      didDrag.current = true
++      const next = dragWindow(p, g.x, x)
++      if (end && next) apply(next)
++      else if (!end) draw(next)
++    }
++    if (end) clear()
++    return g.moved
++  }
++  function cancel() {
++    if (!press.current) return
++    didDrag.current = true
++    clear()
++  }
++  return {
++    brush: press.current?.frame === p ? brush : undefined,
++    start,
++    track,
++    cancel,
++    skipClick: () => didDrag.current,
++  }
++}
+diff --git a/src/system/plot/useZoomMotion.ts b/src/system/plot/useZoomMotion.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..47b87d139b62dc6a280fc7aad57f25c93894858a
+--- /dev/null
++++ b/src/system/plot/useZoomMotion.ts
+@@ -0,0 +1,45 @@
++import { useLayoutEffect, useRef, type RefObject } from 'react'
++import { clamp, lengthOf, type WindowHours } from './model'
++
++// Zoom has its own short animation. It does not snapshot the entire page,
++// restart the long pen animation or interpolate values between observations.
++export function useZoomMotion(plot: RefObject<HTMLDivElement | null>, view: WindowHours) {
++  const queued = useRef<{ from: WindowHours; to: WindowHours } | undefined>(undefined)
++  useLayoutEffect(() => {
++    const job = queued.current
++    queued.current = undefined
++    const layer = plot.current?.querySelector<SVGGElement>('.plotData')
++    if (
++      !job ||
++      !layer?.animate ||
++      document.hidden ||
++      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
++      view.from !== job.to.from ||
++      view.to !== job.to.to
++    )
++      return
++    const inward = lengthOf(job.to) < lengthOf(job.from)
++    const small = inward ? job.to : job.from
++    const large = inward ? job.from : job.to
++    const pos = ((small.from + small.to) * 0.5 - large.from) / Math.max(1, large.to - large.from)
++    const origin = clamp(pos, 0, 1) * 100 + '% 50%'
++    const scale = inward ? 0.91 : 1.06
++    try {
++      const animation = layer.animate(
++        [
++          { transformOrigin: origin, transform: 'scaleX(' + scale + ')', opacity: 0.32 },
++          { transformOrigin: origin, transform: 'scaleX(1)', opacity: 1 },
++        ],
++        { duration: 310, easing: 'cubic-bezier(.16,.78,.22,1)' },
++      )
++      return () => animation.cancel()
++    } catch {
++      // Older engines can expose animate() but reject SVG transforms.
++      // The requested viewport is already committed and remains interactive.
++      return
++    }
++  }, [view, plot])
++  return (to: WindowHours, tracking: boolean) => {
++    queued.current = tracking ? undefined : { from: view, to }
++  }
++}
+diff --git a/src/system/Chart.tsx b/src/system/Chart.tsx
+index 4d437f6680d9e9a7d61e7d5336851a26587dee50..0220deba8a0bbd9c168284d3f0699dc5404a9c09 100644
+--- a/src/system/Chart.tsx
++++ b/src/system/Chart.tsx
+@@ -1,11 +1,38 @@
+-import { useState, useMemo, useRef, useEffect, useId } from 'react'
+-import { ChartSpline, ChartColumn, LayoutGrid, Info } from 'lucide-react'
+-import { Glyph, Picker, Modal } from '../ui/common'
++import {
++  useState,
++  useMemo,
++  useRef,
++  useLayoutEffect,
++  useEffect,
++  type CSSProperties,
++  type MouseEvent,
++  type KeyboardEvent,
++} from 'react'
++import {
++  ChartSpline,
++  ChartColumn,
++  LayoutGrid,
++  ChevronDown,
++  ChartNoAxesCombined,
++  Clock3,
++  ChartLine,
++} from 'lucide-react'
++import { sharedIcon, transition } from '../ui/transition'
++import { Glyph } from '../ui/common'
+ import { categoryTint } from '../ui/art.js'
+-import { catalog, display, levelText, type Category } from '../config/catalog'
+-import { hourlyClock, dateKey, hour, HOUR, stamp, day } from '../insights/time'
+-import { series, geometry, nearest, buckets, axisMax, markerIndices, hitMarker } from './series'
++import { catalog, display, type Category } from '../config/catalog'
++import { hour, HOUR, stamp } from '../insights/time'
++import { series, buckets, markerIndices, relative, type Sample } from './series'
+ import type { Incident, Summary } from './contract'
++import { frame, fit, lengthOf, scaleTop, clamp, pick, zoom, type WindowHours } from './plot/model'
++import { Curves, Grid, Histogram, Target, Selection } from './plot/Marks'
++import { usePlotDrag } from './plot/usePlotDrag'
++import { Navigator } from './plot/Navigator'
++import { BinInspector } from './plot/Inspector'
++import { tracksFor, closestTrack, atHour } from './plot/trackModel'
++import { Compare, TrackLegend } from './plot/Compare'
++import { useZoomMotion } from './plot/useZoomMotion'
++
+ type Props = {
+   summary: Summary
+   def?: Category
+@@ -16,420 +43,565 @@ type Props = {
+   back: () => void
+   details: (p: Incident) => void
+   status: string
++  minutes: number
++  inspect: (h: number) => void
++  preview?: Incident
++  link: (i?: Incident) => void
+ }
+-const rangeValue = (n: number, unit: string) =>
+-  Number(n.toFixed(4)) + (unit === '%' ? '%' : ' ' + unit)
+-const shade = ['#8ae4d0', '#ffce75', '#ff9353', '#ff676f']
++function useFrameSize() {
++  const ref = useRef<HTMLDivElement>(null)
++  const [size, resize] = useState([760, 350])
++  useLayoutEffect(() => {
++    const el = ref.current!
++    const sync = () => {
++      const w = Math.max(225, el.clientWidth),
++        h = Math.max(144, el.clientHeight)
++      resize((prev) => (prev[0] === w && prev[1] === h ? prev : [w, h]))
++    }
++    sync()
++    const observer = new ResizeObserver(sync)
++    observer.observe(el)
++    return () => observer.disconnect()
++  }, [])
++  return { ref, width: size[0], height: size[1] }
++}
++
+ export function Chart({
+   summary,
+   def,
+   start,
+   end,
++  minutes,
+   selected,
+   choose,
+   back,
+   details,
+   status,
++  inspect,
++  preview,
++  link,
+ }: Props) {
+-  const host = useRef<HTMLDivElement>(null)
+-  const [[W, H], resize] = useState([750, 360])
+-  const [mode, setMode] = useState<'trend' | 'dist'>('trend')
+-  const [hover, setHover] = useState<number>()
+-  const [inspection, read] = useState<string>()
+-  const [range, showRange] = useState<{ lo: number; hi: number }>()
+-  const [limit, expand] = useState(48)
+-  const id = 'hour' + useId().replace(/\W/g, '')
+-  const data = useMemo(() => series(summary, def), [summary, def])
+-  const inspectIndex = inspection ? data.findIndex((p) => p.item.key === inspection) : -1
+-  const inspect = data[inspectIndex]?.item
+-  const members = useMemo(
+-    () => (range ? data.filter((p) => p.value >= range.lo && p.value < range.hi).reverse() : []),
+-    [range, data],
+-  )
+-  const hist = mode === 'dist'
+-  const main = categoryTint(def?.icon ?? -1)
+-  const threshold = def?.limits[0] ?? 100,
+-    unit = def?.unit ?? '%'
++  const { ref, width, height } = useFrameSize()
++  const [hist, distribution] = useState(false)
++  const [avg, showAverage] = useState(true)
++  const [includeLimit, showLimit] = useState(false)
++  const [cursor, setCursor] = useState<number>()
++  const [range, setRange] = useState<{ lo: number; hi: number }>()
++  const [focus, setFocus] = useState<WindowHours>()
++  const [compare, setCompare] = useState(false)
++  const [trackHover, hover] = useState<string>()
++  const [lock, lockTrack] = useState<string>()
++  const [near, nearTrack] = useState<string>()
+   const finish = hour(end)
+-  const span = Math.max(HOUR, finish - start + HOUR)
+-  const showDate = span > 24 * HOUR || dateKey(start) !== dateKey(end)
+-  const L = W < 480 ? 47 : 62,
+-    T = 22,
+-    R = W - 29,
+-    B = H - (showDate && span < 5 * 24 * HOUR && !hist ? 50 : 36)
+-  const max = useMemo(() => axisMax(data, threshold), [data, threshold])
+-  const bins = useMemo(() => buckets(data, max), [data, max])
+-  const binMax = Math.ceil(Math.max(1, ...bins.map((b) => b.count)) / 4) * 4
+-  const yTop = hist ? binMax : max
+-  const x = (ts: number) => L + ((R - L) * (ts - start + HOUR * 0.5)) / span
+-  const y = (v: number) => B - ((B - T) * v) / yTop
+-  const step = (R - L) / 10
+-  const drawing = useMemo(() => geometry(data, x, y), [data, W, H, start, finish, hist, max, T, B])
+-  const drawn = useMemo(() => (hist ? [] : markerIndices(data, x)), [data, W, start, finish, hist])
+-  const markers = useMemo(() => {
+-    return drawn.map((i) => {
+-      const p = data[i],
+-        s = p.item.severity
+-      return (
+-        <circle
+-          key={p.hour}
+-          cx={x(p.hour)}
+-          cy={y(p.value)}
+-          r={s ? 4.8 : 3.7}
+-          fill={s ? shade[s] : main}
+-          stroke="#102232"
+-          strokeWidth={1.5}
+-        />
+-      )
+-    })
+-  }, [data, W, H, start, finish, hist, max, B, main, drawn])
+-  useEffect(() => {
+-    const el = host.current!
+-    const sync = () => resize([Math.max(264, el.clientWidth), Math.max(160, el.clientHeight)])
+-    const observer = new ResizeObserver(sync)
+-    observer.observe(el)
+-    sync()
+-    return () => observer.disconnect()
+-  }, [])
++  const full = useMemo(() => ({ from: start, to: finish }), [start, finish])
++  const view = useMemo(() => (focus ? fit(full, focus.from, lengthOf(focus)) : full), [full, focus])
++  const prepareZoom = useZoomMotion(ref, view)
++  const canCompare = !def && !hist && summary.grouped.size > 1
++  const comparing = canCompare && compare
++  const tracks = useMemo(
++    () => (comparing ? tracksFor(summary, catalog, view) : []),
++    [comparing, summary, view],
++  )
++  const all = useMemo(() => series(summary, def), [summary, def])
++  const data = useMemo(
++    () => (view === full ? all : all.filter((p) => p.hour >= view.from && p.hour <= view.to)),
++    [all, view, full],
++  )
++  const accent = def ? categoryTint(def.icon) : '#57e4d6'
++  const unit = def?.unit ?? '%'
++  const threshold = def?.limits[0] ?? 100
++  const top = useMemo(
++    () => scaleTop(data, threshold, includeLimit),
++    [data, threshold, includeLimit],
++  )
++  const bins = useMemo(() => buckets(data, top), [data, top])
++  const yTop = hist ? Math.ceil((Math.max(1, ...bins.map((b) => b.count)) * 1.08) / 4) * 4 : top
++  const p = useMemo(() => frame(width, height, view, yTop, hist), [width, height, view, yTop, hist])
++  const markers = useMemo(
++    () =>
++      hist
++        ? []
++        : markerIndices(data, p.x, p.pitch < 4 ? 14 : p.pitch < 12 ? 6 : 3).filter(
++            (i) => p.pitch > 30 || data.length <= 40 || data[i].item.severity,
++          ),
++    [data, p, hist],
++  )
++  const step = (p.right - p.left) / 10
++  const active = preview ?? selected
++  const selectedIndex = active ? data.findIndex((s) => s.hour === active.hour) : -1
++  const index = cursor ?? (hist ? -1 : selectedIndex)
++  const live = data[index]
++  // A selected lower series retains its actual value after the pointer leaves the list.
++  const linked =
++    cursor === undefined && active && live && !def && live.hour === active.hour ? active : undefined
++  const focusId =
++    trackHover ??
++    (linked
++      ? linked.category
++      : (lock ?? near ?? (cursor === undefined ? selected?.category : undefined)))
++  const focusTrack = tracks.find((t) => t.def.id === focusId && t.samples.length > 0)
++  const pinned =
++    comparing && lock ? tracks.find((t) => t.def.id === lock && t.samples.length > 0) : undefined
++  function resolveTrack(hour: number, y: number) {
++    return pinned ? atHour(pinned, hour) : closestTrack(tracks, p, hour, y)
++  }
++  const trackPoint = live && focusTrack ? atHour(focusTrack, live.hour) : undefined
++  const point = hist
++    ? undefined
++    : comparing && focusTrack
++      ? trackPoint
++      : linked
++        ? { hour: linked.hour, item: linked, value: relative(linked) }
++        : live
++  const bin = hist ? bins[index] : undefined
++  const annotated = point ?? (!hist && !comparing && data.length === 1 ? data[0] : undefined)
++  const zoomed = lengthOf(view) < lengthOf(full)
++  const toggleLimit = top < threshold || includeLimit
++  const label = def?.name ?? 'כל הקטגוריות'
++  const studyMode = hist ? 'dist' : 'trend'
++  function move(i?: number, y?: number) {
++    const next = i === undefined || i < 0 ? undefined : i
++    const primary = next === undefined || hist ? undefined : data[next]
++    const row =
++      !primary || !comparing
++        ? primary
++        : y !== undefined
++          ? resolveTrack(primary.hour, y)
++          : pinned
++            ? atHour(pinned, primary.hour)
++            : primary
++    const id = comparing ? row?.item.category : undefined
++    if (next === cursor && id === near) return
++    nearTrack(id)
++    setCursor(next)
++    link(row?.item)
++  }
++  function changeView(v: WindowHours, tracking = false) {
++    if (v.from === view.from && v.to === view.to) return
++    move()
++    prepareZoom(v, tracking)
++    setFocus(lengthOf(v) === lengthOf(full) ? undefined : v)
++  }
++  const drag = usePlotDrag(p, hist || lengthOf(view) <= 2, changeView)
++  function mode(next: boolean) {
++    if (hist === next) return
++    drag.cancel()
++    move()
++    transition(
++      () => {
++        setRange(undefined)
++        distribution(next)
++      },
++      { scope: 'plot' },
++    )
++  }
++  function toggleComparison() {
++    drag.cancel()
++    move()
++    hover(undefined)
++    lockTrack(undefined)
++    transition(() => setCompare(!compare), { scope: 'plot' })
++  }
+   useEffect(() => {
+-    setHover(undefined)
+-    read(undefined)
+-    showRange(undefined)
+-  }, [def, start, mode, selected?.key])
++    setCursor(undefined)
++    setRange(undefined)
++    nearTrack(undefined)
++    hover(undefined)
++    lockTrack(undefined)
++    link(undefined)
++  }, [def, minutes])
++  useEffect(() => setFocus(undefined), [minutes])
+   useEffect(() => {
+-    if (selected) setMode('trend')
++    if (!selected) return
++    distribution(false)
++    setRange(undefined)
++    nearTrack(undefined)
++    hover(undefined)
++    if (lock && selected.category !== lock) lockTrack(undefined)
++    setCursor(undefined)
++    if (selected.hour < view.from || selected.hour > view.to)
++      setFocus(fit(full, selected.hour - Math.floor(lengthOf(view) / 2) * HOUR, lengthOf(view)))
+   }, [selected?.key])
+-  const selectedIndex = selected ? data.findIndex((p) => p.hour === selected.hour) : -1
+-  const i =
+-    hover ??
+-    (hist
+-      ? -1
+-      : inspectIndex >= 0
+-        ? inspectIndex
+-        : selectedIndex < 0 && data.length === 1
+-          ? 0
+-          : selectedIndex)
+-  const bin = hist ? bins[i] : undefined
+-  const point = hist ? undefined : data[i]
+-  const tx = bin ? L + step * (i + 0.5) : point ? x(point.hour) : 0
+-  const ty = bin ? y(bin.count) : point ? y(point.value) : 0
+-  function openSample(entry: (typeof data)[number]) {
+-    showRange(undefined)
+-    if (entry.item.severity) {
+-      read(undefined)
+-      setMode('trend')
+-      details(entry.item)
+-    } else read(entry.item.key)
++  function openSample(sample: Sample) {
++    setRange(undefined)
++    setCursor(undefined)
++    nearTrack(undefined)
++    link(undefined)
++    if (def && sample.item.severity) {
++      distribution(false)
++      details(sample.item)
++    } else inspect(sample.hour)
+   }
+-  function act(idx: number) {
+-    if (!hist) {
+-      if (data[idx]) openSample(data[idx])
+-      return
+-    }
+-    const bin = bins[idx]
+-    if (!bin?.count) return
+-    if (bin.count === 1) return openSample(data[bin.indices[0]])
+-    expand(48)
+-    showRange({ lo: bin.lo, hi: bin.hi })
++  function open(i: number) {
++    if (hist) {
++      const b = bins[i]
++      if (b?.count === 1) openSample(data[b.indices[0]])
++      else if (b?.count) setRange({ lo: b.lo, hi: b.hi })
++    } else if (data[i]) openSample(data[i])
+   }
+-  const indexAt = (svg: SVGSVGElement, clientX: number, clientY: number) => {
+-    const bounds = svg.getBoundingClientRect()
+-    if (!bounds.width || !bounds.height) return -1
+-    const px = ((clientX - bounds.left) * W) / bounds.width
+-    const py = ((clientY - bounds.top) * H) / bounds.height
+-    if (px < L - 6 || px > R + 6 || py < T - 6 || py > B + 6) return -1
+-    if (hist) return Math.min(9, Math.max(0, Math.floor((px - L) / step)))
+-    const hit = hitMarker(data, drawn, x, y, px, py)
+-    if (hit >= 0) return hit
+-    const ts = start + ((px - L) * span) / (R - L) - HOUR * 0.5
+-    const j = nearest(data, ts)
+-    return data[j] && Math.abs(x(data[j].hour) - px) <= Math.max(14, ((R - L) * HOUR) / span / 2)
+-      ? j
+-      : -1
++  function locate(
++    e: MouseEvent<SVGSVGElement>,
++    touch: boolean,
++    box = e.currentTarget.getBoundingClientRect(),
++  ) {
++    if (!box.width || !box.height) return -1
++    const px = ((e.clientX - box.left) * width) / box.width,
++      py = ((e.clientY - box.top) * height) / box.height
++    if (hist)
++      return px >= p.left && px <= p.right && py <= p.bottom + 5
++        ? clamp(Math.floor((px - p.left) / step), 0, 9)
++        : -1
++    return pick(
++      p,
++      data,
++      comparing ? [] : markers,
++      px,
++      py,
++      touch,
++      comparing ? resolveTrack : undefined,
++    )
++  }
++  function keys(e: KeyboardEvent<SVGSVGElement>) {
++    const max = hist ? 9 : data.length - 1
++    const actions: Record<string, () => void> = {
++      ArrowLeft: () => move(index < 0 ? max : Math.max(0, index - 1)),
++      ArrowRight: () => move(index < 0 ? 0 : Math.min(max, index + 1)),
++      Home: () => move(0),
++      End: () => move(max),
++      Enter: () => open(index < 0 ? 0 : index),
++      ' ': () => open(index < 0 ? 0 : index),
++      Escape: () => {
++        if (drag.brush) drag.cancel()
++        else if (cursor !== undefined) move()
++        else if (comparing && lock) lockTrack(undefined)
++        else changeView(full)
++      },
++      '+': () => changeView(zoom(full, view, 0.5, point?.hour)),
++      '=': () => changeView(zoom(full, view, 0.5, point?.hour)),
++      '-': () => changeView(zoom(full, view, 2, point?.hour)),
++    }
++    if (Object.hasOwn(actions, e.key)) {
++      e.preventDefault()
++      actions[e.key]()
++    }
+   }
+-  const total = (finish - start) / HOUR + 1
+-  const ticks = Math.min(total, W < 520 ? 3 : 5)
++  useEffect(() => {
++    setCursor(undefined)
++    nearTrack(undefined)
++    link(undefined)
++  }, [start])
++  const touch = useRef(false)
+   return (
+-    <section className="analysis">
+-      <div className="analysisTop">
+-        <button className="tool" title="קטגוריות" aria-label="קטגוריות" onClick={back}>
+-          <LayoutGrid />
+-          <span>קטגוריות</span>
+-        </button>
+-        <Picker label="בחירת קטגוריה" value={def?.id ?? ''} onChange={choose}>
+-          <option value="">כל הקטגוריות</option>
+-          {catalog.map((c) => (
+-            <option key={c.id} value={c.id}>
+-              {c.name}
+-            </option>
+-          ))}
+-        </Picker>
+-      </div>
++    <section
++      className="analysis"
++      aria-label="ניתוח מדידות"
++      style={{ '--accent': accent } as CSSProperties}
++    >
+       <div className="chart">
+-        <div className="chartTop">
+-          <Glyph index={def?.icon ?? -1} />
+-          <div>
+-            <h2>{def?.name ?? 'כל הקטגוריות'}</h2>
+-            <p>
+-              {hist
+-                ? 'התפלגות השיאים השעתיים'
+-                : def
+-                  ? 'שיא שעתי · ' + unit
+-                  : 'השיא השעתי ביחס לסף · %'}
+-            </p>
+-          </div>
+-          <div className="switch">
+-            {(['trend', 'dist'] as const).map((k) => {
+-              const title = k === 'trend' ? 'מגמה' : 'התפלגות'
+-              return (
+-                <button
+-                  key={k}
+-                  onClick={() => setMode(k)}
+-                  aria-label={title}
+-                  title={title}
+-                  aria-pressed={k === mode}
++        <header className="plotHeader">
++          <button className="plotHome" onClick={back} title="קטגוריות" aria-label="קטגוריות">
++            <LayoutGrid />
++          </button>
++          <div className="plotIdentity">
++            <span className="plotIcon" style={sharedIcon(def?.id ?? '')}>
++              <Glyph index={def?.icon ?? -1} />
++            </span>
++            <div className="plotTitle">
++              <label>
++                <strong title={label}>{label}</strong>
++                <ChevronDown />
++                <select
++                  aria-label="בחירת קטגוריה"
++                  value={def?.id ?? ''}
++                  onChange={(e) => choose(e.target.value)}
+                 >
+-                  {k === 'trend' ? <ChartSpline /> : <ChartColumn />}
+-                  <span>{title}</span>
+-                </button>
+-              )
+-            })}
++                  <option value="">כל הקטגוריות</option>
++                  {catalog.map((c) => (
++                    <option key={c.id} value={c.id}>
++                      {c.name}
++                    </option>
++                  ))}
++                </select>
++              </label>
++              <p>
++                {hist
++                  ? def
++                    ? 'התפלגות השיאים'
++                    : 'התפלגות השיא היחסי'
++                  : def
++                    ? 'מדידות לפי שעה'
++                    : comparing
++                      ? 'שיא בכל קטגוריה ביחס לסף'
++                      : 'שיא יחסי לפי שעה'}{' '}
++                · <bdi dir="ltr">{unit}</bdi>
++              </p>
++            </div>
++          </div>
++          <div className="switch" data-mode={studyMode}>
++            <button onClick={() => mode(false)} aria-label="מגמה" title="מגמה" aria-pressed={!hist}>
++              <ChartSpline />
++              <span>מגמה</span>
++            </button>
++            <button
++              onClick={() => mode(true)}
++              aria-label="התפלגות"
++              title="התפלגות"
++              aria-pressed={hist}
++            >
++              <ChartColumn />
++              <span>התפלגות</span>
++            </button>
++          </div>
++        </header>
++        <div className="plotLegend">
++          {canCompare && (
++            <button
++              type="button"
++              className="compareToggle"
++              onClick={toggleComparison}
++              aria-pressed={comparing}
++              aria-label="השוואת קווים"
++            >
++              <ChartLine />
++              השוואת קווים
++            </button>
++          )}
++          {!comparing && (
++            <span>
++              <i className="traceKey" />
++              {hist ? 'מספר שעות' : def ? 'שיא שעתי' : 'יחס לסף'}
++            </span>
++          )}
++          {!hist && def && (
++            <button
++              className="meanKey"
++              aria-pressed={avg}
++              onClick={() => showAverage(!avg)}
++              title="הצגה או הסתרה של הממוצע"
++            >
++              <i />
++              ממוצע
++            </button>
++          )}
++          {!hist && (
++            <button
++              className="limitKey"
++              disabled={!toggleLimit}
++              aria-pressed={includeLimit}
++              title={toggleLimit ? 'התאמת קנה המידה לסף' : 'סף ההתרעה'}
++              onClick={() => showLimit(!includeLimit)}
++            >
++              <i />
++              סף <bdi dir="ltr">{display(threshold, unit)}</bdi>
++              {top < threshold && <span>מחוץ לסקאלה</span>}
++            </button>
++          )}
++          {hist && (
++            <>
++              <span>
++                <i className="alertKey" />
++                בסף ומעלה
++              </span>
++              <span>
++                שיא ב־<bdi dir="ltr">{unit}</bdi>
++              </span>
++            </>
++          )}
++          <div className="coverage" dir="rtl">
++            <Clock3 />
++            <bdi dir="ltr">
++              {data.length} / {lengthOf(view)}
++            </bdi>{' '}
++            שעות
+           </div>
+         </div>
+-        <div ref={host} className="plot" dir="ltr">
+-          {!data.length ? (
+-            <div dir="rtl" className="empty">
+-              {status}
+-            </div>
+-          ) : (
++        {comparing && (
++          <TrackLegend
++            tracks={tracks}
++            hour={live?.hour}
++            active={focusTrack?.def.id}
++            locked={lock}
++            lock={lockTrack}
++            highlight={hover}
++          />
++        )}
++        <div className="plot" data-selecting={!!drag.brush} ref={ref} dir="ltr">
++          {data.length ? (
+             <>
+               <svg
+-                viewBox={`0 0 ${W} ${H}`}
++                viewBox={`0 0 ${width} ${height}`}
++                width={width}
++                height={height}
+                 className="plotSVG"
++                role="group"
+                 preserveAspectRatio="none"
+                 tabIndex={0}
+-                role="group"
+                 aria-label={
+-                  hist
+-                    ? 'התפלגות השעות. חצים למעבר בין עמודות, אנטר לפרטים'
+-                    : 'גרף שעתי. חצים למעבר בין שעות, אנטר לפרטים'
++                  (hist
++                    ? 'התפלגות שעות. חצים למעבר בין עמודות'
++                    : comparing
++                      ? 'השוואת קווים באחוזים מהסף. חצים למעבר בין שעות. גרירה להגדלת מקטע'
++                      : 'מדידות שעתיות. חצים למעבר בין שעות. גרירה להגדלת מקטע') +
++                  '. אנטר לפרטים. פלוס ומינוס להגדלה והקטנה'
+                 }
+-                onKeyDown={(e) => {
+-                  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+-                    e.preventDefault()
+-                    const size = hist ? 10 : data.length
+-                    setHover(
+-                      i < 0
+-                        ? e.key === 'ArrowRight'
+-                          ? 0
+-                          : size - 1
+-                        : Math.min(size - 1, Math.max(0, i + (e.key === 'ArrowRight' ? 1 : -1))),
++                onKeyDown={keys}
++                onPointerDown={(e) => {
++                  touch.current = e.pointerType === 'touch'
++                  drag.start(e)
++                }}
++                onPointerMove={(e) => {
++                  if (drag.track(e)) move()
++                  else {
++                    const box = e.currentTarget.getBoundingClientRect()
++                    move(
++                      locate(e, e.pointerType === 'touch', box),
++                      comparing && box.height
++                        ? ((e.clientY - box.top) * height) / box.height
++                        : undefined,
+                     )
+                   }
+-                  if (e.key === 'Enter') act(i)
+-                  if (e.key === 'Escape') {
+-                    setHover(undefined)
+-                    read(undefined)
+-                  }
+                 }}
+-                onPointerLeave={() => setHover(undefined)}
+-                onPointerMove={(e) => setHover(indexAt(e.currentTarget, e.clientX, e.clientY))}
+-                onClick={(e) => act(indexAt(e.currentTarget, e.clientX, e.clientY))}
++                onPointerUp={(e) => drag.track(e, true)}
++                onPointerCancel={drag.cancel}
++                onLostPointerCapture={drag.cancel}
++                onPointerLeave={() => move()}
++                onBlur={() => {
++                  drag.cancel()
++                  move()
++                }}
++                onClick={(e) => {
++                  if (!drag.skipClick()) open(locate(e, touch.current))
++                }}
+               >
+-                <defs>
+-                  <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
+-                    <stop stopColor={main} />
+-                    <stop offset="1" stopColor={main} stopOpacity=".32" />
+-                  </linearGradient>
+-                </defs>
+-                {[0, 1, 2, 3, 4].map((k) => {
+-                  const n = (yTop * k) / 4
+-                  return (
+-                    <g key={k}>
+-                      <line x1={L} x2={R} y1={y(n)} y2={y(n)} className="gridLine" />
+-                      <text textAnchor="end" x={L - 8} y={y(n) + 4}>
+-                        {Number(n.toFixed(4))}
+-                      </text>
+-                    </g>
+-                  )
+-                })}
+-                {hist ? (
+-                  <g className="marks">
+-                    {bins.map((b, k) => (
+-                      <g key={k} data-bin={k}>
+-                        <rect
+-                          x={L + step * (k + 0.12)}
+-                          y={y(b.count)}
+-                          width={step * 0.76}
+-                          height={B - y(b.count)}
+-                          rx={Math.min(7, step * 0.18)}
+-                          fill={'url(#' + id + ')'}
+-                          opacity={i < 0 || i === k ? 1 : 0.57}
+-                        />
+-                        {k % (W < 520 ? 2 : 1) === 0 && (
+-                          <text x={L + (k + 0.5) * step} y={B + 24} textAnchor="middle">
+-                            {Number(b.lo.toFixed(4))}
+-                          </text>
+-                        )}
+-                      </g>
+-                    ))}
+-                  </g>
+-                ) : (
+-                  <g className="marks">
+-                    <rect
+-                      x={L}
+-                      y={y(threshold)}
+-                      width={R - L}
+-                      height={B - y(threshold)}
+-                      fill="#72cfbd"
+-                      opacity=".055"
+-                    />
+-                    <line
+-                      x1={L}
+-                      x2={R}
+-                      y1={y(threshold)}
+-                      y2={y(threshold)}
+-                      stroke="#f8bc72"
+-                      opacity=".86"
+-                      strokeDasharray="5 6"
+-                    />
+-                    <path
+-                      d={drawing.line}
+-                      fill="none"
+-                      stroke={main}
+-                      strokeWidth="2.7"
+-                      strokeLinejoin="round"
+-                      strokeLinecap="round"
+-                    />
+-                    <path
+-                      d={drawing.isolated}
+-                      fill="none"
+-                      stroke={main}
+-                      strokeWidth="5"
+-                      strokeLinecap="round"
+-                    />
+-                    {markers}
+-                    {Array.from({ length: ticks }, (_, k) => {
+-                      const ts =
+-                        start + Math.round(((total - 1) * k) / Math.max(1, ticks - 1)) * HOUR
+-                      return (
+-                        <text key={ts} x={x(ts)} y={B + 23} textAnchor="middle">
+-                          {span >= 120 * HOUR ? dateKey(ts) : hourlyClock(ts)}
+-                          {showDate && span < 120 * HOUR && (
+-                            <tspan x={x(ts)} dy={15}>
+-                              {dateKey(ts)}
+-                            </tspan>
+-                          )}
+-                        </text>
+-                      )
+-                    })}
+-                  </g>
+-                )}
+-                {point && !hist && (
+-                  <g pointerEvents="none">
+-                    <line x1={tx} x2={tx} y1={T} y2={B} stroke="#dceefb80" strokeDasharray="3 4" />
+-                    <circle cx={tx} cy={ty} r="9" fill={main} opacity=".27" />
+-                    <circle
+-                      cx={tx}
+-                      cy={ty}
+-                      r="5.8"
+-                      fill={point.item.severity ? shade[point.item.severity] : '#fff'}
+-                      stroke="#193241"
+-                      strokeWidth={2}
+-                    />
+-                  </g>
+-                )}
+-              </svg>
+-              {(bin || point) && (
+-                <div
+-                  className="dayTip"
+-                  dir="rtl"
+-                  role="status"
+-                  style={{
+-                    left: Math.max(98, Math.min(W - 98, tx)),
+-                    top: ty > 105 ? ty - 96 : Math.min(H - 89, ty + 14),
+-                  }}
++                <title>
++                  {label} · {hist ? 'התפלגות' : 'מגמה'}
++                </title>
++                <Grid
++                  p={p}
++                  hist={hist}
++                  threshold={threshold}
++                  percent={unit === '%'}
++                  inspectHour={comparing && !drag.brush ? live?.hour : undefined}
++                />
++                <g
++                  key={studyMode + ':' + (def?.id ?? '') + ':' + minutes + ':' + comparing}
++                  className="plotData"
+                 >
+-                  {bin ? (
+-                    <>
+-                      <strong>{bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}</strong>
+-                      <span dir="ltr">
+-                        {Number(bin.lo.toFixed(4))} – {rangeValue(bin.hi, unit)}
+-                      </span>
+-                      <small>מספר שעות לפי טווח ערכים</small>
+-                    </>
++                  {hist ? (
++                    <Histogram p={p} accent={accent} bins={bins} hover={index} />
++                  ) : comparing ? (
++                    <Compare
++                      p={p}
++                      tracks={tracks}
++                      hour={drag.brush ? undefined : live?.hour}
++                      active={focusTrack?.def.id}
++                    />
+                   ) : (
+-                    point && (
+-                      <>
+-                        <strong>
+-                          <bdi dir="ltr">{stamp(point.hour)}</bdi> · {point.item.def.name}
+-                        </strong>
+-                        <span>
+-                          שיא <bdi dir="ltr">{display(point.value, unit)}</bdi>
+-                        </span>
+-                        <small>
+-                          {levelText[point.item.severity]} ·{' '}
+-                          {point.item.checks === 1 ? 'בדיקה אחת' : point.item.checks + ' בדיקות'}
+-                        </small>
+-                      </>
+-                    )
++                    <Curves
++                      p={p}
++                      data={data}
++                      threshold={threshold}
++                      markers={markers}
++                      accent={accent}
++                      average={avg && !!def}
++                      unit={unit}
++                      inspecting={!!annotated || !!drag.brush}
++                    />
+                   )}
+-                </div>
++                </g>
++                {drag.brush && <Selection p={p} span={drag.brush} accent={accent} />}
++                <rect width={width} height={height} fill="none" className="plotHit" />
++              </svg>
++              {!comparing && (
++                <Target
++                  p={p}
++                  accent={accent}
++                  point={drag.brush ? undefined : annotated}
++                  origin={linked ? live : undefined}
++                  bin={bin}
++                  idx={index}
++                  unit={unit}
++                  threshold={threshold}
++                  combined={!def}
++                  pinned={!preview && cursor === undefined}
++                />
+               )}
+             </>
++          ) : (
++            <div dir="rtl" className="empty">
++              <ChartNoAxesCombined />
++              <strong>{zoomed ? 'אין מדידות במקטע הזה' : status}</strong>
++              {zoomed && (
++                <button className="tool" onClick={() => changeView(full)}>
++                  הצגת כל הטווח
++                </button>
++              )}
++            </div>
+           )}
+         </div>
+-        {inspect && (
+-          <button className="pointNote" onClick={() => read(undefined)}>
+-            <Info />
+-            {inspect.def.name} · {stamp(inspect.hour)} · ממוצע{' '}
+-            <bdi dir="ltr">{display(inspect.total / inspect.checks, inspect.def.unit)}</bdi> ×
+-          </button>
++        {all.length > 0 && lengthOf(full) > 3 && (
++          <Navigator
++            full={full}
++            view={view}
++            data={all}
++            accent={accent}
++            center={point?.hour}
++            onChange={changeView}
++          />
+         )}
+-        <div className={'chartFoot' + (hist ? ' distribution' : '')}>
++        <footer className="plotFoot">
+           <span>
+-            {hist ? 'מספר שעות לפי טווח' : 'סף התרעה'}{' '}
+-            {!hist && <bdi dir="ltr">{display(threshold, unit)}</bdi>}
+-          </span>
+-          <span>
+-            {data.length} מתוך {total} שעות עם נתונים
+-          </span>
+-          <span className="caption" title={day(end)}>
+-            {def ? 'כולל השעה הנוכחית' : '100% מציין הגעה לסף'}
++            {drag.brush ? (
++              <bdi dir="ltr">
++                {stamp(drag.brush.from)} – {stamp(drag.brush.to)}
++              </bdi>
++            ) : comparing && live ? (
++              <>
++                {focusTrack?.def.name ?? live.item.def.name}
++                <bdi className="focusedValue" dir="ltr">
++                  {point ? display(point.item.peak, point.item.def.unit) : '—'}
++                </bdi>
++              </>
++            ) : comparing ? (
++              'לחיצה על שם להדגשת הקו · לחיצה בגרף לפרטי השעה'
++            ) : annotated ? (
++              <>
++                <bdi dir="ltr">{stamp(annotated.hour)}</bdi>
++                <bdi className="focusedValue" dir="ltr">
++                  {display(annotated.value, unit)}
++                </bdi>
++              </>
++            ) : hist ? (
++              'לחיצה על עמודה לפירוט השעות'
++            ) : def ? (
++              lengthOf(view) > 2 ? (
++                'לחיצה לפרטי השעה  ·  גרירה להגדלה'
++              ) : (
++                'לחיצה על נקודה לפרטי השעה'
++              )
++            ) : lengthOf(view) > 2 ? (
++              'לחיצה להשוואה  ·  גרירה להגדלה'
++            ) : (
++              'לחיצה להשוואת הקטגוריות'
++            )}
+           </span>
+-        </div>
++          <bdi dir="ltr">
++            {stamp(view.from)}
++            {view.to > view.from ? ' – ' + stamp(view.to) : ''}
++          </bdi>
++        </footer>
+       </div>
+       {range && (
+-        <Modal title="שעות בטווח הנבחר" close={() => showRange(undefined)}>
+-          <p>
+-            שיא שעתי מ־<bdi dir="ltr">{rangeValue(range.lo, unit)}</bdi> עד פחות מ־
+-            <bdi dir="ltr">{rangeValue(range.hi, unit)}</bdi>
+-          </p>
+-          <div className="binHours">
+-            {!members.length && <p role="status">לא נותרו שעות בטווח הזה לאחר העדכון.</p>}
+-            {members.slice(0, limit).map((sample) => (
+-              <button
+-                key={sample.hour}
+-                data-level={sample.item.severity}
+-                onClick={() => openSample(sample)}
+-              >
+-                <span>
+-                  <bdi dir="ltr">{stamp(sample.hour)}</bdi>
+-                  <small>{sample.item.def.name}</small>
+-                </span>
+-                <span>
+-                  <bdi dir="ltr">{display(sample.value, unit)}</bdi>
+-                  <small>{levelText[sample.item.severity]}</small>
+-                </span>
+-              </button>
+-            ))}
+-          </div>
+-          {limit < members.length && (
+-            <button className="panelFoot" onClick={() => expand((n) => n + 48)}>
+-              הצגת שעות נוספות
+-            </button>
+-          )}
+-        </Modal>
++        <BinInspector
++          data={data}
++          range={range}
++          unit={unit}
++          open={openSample}
++          close={() => {
++            setRange(undefined)
++            move()
++          }}
++        />
+       )}
+     </section>
+   )

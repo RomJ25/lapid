@@ -8,16 +8,32 @@ import { useService } from './system/hooks'
 import { summarize, type Incident } from './system/contract'
 import { Launcher, Feed } from './system/Panels'
 import { Chart } from './system/Chart'
+import { transition } from './ui/transition'
+import { HourInspector } from './system/plot/Inspector'
 import { Guide } from './system/Guide'
 export default function App() {
   const status = useService()
-  const [page, setPage] = useState<Page>('map')
-  const [category, setCategory] = useState('')
+  return <Workspace status={status} />
+}
+// The visual workspace accepts the existing service state. An isolated review
+// build can exercise the actual components without running a second collector.
+type WorkspaceProps = {
+  status: ReturnType<typeof useService>
+  initial?: { page: Page; category: string; minutes: number }
+}
+export function Workspace({ status, initial }: WorkspaceProps) {
+  const [page, setPage] = useState<Page>(initial?.page ?? 'map')
+  const [category, setCategory] = useState(initial?.category ?? '')
   const [selected, select] = useState<string>()
+  const [hovered, highlight] = useState<Incident>()
+  const [previewKey, setPreviewKey] = useState<string>()
+  const previewHour = (p?: Incident) => setPreviewKey(p?.key)
+  const [feedEpoch, resetFeed] = useState(0)
+  const [inspection, inspect] = useState<number>()
   const [modal, open] = useState<string>()
   const details = (p: Incident) => open(p.key)
   const [folded, fold] = useState(false)
-  const [minutes, time] = useState(180)
+  const [minutes, time] = useState(initial?.minutes ?? 180)
   const end = status.snapshot?.asOf ?? Date.now()
   const start = useMemo(() => windowStart(end, minutes), [end, minutes])
   const summary = useMemo(
@@ -30,24 +46,59 @@ export default function App() {
     [summary, category],
   )
   const def = categories.get(category)
-  const current = items.find((p) => p.key === selected)
+  const readings = useMemo(() => {
+    if (page !== 'study') return []
+    if (category) return [...(summary.grouped.get(category) ?? [])].reverse()
+    return [...summary.grouped.values()]
+      .flat()
+      .sort(
+        (a, b) =>
+          b.hour - a.hour || b.severity - a.severity || a.category.localeCompare(b.category),
+      )
+  }, [summary, category, page])
+  // Resolve both links against the same current snapshot, including after a refresh.
+  const byKey = useMemo(() => new Map(readings.map((p) => [p.key, p])), [readings])
+  const current = selected ? byKey.get(selected) : undefined
+  const preview = previewKey ? byKey.get(previewKey) : undefined
   const detailItem =
     modal && modal !== 'guide' ? summary.alerts.find((p) => p.key === modal) : undefined
   const isMap = page === 'map',
     launch = page === 'categories'
-  function go(next: Page) {
-    setPage(next)
-    select(undefined)
-    fold(false)
+  function go(next: Page, id?: string, reopen = false) {
+    if (next === page && (id === undefined || id === category) && page !== 'study') return
+    const carry =
+      launch && next === 'study'
+        ? id
+        : page === 'study' && next === 'categories'
+          ? category
+          : undefined
+    transition(
+      () => {
+        setPage(next)
+        if (id !== undefined) setCategory(id)
+        select(undefined)
+        previewHour(undefined)
+        highlight(undefined)
+        inspect(undefined)
+        if (reopen) resetFeed((v) => v + 1)
+        if (reopen || next !== page) fold(false)
+      },
+      { scope: next === page ? 'plot' : 'scene', carry },
+    )
   }
   function choose(id: string) {
-    setCategory(id)
-    go('study')
+    go('study', id)
+  }
+  function pin(p?: Incident) {
+    previewHour(undefined)
+    highlight(undefined)
+    select(p?.key)
   }
   function show(p: Incident) {
+    pin(p)
     setCategory(p.category)
-    select(p.key)
   }
+  const foldTitle = (folded ? 'הצגת ' : 'הסתרת ') + (isMap ? 'רשימת המחוזות' : 'התרעות ומדידות')
   const available = def ? summary.grouped.has(def.id) : !!summary.grouped.size
   const reason = status.failed
     ? 'אין חיבור לשירות'
@@ -60,6 +111,8 @@ export default function App() {
         page={page}
         minutes={minutes}
         time={(v) => {
+          previewHour(undefined)
+          highlight(undefined)
           time(v)
           select(undefined)
         }}
@@ -67,10 +120,11 @@ export default function App() {
         go={go}
         alerts={summary.alerts.length}
         highest={highest}
-        showFeed={() => choose('')}
+        showFeed={() => go('study', '', true)}
         openGuide={() => open('guide')}
       />
       <main
+        data-page={page}
         className={
           'desk ' +
           (isMap ? 'geo civil' : launch ? 'graphs launch' : 'graphs') +
@@ -78,7 +132,7 @@ export default function App() {
         }
       >
         {isMap ? (
-          <CivilMap />
+          <CivilMap folded={folded} />
         ) : launch ? (
           <Launcher
             summary={summary}
@@ -90,6 +144,10 @@ export default function App() {
           <>
             <Chart
               status={reason}
+              minutes={minutes}
+              preview={preview}
+              link={highlight}
+              inspect={inspect}
               summary={summary}
               def={def}
               start={start}
@@ -98,18 +156,26 @@ export default function App() {
               choose={choose}
               back={() => go('categories')}
               details={(p) => {
-                show(p)
+                pin(p)
                 details(p)
               }}
             />
             <Feed
-              key={category}
+              key={category + '/' + feedEpoch}
+              folded={folded}
+              category={def?.name}
+              drill={(p) => transition(() => show(p), { scope: 'plot' })}
+              pin={pin}
               items={items}
+              readings={readings}
+              preview={previewHour}
+              highlighted={hovered}
+              inspect={inspect}
               minutes={minutes}
               available={available}
               emptyReason={reason}
-              selected={selected}
-              select={(p) => (selected === p.key ? select(undefined) : show(p))}
+              selected={current?.key}
+              select={(p) => pin(selected === p.key ? undefined : p)}
               details={details}
               guide={() => open('guide')}
             />
@@ -118,15 +184,34 @@ export default function App() {
         {!launch && (
           <button
             className="fold glass"
-            aria-label={folded ? 'הצגת הרשימה' : 'הסתרת הרשימה'}
+            aria-label={foldTitle}
+            title={foldTitle}
+            aria-controls="workspace-sidebar"
             aria-expanded={!folded}
-            onClick={() => fold(!folded)}
+            onClick={() => {
+              previewHour(undefined)
+              highlight(undefined)
+              fold(!folded)
+            }}
           >
             {folded ? <PanelRightOpen /> : <PanelRightClose />}
             <span>{isMap ? 'אזורים' : 'התרעות'}</span>
           </button>
         )}
       </main>
+      {inspection !== undefined && (
+        <HourInspector
+          hour={inspection}
+          summary={summary}
+          def={def}
+          show={(p) => {
+            inspect(undefined)
+            show(p)
+            if (p.severity) details(p)
+          }}
+          close={() => inspect(undefined)}
+        />
+      )}
       {modal && (
         <Guide
           item={detailItem}

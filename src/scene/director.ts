@@ -1,3 +1,4 @@
+import { ease, mixPose, tourFrame, type Pose } from './flight'
 import { clamp, Relief } from './relief.js'
 import { topology } from './topology.js'
 import { extent, type XY } from '../atlas/boundaries'
@@ -11,16 +12,7 @@ import {
 } from './overlay'
 import { design, asset } from './style'
 
-type Pose = { rotation: number; pitch: number; zoom: number; shift: XY }
 const home = (): Pose => ({ rotation: 0, pitch: design.restPitch, zoom: 1, shift: [0, 0] })
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
-  rotation: mix(a.rotation, b.rotation, t),
-  pitch: mix(a.pitch, b.pitch, t),
-  zoom: Math.exp(mix(Math.log(a.zoom), Math.log(b.zoom), t)),
-  shift: [mix(a.shift[0], b.shift[0], t), mix(a.shift[1], b.shift[1], t)],
-})
 export type Canvases = {
   background: HTMLCanvasElement
   terrain: HTMLCanvasElement
@@ -44,6 +36,14 @@ export class Director {
   pose: Pose = home()
   renderID = 0
   shown = false
+  private visibleLayer = 1
+  touring = false
+  onTourChange?: (active: boolean) => void
+  private setTouring(active: boolean) {
+    if (active === this.touring) return
+    this.touring = active
+    if (!this.dead) this.onTourChange?.(active)
+  }
   constructor(canvases: Canvases, frame: Frame) {
     this.canvases = canvases
     this.frame = frame
@@ -62,8 +62,10 @@ export class Director {
     this.loaded = false
   }
   stop() {
+    this.setTouring(false)
     cancelAnimationFrame(this.raf)
     clearTimeout(this.settle)
+    this.settle = 0
     this.renderID++
     this.raf = 0
   }
@@ -79,11 +81,23 @@ export class Director {
     this.shown = true
     const target = this.fitted()
     if (introduced) {
-      this.pose = { ...target, zoom: target.zoom * 0.95 }
+      this.pose = {
+        ...target,
+        pitch: target.pitch - 0.075,
+        rotation: target.rotation - 0.12,
+        zoom: target.zoom * 1.23,
+      }
       this.animate(target, design.blendMs)
     } else {
       introduced = true
-      this.pose = { ...home(), pitch: 0.97, rotation: -0.42, zoom: 0.7 }
+      // Start low and close to the surface, then pull out to the fitted frame.
+      this.pose = {
+        ...target,
+        pitch: 0.52,
+        rotation: target.rotation - 0.235,
+        zoom: target.zoom * (this.w < 560 ? 1.57 : 1.93),
+        shift: [target.shift[0] - 0.043 * this.w, target.shift[1] + 0.08 * this.h],
+      }
       this.animate(target, design.introMs, true)
     }
   }
@@ -150,27 +164,98 @@ export class Director {
       this.render(false, 1)
       return
     }
-    const start = performance.now(),
-      initial = this.pose,
+    // Measure from the first painted frame. Slow asset decoding should never
+    // consume the flight before the viewer has seen it.
+    let start: number | undefined
+    let settled = false
+    const initial = this.pose,
       serial = this.renderID
     const tick = (now: number) => {
       if (this.dead || serial !== this.renderID) return
+      start ??= now
       const progress = clamp((now - start) / ms, 0, 1)
-      const t = ease(Math.min(1, progress / (intro ? 0.82 : 1)))
+      const travel = intro ? Math.min(1, progress / 0.76) : progress
+      const t = ease(travel)
       this.pose = mixPose(initial, target, t)
-      this.render(progress < 1, intro ? clamp((progress - 0.72) / 0.28, 0, 1) : 0.45 + 0.55 * t)
+      const fade = intro ? ease(clamp((progress - 0.76) / 0.24, 0, 1)) : 0.45 + 0.55 * t
+      if (!settled) {
+        this.render(travel < 1, fade)
+        settled = travel === 1
+      } else this.redraw(fade)
       this.raf = progress < 1 ? requestAnimationFrame(tick) : 0
     }
     this.raf = requestAnimationFrame(tick)
+  }
+  // Orbit around the selected place in world space rather than rotating
+  // an old screen offset. The place stays at the same pixel as pitch changes.
+  private pivot(from: Pose, to: Pose, anchor: XY) {
+    const oldCam = this.map.camera(this.w, this.h, from)
+    const nextCam = this.map.camera(this.w, this.h, to)
+    const a = oldCam.surface(anchor),
+      b = nextCam.surface(anchor)
+    return { ...to, shift: [to.shift[0] + a[0] - b[0], to.shift[1] + a[1] - b[1]] as XY }
+  }
+  playTour() {
+    if (this.dead || !this.loaded || !this.w) return
+    if (this.touring) {
+      this.stop()
+      this.request = this.pose
+      this.render(false, 1)
+      return
+    }
+    const start = this.pose,
+      target = this.fitted()
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.animate(target, 0)
+      return
+    }
+    this.stop()
+    this.focus = none
+    this.setTouring(true)
+    const serial = this.renderID,
+      anchor = this.frame.atlas.places[this.frame.selected]?.anchor
+    let begin: number | undefined,
+      landed = false
+    const tick = (now: number) => {
+      if (this.dead || serial !== this.renderID) return
+      begin ??= now
+      const t = clamp((now - begin) / design.tourMs, 0, 1)
+      const { pose, fade } = tourFrame(start, target, t, this.w < 560, !!anchor)
+      if (anchor && t > 0 && t < 0.895) {
+        // Compensate only for the orbit, never for intentional reframing.
+        const base = mixPose(start, target, ease(Math.min(1, t / (0.895 * 0.46))))
+        this.pose = this.pivot(base, pose, anchor)
+      } else this.pose = pose
+      this.request = this.pose
+      if (!landed) {
+        landed = t >= 0.895
+        this.render(!landed, fade)
+      } else this.redraw(fade)
+      if (t < 1) this.raf = requestAnimationFrame(tick)
+      else {
+        this.raf = 0
+        this.setTouring(false)
+      }
+    }
+    this.raf = requestAnimationFrame(tick)
+  }
+  setSettings(next: RenderSettings) {
+    const resample = next.heightScale !== this.settings.heightScale
+    this.settings = next
+    if (resample && this.loaded && this.w) {
+      this.map.heightScale = next.heightScale
+      this.change(this.request)
+    } else this.redraw()
   }
   render(fast: boolean, fade: number) {
     if (!this.loaded || !this.w || this.dead) return
     const before = performance.now()
     Object.assign(this.map, this.pose)
+    this.map.heightScale = this.settings.heightScale
     this.map.render(this.w, this.h, fast)
     this.map.background(this.canvases.background, fast)
-    this.overlay.project(this.map, this.frame, this.w, this.h, fast)
-    this.redraw(fade)
+    if (!fast || fade > 0) this.overlay.project(this.map, this.frame, this.w, this.h, fast)
+    if (fade > 0 || this.visibleLayer > 0 || !fast) this.redraw(fade)
     const { rot, tilt } = this.map.cam
     this.canvases.terrain.parentElement?.parentElement?.style.setProperty(
       '--north',
@@ -184,12 +269,15 @@ export class Director {
       else if (elapsed < 15 && q < 1) this.map.movingQuality = Math.min(1, q + 0.065)
     }
   }
-  redraw(fade = 1) {
+  redraw(fade = this.visibleLayer) {
+    this.visibleLayer = fade
     if (this.loaded && this.map.cam && !this.dead)
       this.overlay.draw(this.map, this.frame, this.focus, this.settings, fade)
   }
   point(x: number, y: number) {
-    return this.loaded && this.map.cam ? this.overlay.hit(this.map, x, y) : none
+    return this.loaded && this.map.cam && this.visibleLayer > 0.35
+      ? this.overlay.hit(this.map, x, y)
+      : none
   }
   hover(focus: Target) {
     if (focus.index === this.focus.index) return
@@ -226,17 +314,13 @@ export class Director {
   move(dx: number, dy: number, orbit: boolean) {
     const r = this.request
     if (orbit) {
-      const da = dx * 0.004,
-        cos = Math.cos(da),
-        sin = Math.sin(da),
-        [x, y] = r.shift
-      const pitch = clamp(r.pitch + dy * 0.0028, 0.44, 1)
-      this.change({
+      const next = {
         ...r,
-        pitch,
-        rotation: r.rotation + da,
-        shift: [cos * x - (sin * y) / r.pitch, (sin * x + (cos * y) / r.pitch) * pitch],
-      })
+        pitch: clamp(r.pitch + dy * 0.0028, 0.44, 1),
+        rotation: r.rotation + dx * 0.004,
+      }
+      const anchor = this.frame.atlas.places[this.frame.selected]?.anchor
+      this.change(anchor ? this.pivot(r, next, anchor) : next)
     } else
       this.change({
         ...r,
