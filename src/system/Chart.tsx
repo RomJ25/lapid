@@ -262,6 +262,8 @@ export function Chart({
     )
   }
   function keys(e: KeyboardEvent<SVGSVGElement>) {
+    // Leave browser shortcuts such as page zoom and history navigation alone.
+    if (e.altKey || e.ctrlKey || e.metaKey) return
     const max = hist ? 9 : data.length - 1
     const actions: Record<string, () => void> = {
       ArrowLeft: () => move(index < 0 ? max : Math.max(0, index - 1)),

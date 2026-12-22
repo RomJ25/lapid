@@ -125,6 +125,7 @@ export function HistoryClock({ end: asOf, earliest, minutes, time, close }: Prop
             setPreview(null)
           }}
           onKeyDown={(e) => {
+            if (e.altKey || e.ctrlKey || e.metaKey) return
             const keys: Record<string, number> = {
               ArrowRight: index + 1,
               ArrowUp: index + 1,

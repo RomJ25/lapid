@@ -193,7 +193,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
           aria-label="מפה תלת־ממדית. חצים להזזה, מקש Shift וחצים לסיבוב, פלוס ומינוס לשינוי המרחק ומקש בית למרכוז"
           onKeyDown={(e) => {
             const d = view.current
-            if (!d) return
+            if (!d || e.altKey || e.ctrlKey || e.metaKey) return
             const dx = e.key === 'ArrowLeft' ? 24 : e.key === 'ArrowRight' ? -24 : 0
             const dy = e.key === 'ArrowUp' ? 24 : e.key === 'ArrowDown' ? -24 : 0
             if (dx || dy) {

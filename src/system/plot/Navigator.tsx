@@ -109,6 +109,7 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
         }}
         onDoubleClick={() => onChange(full)}
         onKeyDown={(e) => {
+          if (e.altKey || e.ctrlKey || e.metaKey) return
           const step = Math.max(1, Math.round(span / 5))
           const actions: Record<string, () => WindowHours> = {
             ArrowRight: () => fit(full, view.from + step * HOUR, span),

@@ -970,3 +970,16 @@
     display: flex;
   }
 }
+/* On short phones the legend and the comparison keys need the footer's space.
+   Without it the keys cover the button that turns the comparison off. */
+@media (max-width: 740px) and (min-height: 611px) and (max-height: 685px) {
+  .analysis .chart:has(.trackLegend) .plotLegend {
+    flex-shrink: 0;
+  }
+  .trackLegend:not(:has(button:nth-child(5))) {
+    display: flex;
+  }
+  .desk:not(.folded) .chart:has(.trackLegend) .plotFoot {
+    display: none;
+  }
+}

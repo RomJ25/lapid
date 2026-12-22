@@ -345,7 +345,16 @@ class Relief {
         const next = surface(v, true)
         const x = (p[0] + next[0]) * 0.5,
           y = (p[1] + next[1]) * 0.5
-        if (next[0] > p[0] && this.hitTest(x, y + 2.5) < 0 && this.hitTest(x, y - 2.5) >= 0) {
+        // Probe across the edge. A vertical probe stays inside a steep wall
+        // and breaks its outline into dots.
+        const reach = 2.5 / (Math.hypot(next[0] - p[0], next[1] - p[1]) || 1),
+          nx = (p[1] - next[1]) * reach,
+          ny = (next[0] - p[0]) * reach
+        if (
+          next[0] > p[0] &&
+          this.hitTest(x + nx, y + ny) < 0 &&
+          this.hitTest(x - nx, y - ny) >= 0
+        ) {
           if (!join) lip.moveTo(...p)
           lip.lineTo(...next)
           join = true
