@@ -332,15 +332,3 @@
     gap: 4px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .tabs svg,
-  .launcher .appButton,
-  .marks,
-  .mapActions,
-  .analysis,
-  .side,
-  .mapNote {
-    animation: none !important;
-    transition: none !important;
-  }
-}

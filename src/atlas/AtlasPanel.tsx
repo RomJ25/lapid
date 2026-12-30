@@ -1,3 +1,4 @@
+import { nextPaint } from '../ui/playback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X, Focus, Check, MapPinned } from 'lucide-react'
 import { type Atlas } from './boundaries'
@@ -41,12 +42,11 @@ export function AtlasPanel({ folded, atlas, selected, hover, select, highlight }
   useEffect(() => {
     if (selected < 0) return
     if (!list.current?.querySelector('[data-place="' + selected + '"]')) find('')
-    const id = requestAnimationFrame(() =>
+    return nextPaint(() =>
       list.current
         ?.querySelector('[data-place="' + selected + '"]')
         ?.scrollIntoView?.({ block: 'nearest' }),
     )
-    return () => cancelAnimationFrame(id)
   }, [selected])
   return (
     <aside

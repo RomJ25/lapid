@@ -19,7 +19,7 @@ try {
     'assets/coast.jpg',
     'assets/relief.png',
     'assets/regions.png',
-    'assets/surface.jpg',
+    'assets/surface.png',
     'assets/inter.woff2',
     'assets/NotoSansHebrew-Regular.ttf',
     'assets/NotoSansHebrew-Bold.ttf',

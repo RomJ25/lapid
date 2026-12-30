@@ -115,7 +115,15 @@ export function trace(
   flush()
   return { line, area, isolated }
 }
-export function frame(width: number, height: number, view: WindowHours, top: number, hist = false) {
+export function frame(
+  width: number,
+  height: number,
+  view: WindowHours,
+  top: number,
+  hist = false,
+  rootScale = false,
+  low = 0,
+) {
   const short = height < 220
   const n = lengthOf(view)
   const date = n > 96 || (short && n > 24)
@@ -126,13 +134,20 @@ export function frame(width: number, height: number, view: WindowHours, top: num
   )
   const left = width < 460 ? 46 : 62,
     right = width - (width < 460 ? 21 : 30),
-    head = short ? 14 : 23,
+    head = short ? 14 : rootScale && !hist ? 29 : 23,
     bottom = height - (subtitle ? 50 : 33)
   const pad = Math.min(36, (right - left) / Math.max(2, n * 2))
   const pitch = (right - left - 2 * pad) / Math.max(1, n - 1)
   const x = (h: number) =>
     n === 1 ? (left + right) / 2 : left + pad + (pitch * (h - view.from)) / HOUR
-  const y = (v: number) => bottom - ((bottom - head) * v) / top
+  // A square-root axis preserves zero and expands smaller signals. The grid
+  // uses the exact inverse. All other layers share y, including hit testing.
+  const sqrt = !hist && rootScale && low === 0
+  const y = (v: number) =>
+    bottom - (bottom - head) * (sqrt ? Math.sqrt(v / top) : (v - low) / (top - low))
+  const pin = (v: number) => clamp(y(v), head, bottom)
+  const tickValue = (ratio: number) => low + (top - low) * (sqrt ? ratio ** 2 : ratio)
+
   // Prefer a regular cadence over alternating gaps caused by rounded positions.
   // Keep the two ends, including a civil-clock jump or repeated local hour.
   const step =
@@ -158,7 +173,24 @@ export function frame(width: number, height: number, view: WindowHours, top: num
       sub: subtitle && (i === 0 || dayChange) ? dateKey(h) : '',
     }
   })
-  return { left, right, head, bottom, pitch, top, x, y, ticks, width, height, view }
+  return {
+    sqrt,
+    low,
+    pin,
+    tickValue,
+    left,
+    right,
+    head,
+    bottom,
+    pitch,
+    top,
+    x,
+    y,
+    ticks,
+    width,
+    height,
+    view,
+  }
 }
 export type Frame = ReturnType<typeof frame>
 export function pick(
@@ -179,12 +211,14 @@ export function pick(
     py > p.bottom + radius
   )
     return -1
-  const hit = hitMarker(data, markers, p.x, p.y, px, py, radius)
+  const hit = hitMarker(data, markers, p.x, p.pin, px, py, radius)
   if (hit !== -1) return hit
   let best = -1
   const time = p.view.from + ((px - p.x(p.view.from)) / p.pitch) * HOUR
   const found = nearest(data, time)
-  if (Math.abs(px - p.x(data[found].hour)) > Math.max(7, Math.min(52, p.pitch / 2))) return -1
+  const distance = Math.abs(px - p.x(data[found].hour))
+  // A narrow empty hour must not acquire a reading from the opposite edge.
+  if (distance > Math.min(52, p.pitch / 2) + 0.001) return -1
   // When the individual hours are narrower than one pixel, prefer the point
   // under the pointer over an adjacent dip that shares the same x coordinate.
   if (p.pitch >= 3) return found
@@ -194,9 +228,10 @@ export function pick(
     j <= Math.min(data.length - 1, found + Math.ceil(3 / p.pitch));
     j++
   ) {
+    if (Math.abs(data[found].hour - data[j].hour) !== Math.abs(found - j) * HOUR) continue
     const candidate = resolve ? resolve(data[j].hour, py) : data[j]
     if (!candidate) continue
-    const d = Math.abs(p.x(candidate.hour) - px) * 2 + Math.abs(p.y(candidate.value) - py)
+    const d = Math.abs(p.x(candidate.hour) - px) * 2 + Math.abs(p.pin(candidate.value) - py)
     if (d < score) {
       score = d
       best = j
@@ -234,13 +269,14 @@ export function peakIndex(data: Sample[]) {
 // A short leader keeps the peak label away from the stroke. It is safe to
 // use the space above a maximum, including a maximum at either end.
 export function peakLabel(p: Frame, sample: Sample, text: string) {
+  if (sample.value < p.low || sample.value > p.top) return
   const x = p.x(sample.hour),
     y = p.y(sample.value)
   const width = Math.max(56, Math.ceil(text.length * 8.1 + 24))
   const height = 25
   const left = clamp(x - width / 2, p.left + 1, p.right - width + 3)
-  const top = y - height - (p.height < 280 ? 9 : 15)
-  if (width > p.right - p.left || top < 1 || p.height < 172) return
+  const top = Math.max(2, y - height - (p.height < 280 ? 9 : 15))
+  if (width > p.right - p.left || top + height + 8 > y || p.height < 172) return
   return { x, y, width, height, left, top, join: clamp(x, left + 12, left + width - 12) }
 }
 

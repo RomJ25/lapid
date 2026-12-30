@@ -10,6 +10,7 @@ import {
   RadioTower,
 } from 'lucide-react'
 import { asset } from '../scene/style'
+import { MotionOptions } from './MotionOptions'
 import { HistoryClock } from './HistoryClock'
 import { clock, day, duration } from '../insights/time'
 import type { Connection } from '../system/client'
@@ -172,6 +173,7 @@ export function Header({
       )}
       {menu === 'info' && (
         <Modal title="הלפיד" close={() => set(null)}>
+          <MotionOptions />
           <h3>בדיקות מערכת</h3>
           <p>
             {label} · הבדיקה מתבצעת בכל דקה כשהיישום פתוח. הנתונים נשמרים לפי שעה. בכל קטגוריה נספרת

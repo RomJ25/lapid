@@ -32,9 +32,9 @@ export function HourInspector({
         <h3>
           {day(hour)} · <bdi dir="ltr">{hourlyClock(hour)}</bdi>
         </h3>
-        {!items.length && <p role="status">אין עוד נתונים לשעה שנבחרה בחלון הזמן הזה.</p>}
+        {!items.length && <p role="status">אין נתונים לשעה שנבחרה בטווח הזמן הנוכחי.</p>}
         {!def && items.length > 0 && (
-          <p>לפי היחס בין השיא השעתי לסף של כל קטגוריה. 100% מציינים הגעה לסף.</p>
+          <p>כל שיא מוצג כאחוז מסף ההתרעה של הקטגוריה שלו. ב־100% מתקבלת התרעה.</p>
         )}
         {items.map((p) => {
           const ratio = relative(p)
@@ -49,7 +49,7 @@ export function HourInspector({
                 <span>{levelText[p.severity]}</span>
               </header>
               <div className="ratioLabel">
-                <bdi dir="ltr">{display(ratio, '%')}</bdi> מהסף{' '}
+                <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה של{' '}
                 <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>
               </div>
               <div className="ratioMeter" dir="ltr" aria-hidden="true">
@@ -67,7 +67,7 @@ export function HourInspector({
                   ['ממוצע', display(p.total / p.checks, p.def.unit)],
                   ['בדיקות', p.checks],
                   [
-                    'שינוי מהשעה הקודמת',
+                    'לעומת השעה הקודמת',
                     delta === undefined ? '—' : (delta > 0 ? '+' : '') + display(delta, p.def.unit),
                   ],
                 ].map(([label, v]) => (
@@ -127,7 +127,7 @@ export function BinInspector({
         </bdi>
       </p>
       <div className="binHours">
-        {!members.length && <p role="status">לא נותרו שעות בטווח הזה לאחר העדכון.</p>}
+        {!members.length && <p role="status">לאחר העדכון אין מדידות בטווח שנבחר.</p>}
         {members.slice(0, limit).map((sample) => (
           <button key={sample.hour} data-level={sample.item.severity} onClick={() => open(sample)}>
             <span>

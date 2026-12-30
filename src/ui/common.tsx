@@ -31,9 +31,10 @@ export function Modal({
   const id = useId()
   useEffect(() => {
     const el = ref.current!
-    el.showModal()
+    if (typeof el.showModal === 'function') el.showModal()
+    else el.setAttribute('open', '')
     return () => {
-      el.close()
+      el.close?.()
     }
   }, [])
   return (

@@ -1,0 +1,8 @@
+PASS unmodified arrow vs Ctrl/Alt/Cmd .plotSVG
+PASS unmodified arrow vs Ctrl/Alt/Cmd .overview
+PASS unmodified arrow vs Ctrl/Alt/Cmd .dial [role=slider]
+PASS comparison on and off 360 611
+PASS comparison on and off 375 640
+PASS comparison on and off 390 685
+PASS unmodified arrow vs Ctrl/Alt/Cmd .surfaces canvas[role="img"]
+PASS merged offline chart and atlas, no page errors

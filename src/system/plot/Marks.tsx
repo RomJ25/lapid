@@ -9,11 +9,13 @@ import {
   lengthOf,
   peakIndex,
   peakLabel,
-  denseMarks,
   type Frame,
   type WindowHours,
 } from './model'
 
+import { boundLabel } from './vertical'
+import { ContextLayer, IntervalBand } from './DetailLayers'
+import { resolution, type Block, type Reference, type ReferenceMap } from './analysis'
 type Bins = ReturnType<typeof buckets>
 const heat = ['#6fe3d1', '#ffce61', '#ff8a4e', '#ff5869']
 const mean = (p: Sample) => p.item.total / p.item.checks
@@ -32,34 +34,56 @@ export const Grid = memo(function Grid({
   inspectHour?: number
 }) {
   const { top, head, bottom, left, right, y, ticks } = p
-  const count = bottom - head < 142 ? 2 : bottom - head > 398 && Number.isInteger(top / 8) ? 8 : 4
+  const count =
+    bottom - head < 142 ? 2 : bottom - head > 398 && Number.isInteger((top - p.low) / 8) ? 8 : 4
   const limitY = y(threshold)
   const cursorX = inspectHour === undefined ? undefined : clamp(p.x(inspectHour), 67, p.width - 67)
   const id = 'grid' + useId().replace(/\W/g, '')
-  const label = (v: number) => axisNumber(v) + (!hist && percent ? '%' : '')
+  const label = (v: number) => {
+    const interval = (top - p.low) / count
+    const tiny = interval < 0.001 || (top >= 10000 && interval < (top >= 1000000 ? 100000 : 100))
+    const text = tiny || v < 10000 ? boundLabel(v, interval) : axisNumber(v)
+    return text + (!hist && percent ? '%' : '')
+  }
   const minor = !hist && p.pitch >= 16 && p.pitch < 100
   const markLimit =
-    !hist && limitY >= head && limitY < bottom - 19 && label(threshold).length * 7 + 10 <= left - 6
+    !hist &&
+    (limitY >= head + 21 || Math.abs(limitY - head) < 0.5) &&
+    limitY < bottom - 21 &&
+    label(threshold).length * 7 + 10 <= left - 6
   return (
     <g
       className="plotGrid"
+      data-axis={p.sqrt ? 'sqrt' : 'linear'}
+      data-axis-low={p.low}
+      data-axis-high={p.top}
       fontFamily="Inter, sans-serif"
       fontSize={p.width < 465 ? 12 : 13}
       fill="#9eb9c9"
     >
       <defs>
         <linearGradient id={id} x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="#28d3c0" stopOpacity=".125" />
-          <stop offset="1" stopColor="#28d3c0" stopOpacity=".035" />
+          <stop stopColor="#64bdf7" stopOpacity=".028" />
+          <stop offset="1" stopColor="#65d5ea" stopOpacity=".048" />
         </linearGradient>
       </defs>
       {!hist && (
         <rect
           x={left}
-          y={Math.max(limitY, head)}
+          y={clamp(limitY, head, bottom)}
           width={right - left}
-          height={bottom - Math.max(limitY, head)}
+          height={bottom - clamp(limitY, head, bottom)}
           fill={'url(#' + id + ')'}
+        />
+      )}
+      {!hist && limitY > head && (
+        <rect
+          x={left}
+          width={right - left}
+          y={head}
+          height={Math.max(0, Math.min(bottom, limitY) - head)}
+          fill="#ff9950"
+          opacity=".029"
         />
       )}
       {minor &&
@@ -72,7 +96,7 @@ export const Grid = memo(function Grid({
           />
         ))}
       {Array.from({ length: count + 1 }, (_, k) => {
-        const v = (k * top) / count,
+        const v = p.tickValue(k / count),
           py = y(v)
         return (
           <g key={k}>
@@ -86,16 +110,17 @@ export const Grid = memo(function Grid({
               strokeDasharray={k ? '0.8 5' : '5 5'}
               strokeLinecap="round"
             />
-            <text
-              x={left - 9}
-              y={py + 4}
-              opacity={markLimit && Math.abs(py - limitY) < 18 ? 0 : 1}
-              textAnchor="end"
-              textLength={label(v).length * 7.5 > left - 12 ? left - 12 : undefined}
-              lengthAdjust="spacingAndGlyphs"
-            >
-              {label(v)}
-            </text>
+            {(!markLimit || Math.abs(py - limitY) >= 22) && (
+              <text
+                x={left - 9}
+                y={py + 4}
+                textAnchor="end"
+                textLength={label(v).length * 7.5 > left - 12 ? left - 12 : undefined}
+                lengthAdjust="spacingAndGlyphs"
+              >
+                {label(v)}
+              </text>
+            )}
           </g>
         )
       })}
@@ -128,7 +153,7 @@ export const Grid = memo(function Grid({
             </g>
           )
         })}
-      {!hist && limitY >= head && (
+      {!hist && limitY >= head && limitY <= bottom && (
         <g data-limit={threshold}>
           <line
             x1={left}
@@ -177,6 +202,8 @@ type LineProps = {
   accent: string
   average: boolean
   unit: string
+  runs?: Block[][]
+  refs?: ReferenceMap
   inspecting: boolean
 }
 export const Curves = memo(function Curves({
@@ -187,19 +214,18 @@ export const Curves = memo(function Curves({
   accent,
   average,
   unit,
+  refs,
+  runs,
   inspecting,
 }: LineProps) {
   const id = 'lines' + useId().replace(/\W/g, '')
   const { left, right, head, bottom, x, y } = p
-  const dense = p.pitch < 1.8 && data.length > 48
+  const stride = resolution(p)
+  const dense = stride > 1
   const line = useMemo(() => (dense ? null : trace(data, x, y, bottom)), [data, p, dense])
-  const field = useMemo(() => (dense ? denseMarks(data, p) : null), [data, p, dense])
+
   const avg = useMemo(
     () => (average && !dense ? trace(data, x, y, bottom, mean) : null),
-    [average, data, p, dense],
-  )
-  const meanField = useMemo(
-    () => (average && dense ? denseMarks(data, p, mean).dots : null),
     [average, data, p, dense],
   )
   const limit = y(threshold)
@@ -227,8 +253,8 @@ export const Curves = memo(function Curves({
           y2={bottom}
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={accent} stopOpacity=".24" />
-          <stop offset="1" stopColor={accent} stopOpacity=".018" />
+          <stop stopColor={accent} stopOpacity=".34" />
+          <stop offset="1" stopColor={accent} stopOpacity=".025" />
         </linearGradient>
         <linearGradient
           id={id + 'excess'}
@@ -238,7 +264,7 @@ export const Curves = memo(function Curves({
           y2={Math.max(head + 1, limit)}
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor="#ff7356" stopOpacity=".54" />
+          <stop stopColor="#ff7356" stopOpacity=".68" />
           <stop offset=".72" stopColor="#ff965e" stopOpacity=".22" />
           <stop offset="1" stopColor="#ffad73" stopOpacity=".06" />
         </linearGradient>
@@ -274,43 +300,17 @@ export const Curves = memo(function Curves({
         </clipPath>
       </defs>
       <g className="penSweep">
-        {field && (
-          <g data-layer="observations" fill="none">
-            <path
-              d={field.stems}
-              stroke={accent}
-              strokeWidth={Math.min(1, p.pitch)}
-              opacity=".14"
-            />
-            <path
-              d={field.dots}
-              stroke={accent}
-              strokeWidth="1.55"
-              strokeLinecap="round"
-              opacity=".68"
-            />
-            {limit >= head && (
-              <g clipPath={'url(#' + id + 'hot)'} data-layer="excess">
-                <path
-                  d={field.stems}
-                  stroke="#ff9769"
-                  strokeWidth={Math.min(1.25, p.pitch * 1.35)}
-                  opacity=".65"
-                />
-                <path d={field.dots} stroke="#ff9065" strokeWidth="2.4" strokeLinecap="round" />
-              </g>
-            )}
-            {meanField && (
-              <path
-                data-layer="average"
-                d={meanField}
-                stroke="#dee7fa"
-                strokeWidth="1"
-                strokeLinecap="round"
-                opacity=".46"
-              />
-            )}
-          </g>
+        <ContextLayer p={p} data={data} refs={refs} />
+        {dense && (
+          <IntervalBand
+            runs={runs}
+            p={p}
+            data={data}
+            stride={stride}
+            accent={accent}
+            average={average}
+            threshold={threshold}
+          />
         )}
         {line && (
           <>
@@ -321,7 +321,7 @@ export const Curves = memo(function Curves({
                 fill="none"
                 stroke={accent}
                 opacity=".082"
-                strokeWidth="7"
+                strokeWidth="8"
                 strokeLinejoin="round"
               />
             )}
@@ -458,6 +458,7 @@ export const Curves = memo(function Curves({
 type HistProps = { p: Frame; bins: Bins; accent: string; hover: number }
 export function Histogram({ p, bins, accent, hover }: HistProps) {
   const id = 'dist' + useId().replace(/\W/g, '')
+  const total = bins.reduce((sum, b) => sum + b.count, 0)
   const step = (p.right - p.left) / bins.length
   return (
     <g fontFamily="Inter, sans-serif" fontSize={p.width < 475 ? 12 : 13}>
@@ -487,7 +488,12 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
           top = p.y(b.count),
           active = hover === k
         return (
-          <g key={k} data-bin={k} data-alert-hours={b.alerts}>
+          <g
+            key={k}
+            data-bin={k}
+            data-alert-hours={b.alerts}
+            data-share={total ? b.count / total : 0}
+          >
             {active && (
               <path
                 d={`M${pos - step * 0.47} ${p.head}h${step * 0.94}V${p.bottom}h${-step * 0.94}Z`}
@@ -495,7 +501,7 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
                 opacity=".055"
               />
             )}
-            <g className="barLift" style={{ animationDelay: k * 32 + 'ms' }}>
+            <g className="barLift" style={{ animationDelay: k * 13 + 'ms' }}>
               <rect
                 x={pos - step * 0.375}
                 y={top}
@@ -514,6 +520,16 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
                   fill="#ff9b63"
                   opacity={hover < 0 || active ? 0.96 : 0.54}
                 />
+              )}
+              {b.count > 0 && step > 54 && p.bottom - top > 58 && (
+                <text
+                  x={pos}
+                  y={top + 23}
+                  textAnchor="middle"
+                  style={{ fontSize: 12, fontWeight: 700, fill: '#061724' }}
+                >
+                  {Math.round((b.count * 1000) / total) / 10}%
+                </text>
               )}
               {!!b.count && (
                 <text
@@ -563,6 +579,10 @@ type TargetProps = {
   bin?: Bins[number]
   idx: number
   combined: boolean
+  reference?: Reference
+  total?: number
+  prior?: Sample
+  block?: Block
   pinned: boolean
 }
 export function Target({
@@ -575,29 +595,64 @@ export function Target({
   bin,
   idx,
   combined,
+  total,
+  prior,
+  block,
+  reference,
   pinned,
 }: TargetProps) {
   if (!point && !bin) return null
   const tx = bin ? p.left + ((idx + 0.5) * (p.right - p.left)) / 10 : p.x(point!.hour)
-  const ty = p.y(bin ? bin.count : point!.value)
+  const ty = p.pin(bin ? bin.count : point!.value)
   const ink = point?.item.severity ? heat[point.item.severity] : bin?.alerts ? '#ffac76' : accent
   const secondary = !!origin && !!point && origin.item.key !== point.item.key
-  const compact = p.width < 440 || p.height < 190
-  const width = Math.min(compact ? 178 : 218, p.width - 12)
+  // In portrait, reserve the side of the cursor if there is room. When
+  // there is not, dock a brief readout on the opposite vertical edge.
+  const resting = !!point && pinned
+  const compact = resting || p.width < 538 || p.height < 190
+  const width = Math.min(compact ? 207 : 246, p.width - 12)
   const beside = tx + width + 20 < p.width || tx > width + 20
+  const room = Math.max(ty, p.height - ty) - 18
+  const brief = !!point && !beside && room < 112
+  const extended =
+    !resting &&
+    !!point &&
+    p.height >= 222 &&
+    (!compact || p.height >= 229) &&
+    (beside || room >= 241)
   const left = clamp(
     beside ? (tx + width + 20 < p.width ? tx + 15 : tx - width - 15) : tx - width * 0.5,
     6,
     p.width - width - 6,
   )
-  const height = bin ? 98 : compact ? 91 : 124
+  const showBlock = extended && block && block.count > 1
+  const showReference = extended && reference && (!showBlock || p.height >= 283)
+  const height = resting
+    ? 63
+    : bin
+      ? 110
+      : brief
+        ? room >= 81
+          ? 79
+          : 57
+        : (compact ? 108 : 134) +
+          (extended ? (showReference ? 49 : 0) + (showBlock ? 49 : 0) + (prior ? 22 : 0) : 0)
   const top = clamp(
-    beside ? ty - height * 0.52 : ty > height + 20 ? ty - height - 16 : ty + 15,
+    beside ? ty - height * 0.52 : ty >= p.height / 2 ? ty - height - 13 : ty + 13,
     4,
     p.height - height - 4,
   )
   const item = point?.item
-  const delta = point ? (point.value / threshold) * 100 - 100 : 0
+  const change = point && prior ? point.value - prior.value : undefined
+  const outside =
+    point && reference
+      ? point.value > reference.hi
+        ? 'מעל הטווח'
+        : point.value < reference.lo
+          ? 'מתחת לטווח'
+          : 'בתוך הטווח'
+      : ''
+  const ratio = point ? (point.value / threshold) * 100 : 0
   return (
     <>
       <svg
@@ -606,6 +661,20 @@ export function Target({
         preserveAspectRatio="none"
         aria-hidden="true"
       >
+        {block && block.count > 1 && (
+          <rect
+            data-block-size={block.count}
+            x={p.x(block.from) - p.pitch / 2}
+            width={block.count * p.pitch}
+            y={p.head}
+            height={p.bottom - p.head}
+            fill={accent}
+            fillOpacity=".13"
+            stroke={accent}
+            strokeOpacity=".43"
+            strokeWidth=".8"
+          />
+        )}
         <line
           x1={tx}
           x2={tx}
@@ -629,14 +698,14 @@ export function Target({
             {secondary && (
               <g data-linked-category={point.item.category}>
                 <path
-                  d={`M${tx} ${p.y(origin.value)}V${ty}`}
+                  d={`M${tx} ${p.pin(origin.value)}V${ty}`}
                   stroke={accent}
                   opacity=".85"
                   strokeWidth="1.6"
                 />
                 <circle
                   cx={tx}
-                  cy={p.y(origin.value)}
+                  cy={p.pin(origin.value)}
                   r="5"
                   fill={accent}
                   stroke="#0c2030"
@@ -662,20 +731,25 @@ export function Target({
         dir="rtl"
         role="status"
         data-compact={compact}
+        data-brief={brief ? (room >= 81 ? 'short' : 'tiny') : undefined}
+        data-extended={extended}
         data-pinned={pinned}
         style={{ left, top, width, borderColor: ink + '69' }}
       >
         {bin ? (
           <>
-            <strong>{bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}</strong>
+            <strong>
+              {bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}
+              {total ? ' · ' + Number(((100 * bin.count) / total).toFixed(1)) + '%' : ''}
+            </strong>
             <bdi dir="ltr">
               {axisNumber(bin.lo)} – {axisNumber(bin.hi)} {unit}
             </bdi>
             <small>
               {bin.alerts
                 ? bin.alerts === 1
-                  ? 'שעה אחת בסף או מעליו'
-                  : bin.alerts + ' שעות בסף או מעליו'
+                  ? 'שעה אחת עם התרעה'
+                  : bin.alerts + ' שעות עם התרעה'
                 : bin.count
                   ? 'כל השעות מתחת לסף'
                   : 'אין מדידות בטווח הזה'}
@@ -691,6 +765,7 @@ export function Target({
               </header>
               <div>
                 <strong style={{ color: ink }} dir="ltr">
+                  {point.value > p.top ? '↑ ' : point.value < p.low ? '↓ ' : ''}
                   {display(point.value, unit)}
                 </strong>
                 <span>{levelText[item.severity]}</span>
@@ -701,15 +776,50 @@ export function Target({
                 {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
               </small>
               <small>
-                {delta === 0 ? (
-                  'בדיוק בסף'
+                {combined ? (
+                  <>
+                    סף התרעה <bdi dir="ltr">{display(item.def.limits[0], item.def.unit)}</bdi>
+                  </>
                 ) : (
                   <>
-                    <bdi dir="ltr">{display(Math.abs(delta), '%')}</bdi>{' '}
-                    {delta > 0 ? 'מעל הסף' : 'מתחת לסף'}
+                    <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה
                   </>
                 )}
               </small>
+              {extended && change !== undefined && (
+                <small>
+                  {combined ? 'שינוי בשיא היחסי' : 'לעומת השעה הקודמת'}{' '}
+                  <bdi dir="ltr">
+                    {change > 0 ? '+' : ''}
+                    {display(change, combined ? '' : unit)}
+                  </bdi>
+                  {combined ? ' נק׳ אחוז' : ''}
+                </small>
+              )}
+              {showBlock && (
+                <div className="tipReference">
+                  <small>
+                    חציון ב־{block.count} שעות · <bdi dir="ltr">{display(block.middle, unit)}</bdi>
+                  </small>
+                  <small>
+                    טווח השיאים{' '}
+                    <bdi dir="ltr">
+                      {Number(block.low.toFixed(2))}–{display(block.high, unit)}
+                    </bdi>
+                  </small>
+                </div>
+              )}
+              {showReference && (
+                <div className="tipReference">
+                  <small>טווח אופייני · {reference.days} ימים</small>
+                  <small>
+                    <bdi dir="ltr">
+                      {Number(reference.lo.toFixed(2))}–{display(reference.hi, unit)}
+                    </bdi>{' '}
+                    · {outside}
+                  </small>
+                </div>
+              )}
             </>
           )
         )}

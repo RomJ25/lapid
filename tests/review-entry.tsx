@@ -1,5 +1,6 @@
 // Compiled only by review.mjs. No imports into the hosted production entry.
 import { createRoot } from 'react-dom/client'
+import { initMotion, listenMotion, reducedMotion } from '../src/ui/preference'
 import { Workspace } from '../src/App'
 import { catalog } from '../src/config/catalog'
 import { communication } from '../src/config/communication'
@@ -21,14 +22,26 @@ const pattern = [
   0.28, 0.43, 0.38, 0.29, 0.54, 1.62, 0.54, 0.42, 0.56, 0.38, 0.45, 1.08, 0.51, 0.33, 0.21, 0.48,
   0.52, 0.75, 2.98, 0.65, 0.42, 0.39, 0.72, 1.34,
 ]
-for (let i = 24 * 21 - 1; i >= 0; i--) {
-  if (i === 81 || i === 82) continue
+// Synthetic data exists only in the local review. Keep gaps, zeros,
+// a sporadic peak and a gradual change so long-range views are testable.
+const hours = Math.round((hour(asOf) - monthEdge(asOf, 6)) / HOUR)
+for (let i = hours; i >= 0; i--) {
+  if ((i >= 81 && i <= 82) || (i >= 936 && i < 980) || (i >= 2712 && i < 2820)) continue
   catalog.forEach((def, j) => {
-    const value =
-      def.limits[0] * pattern[(pattern.length - 1 - (i % pattern.length) + j * 7) % pattern.length]
+    const localHour = (18 + 24 - (i % 24)) % 24
+    const pulse = Math.exp(-(((localHour - 12 - j * 1.3) / 3.7) ** 2))
+    const cycle = Math.sin(i / 175 + j * 0.9) * 0.13 + 0.07 * Math.cos(i / 25)
+    const baseline = 0.33 + pulse * 0.26 + cycle + 0.09 * Math.cos(i * 1.7 + j * 0.6)
+    const rare = Math.max(0, 1 - Math.abs(((i + 31 * j) % 529) - 268) / 6)
+    const short = Math.max(0, 1 - Math.abs(((i + j * 8) % 117) - 71) / 4)
+    const bump = Math.exp(-(((i - 1280 + j * 46) / 140) ** 2))
+    const old = Math.max(0, baseline + rare * 1.85 + short * 0.69 + bump * 0.98)
+    const recent =
+      pattern[(pattern.length - 1 - (i % pattern.length) + j * 7) % pattern.length] *
+      (1 + 0.22 * Math.sin(i * 0.31 + j))
     const peak = Math.min(
       def.unit === '%' ? 100 : Infinity,
-      Number((value * (1 + 0.22 * Math.sin(i * 0.31 + j))).toFixed(3)),
+      Number((def.limits[0] * (i < 24 ? recent : i === 154 ? 0 : old)).toFixed(3)),
     )
     const checks = i ? 60 : 39
     rows.push({
@@ -48,7 +61,7 @@ const replay = document.querySelector<HTMLButtonElement>('#replay')!
 const caption = document.querySelector<HTMLElement>('#scene')!
 const counter = document.querySelector<HTMLElement>('#stageIndex')!
 const progress = document.querySelector<HTMLElement>('#progress')!
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+initMotion()
 let take = 0
 let timer: number | undefined
 function mount(page: 'study' | 'map' = 'study') {
@@ -56,7 +69,12 @@ function mount(page: 'study' | 'map' = 'study') {
     <Workspace
       key={++take}
       status={{ snapshot, failed: false, updating: false, retry() {} }}
-      initial={{ page, category: page === 'map' ? '' : catalog[0].id, minutes: DAY }}
+      initial={{
+        page,
+        category: page === 'map' ? '' : catalog[0].id,
+        minutes: DAY,
+        vertical: page === 'study',
+      }}
     />,
   )
 }
@@ -87,7 +105,7 @@ function stop() {
 // finite effects and bound retries so an unrelated animation cannot stall us.
 function schedule(index: number, delay: number, retries = 10) {
   timer = window.setTimeout(() => {
-    if (document.hidden || reducedMotion.matches) return stop()
+    if (document.hidden || reducedMotion()) return stop()
     const busy =
       document.documentElement.dataset.motion ||
       document
@@ -113,9 +131,9 @@ function step(index: number) {
   button.click()
   schedule(index + 1, 1650)
 }
-reducedMotion.addEventListener?.('change', stop)
+listenMotion(stop)
 replay.addEventListener('click', () => {
-  if (timer !== undefined || reducedMotion.matches) return stop()
+  if (timer !== undefined || reducedMotion()) return stop()
   mount()
   replay.textContent = 'עצירת ההדגמה'
   replay.setAttribute('aria-pressed', 'true')

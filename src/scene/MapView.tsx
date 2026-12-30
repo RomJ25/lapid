@@ -1,3 +1,7 @@
+import { MotionOptions } from '../ui/MotionOptions'
+import { observeSize, nextPaint } from '../ui/playback'
+import { noteMap } from '../ui/motion'
+import { VectorMap } from './VectorMap'
 import { design } from './style'
 import { useEffect, useRef, useState } from 'react'
 import {
@@ -34,6 +38,8 @@ export function MapView({ frame, hover, select, point, source }: Props) {
   const [open, setOpen] = useState(false),
     [orbit, setOrbit] = useState(false)
   const [settings, setSettings] = useState(defaultSettings)
+  const [saving, setSaving] = useState(false)
+  const [saveFailed, setSaveFailed] = useState(false)
   const latest = useRef({ select, point, orbit, frame })
   latest.current = { select, point, orbit, frame }
   useEffect(() => {
@@ -41,21 +47,58 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     const el = host.current!,
       [background, terrain, ink] = Array.from(el.querySelectorAll('canvas'))
     let alive = true
-    const d = (view.current = new Director({ background, terrain, ink }, latest.current.frame))
+    setOpen(false)
+    setOrbit(false)
+    setTouring(false)
+    noteMap('מפה וקטורית · טוען תבליט')
+    let d: Director
+    const fallback = () => {
+      if (!alive) return
+      d?.destroy()
+      noteMap('מפה וקטורית')
+      setTouring(false)
+      setOpen(false)
+      setState('failed')
+    }
+    try {
+      d = new Director({ background, terrain, ink }, latest.current.frame)
+      view.current = d
+      if (!d.overlay.ctx) {
+        fallback()
+        return
+      }
+    } catch {
+      fallback()
+      return
+    }
+    d.onFailure = fallback
+    d.onPaint = () => {
+      if (!alive || d.dead) return
+      noteMap(d.map.missing?.length ? 'תבליט · רקע חלופי' : 'תבליט מלא')
+      setState('ready')
+    }
+    const restored = () => {
+      if (alive && d.dead) retry((v) => v + 1)
+    }
+    const surfaces = [background, terrain, ink]
+    for (const canvas of surfaces) {
+      canvas.addEventListener('contextlost', fallback)
+      canvas.addEventListener('contextrestored', restored)
+    }
     d.onTourChange = setTouring
-    d.settings = settings
+    d.setSettings(settings)
     const size = () => d.resize(el.clientWidth, el.clientHeight)
-    const ro = new ResizeObserver(size)
-    ro.observe(el)
+    const stopObserving = observeSize(el, size)
+    let density = window.matchMedia?.('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)')
+    const densityChanged = () => {
+      density?.removeEventListener?.('change', densityChanged)
+      density = window.matchMedia?.('(resolution: ' + (window.devicePixelRatio || 1) + 'dppx)')
+      density?.addEventListener?.('change', densityChanged)
+      size()
+    }
+    density?.addEventListener?.('change', densityChanged)
     size()
-    d.start()
-      .then(() => {
-        if (alive) setState('ready')
-      })
-      .catch((e) => {
-        console.error(e)
-        if (alive) setState('failed')
-      })
+    void d.start().catch(fallback)
     void document.fonts?.ready.then(() => {
       if (alive) d.redraw()
     })
@@ -79,7 +122,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     }
     function down(ev: PointerEvent) {
       if (ev.button !== 0) return
-      ink.setPointerCapture(ev.pointerId)
+      ink.setPointerCapture?.(ev.pointerId)
       origin = pos(ev)
       touches.set(ev.pointerId, origin)
       moved = touches.size > 1
@@ -138,7 +181,12 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     ink.addEventListener('wheel', wheel, { passive: false })
     return () => {
       alive = false
-      ro.disconnect()
+      stopObserving()
+      for (const canvas of surfaces) {
+        canvas.removeEventListener('contextlost', fallback)
+        canvas.removeEventListener('contextrestored', restored)
+      }
+      density?.removeEventListener?.('change', densityChanged)
       d.destroy()
       view.current = null
       ink.removeEventListener('pointerdown', down)
@@ -168,10 +216,38 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     const d = view.current
     if (d && d.loaded) d.animate(d.fitted(), design.flyMs)
   }
-  const image = () =>
-    view.current?.image().toBlob((blob) => {
-      if (blob) download(blob, 'Halapid-map.png')
-    })
+  async function image() {
+    const d = view.current
+    if (!d || saving) return
+    setSaving(true)
+    setSaveFailed(false)
+    try {
+      await document.fonts?.ready
+      // Give the busy state a paint before preparing the print canvas.
+      await new Promise<void>((resolve) => nextPaint(() => nextPaint(() => resolve())))
+      if (view.current !== d) return
+      const encode = async (compact: boolean) => {
+        const canvas = d.image(compact)
+        try {
+          const blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve, 'image/png'),
+          )
+          if (!blob) throw Error('Image export failed')
+          return blob
+        } finally {
+          canvas.width = canvas.height = 1
+        }
+      }
+      const small = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+      const blob =
+        small && small <= 2 ? await encode(true) : await encode(false).catch(() => encode(true))
+      if (view.current === d) download(blob, 'Halapid-map.png')
+    } catch {
+      if (view.current === d) setSaveFailed(true)
+    } finally {
+      if (view.current === d) setSaving(false)
+    }
+  }
   const subtitle = frame.atlas.places[frame.selected]?.name
   return (
     <section
@@ -184,11 +260,18 @@ export function MapView({ frame, hover, select, point, source }: Props) {
         }
       }}
     >
-      <div ref={host} className="surfaces" onClick={() => setOpen(false)}>
+      <div
+        ref={host}
+        className="surfaces"
+        key={attempt}
+        data-ready={state === 'ready'}
+        aria-hidden={state !== 'ready'}
+        onClick={() => setOpen(false)}
+      >
         <canvas />
         <canvas />
         <canvas
-          tabIndex={0}
+          tabIndex={state === 'ready' ? 0 : -1}
           role="img"
           aria-label="מפה תלת־ממדית. חצים להזזה, מקש Shift וחצים לסיבוב, פלוס ומינוס לשינוי המרחק ומקש בית למרכוז"
           onKeyDown={(e) => {
@@ -210,22 +293,36 @@ export function MapView({ frame, hover, select, point, source }: Props) {
         />
       </div>
       {state !== 'ready' && (
-        <div className="loading" role="status">
-          {state === 'loading' ? (
-            <>
-              <i />
-              טוען את התבליט…
-            </>
-          ) : (
-            <>
-              <span>לא ניתן לטעון את קובצי התבליט.</span>
-              <button className="tool" onClick={() => retry((v) => v + 1)}>
-                <RotateCcw />
-                ניסיון נוסף
-              </button>
-            </>
+        <>
+          <VectorMap
+            frame={frame}
+            hover={hover}
+            point={point}
+            select={select}
+            failed={state === 'failed'}
+          />
+          <div className="loading mapMode glass" role="status">
+            {state === 'loading' ? (
+              <>
+                <i />
+                טוען תבליט…
+              </>
+            ) : (
+              <>
+                <span>מפה וקטורית</span>
+                <button className="tool" onClick={() => retry((v) => v + 1)}>
+                  <RotateCcw size={15} /> טעינת התבליט מחדש
+                </button>
+              </>
+            )}
+          </div>
+          {subtitle && (
+            <button className="vectorReset glass" onClick={() => select(none)}>
+              {subtitle}
+              <X size={15} />
+            </button>
           )}
-        </div>
+        </>
       )}
       {state === 'ready' && (
         <>
@@ -286,6 +383,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
             </button>
             <button
               title={orbit ? 'מעבר להזזה' : 'סיבוב והטיה בגרירה'}
+              disabled={settings.overhead}
               aria-label="סיבוב והטיה בגרירה"
               aria-pressed={orbit}
               onClick={() => setOrbit(!orbit)}
@@ -303,6 +401,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
             </button>
             <button
               className="mapTour"
+              disabled={settings.overhead}
               title={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
               aria-label={touring ? 'עצירת הסיור' : 'סיור בתלת־ממד'}
               aria-pressed={touring}
@@ -319,6 +418,21 @@ export function MapView({ frame, hover, select, point, source }: Props) {
           {open && (
             <div className="layerCard glass">
               <h3>תצוגת המפה</h3>
+              <div className="projectionMode" role="group" aria-label="זווית התצוגה">
+                {[false, true].map((overhead) => (
+                  <button
+                    key={String(overhead)}
+                    aria-pressed={settings.overhead === overhead}
+                    onClick={() => {
+                      if (settings.overhead === overhead) return
+                      setOrbit(false)
+                      setSettings({ ...settings, overhead })
+                    }}
+                  >
+                    {overhead ? 'מבט מלמעלה' : 'תבליט תלת־ממדי'}
+                  </button>
+                ))}
+              </div>
               <button
                 aria-pressed={settings.labels}
                 onClick={() => setSettings({ ...settings, labels: !settings.labels })}
@@ -344,32 +458,36 @@ export function MapView({ frame, hover, select, point, source }: Props) {
                     onChange={(e) => setSettings({ ...settings, opacity: +e.target.value })}
                   />
                 </label>
-                <label className="heightControl">
-                  <span>
-                    הדגשת התבליט <bdi dir="ltr">{settings.heightScale.toFixed(1)}×</bdi>
-                  </span>
-                  <input
-                    type="range"
-                    aria-label="הדגשת התבליט"
-                    min="0.3"
-                    max="1.8"
-                    step="0.1"
-                    value={settings.heightScale}
-                    onChange={(e) =>
-                      setSettings({ ...settings, heightScale: Number(e.target.value) })
-                    }
-                  />
-                </label>
+                {!settings.overhead && (
+                  <label className="heightControl">
+                    <span>
+                      הדגשת התבליט <bdi dir="ltr">{settings.heightScale.toFixed(1)}×</bdi>
+                    </span>
+                    <input
+                      type="range"
+                      aria-label="הדגשת התבליט"
+                      min="0.3"
+                      max="1.8"
+                      step="0.1"
+                      value={settings.heightScale}
+                      onChange={(e) =>
+                        setSettings({ ...settings, heightScale: Number(e.target.value) })
+                      }
+                    />
+                  </label>
+                )}
               </>
-              <button onClick={image}>
-                שמירת תמונה
+              <MotionOptions />
+              <button className="saveMap" onClick={image} disabled={saving} aria-busy={saving}>
+                {saving ? 'מכין את התמונה…' : 'שמירה ברזולוציה גבוהה'}
                 <ImageDown />
               </button>
+              {saveFailed && <p role="alert">השמירה נכשלה. נסו שוב.</p>}
               <button
                 onClick={() => {
                   setSettings(defaultSettings)
                   setOrbit(false)
-                  fit()
+                  if (!settings.overhead) fit()
                 }}
               >
                 איפוס תצוגה

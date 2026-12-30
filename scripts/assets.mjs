@@ -6,7 +6,7 @@ const required = [
   'mark.svg',
   'regions.png',
   'relief.png',
-  'surface.jpg',
+  'surface.png',
   'NotoSansHebrew-Bold.ttf',
   'NotoSansHebrew-Regular.ttf',
   'NotoSerifHebrew-Bold.ttf',

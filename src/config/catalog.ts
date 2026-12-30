@@ -18,8 +18,8 @@ export const catalog: readonly Category[] = [
     metric: 'databaseMs',
     unit: 'ms',
     limits: [250, 700, 2000],
-    issue: 'קריאה איטית מבסיס הנתונים',
-    description: 'הזמן שנדרש לשרת לקרוא את מצב הבדיקות השעתי מבסיס הנתונים.',
+    issue: 'זמן תגובה גבוה',
+    description: 'משך הזמן שנדרש לשרת לקרוא את נתוני הבדיקות מבסיס הנתונים.',
   },
   {
     id: 'assets',
@@ -28,7 +28,7 @@ export const catalog: readonly Category[] = [
     metric: 'missingFilesPct',
     unit: '%',
     limits: [1, 10, 25],
-    issue: 'קבצים חסרים בגרסה',
+    issue: 'חסרים קובצי מערכת',
     description: 'שיעור קובצי הממשק, הגופנים והתמונות החסרים או הריקים בחבילת היישום.',
   },
   {

@@ -1,5 +1,5 @@
 import { useMemo, useRef, type PointerEvent } from 'react'
-import { Minus, Plus, Scan } from 'lucide-react'
+import { Minus, Plus, Undo2 } from 'lucide-react'
 import { HOUR, stamp } from '../../insights/time'
 import type { Sample } from '../series'
 import { clamp, fit, zoom, lengthOf, trace, type WindowHours } from './model'
@@ -10,6 +10,10 @@ type Props = {
   data: Sample[]
   accent: string
   center?: number
+  expand: () => void
+  nextLabel?: string
+  begin: () => void
+  undo: () => void
   onChange: (v: WindowHours, tracking?: boolean) => void
 }
 type Drag = {
@@ -19,7 +23,18 @@ type Drag = {
   mode: 'start' | 'move' | 'end' | 'select'
 }
 // Uses the entire clock selection. Neither dragging nor zooming requests new data.
-export function Navigator({ full, view, data, accent, center, onChange }: Props) {
+export function Navigator({
+  full,
+  view,
+  data,
+  accent,
+  center,
+  onChange,
+  begin,
+  undo,
+  expand,
+  nextLabel,
+}: Props) {
   const drag = useRef<Drag | undefined>(undefined)
   const count = lengthOf(full),
     span = lengthOf(view)
@@ -27,15 +42,25 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
     last = (view.to - full.from) / HOUR
   const chart = useMemo(() => {
     const max = data.reduce((n, p) => Math.max(n, p.value), 0.001)
-    const x = (h: number) => 4 + (992 * ((h - full.from) / HOUR + 0.5)) / count
-    return trace(data, x, (v) => 31 - (26 * v) / max, 34)
+    const x = (h: number) => (1000 * ((h - full.from) / HOUR + 0.5)) / count
+    const width = 1000 / count
+    let alerts = ''
+    for (const s of data)
+      if (s.item.severity)
+        alerts +=
+          'M' +
+          Math.round(((s.hour - full.from) / HOUR) * width * 10) / 10 +
+          ' 33h' +
+          Math.max(1, width - 0.6).toFixed(2)
+    return { ...trace(data, x, (v) => 29 - (24 * v) / max, 31), alerts }
   }, [data, full, count])
   function coord(e: PointerEvent<HTMLDivElement>) {
     const rect = e.currentTarget.getBoundingClientRect()
     return clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1)
   }
   function down(e: PointerEvent<HTMLDivElement>) {
-    if (e.button !== 0 || drag.current) return
+    if (e.button !== 0 || drag.current || count < 2) return
+    begin()
     const x = coord(e),
       w = e.currentTarget.getBoundingClientRect().width
     const dl = (x - first / count) * w,
@@ -53,7 +78,7 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
               ? 'move'
               : 'select'
     drag.current = { pointer: e.pointerId, view, x, mode }
-    e.currentTarget.setPointerCapture(e.pointerId)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   function move(e: PointerEvent<HTMLDivElement>, released = false) {
     const d = drag.current
@@ -81,10 +106,31 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
   return (
     <div className="navigator" dir="ltr" role="group" aria-label="הגדלת מקטע בגרף">
       <button
-        title="הקטנה"
-        aria-label="הקטנה"
+        className="resetView"
+        aria-label="כל הטווח"
+        title="כל הטווח · 0"
         disabled={span === count}
-        onClick={() => onChange(zoom(full, view, 2, center))}
+        onClick={() => onChange(full)}
+      >
+        כל הטווח
+      </button>
+      <button
+        title="חזרה לתצוגה הקודמת"
+        aria-label="חזרה לתצוגה הקודמת"
+        className="undoView"
+        disabled={span === count}
+        onClick={undo}
+      >
+        <Undo2 />
+      </button>
+      <button
+        title={span === count && nextLabel ? 'הרחבת טווח הזמן · ' + nextLabel : 'הקטנה'}
+        aria-label="הקטנה"
+        aria-description={
+          span === count && nextLabel ? 'הרחבת טווח הזמן · ' + nextLabel : undefined
+        }
+        disabled={span === count && !nextLabel}
+        onClick={expand}
       >
         <Minus />
       </button>
@@ -109,8 +155,18 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
         }}
         onDoubleClick={() => onChange(full)}
         onKeyDown={(e) => {
-          if (e.altKey || e.ctrlKey || e.metaKey) return
           const step = Math.max(1, Math.round(span / 5))
+          if (e.ctrlKey || e.metaKey || e.altKey) return
+          if (e.key === '-') {
+            e.preventDefault()
+            expand()
+            return
+          }
+          if (e.key === 'Backspace') {
+            e.preventDefault()
+            undo()
+            return
+          }
           const actions: Record<string, () => WindowHours> = {
             ArrowRight: () => fit(full, view.from + step * HOUR, span),
             ArrowLeft: () => fit(full, view.from - step * HOUR, span),
@@ -118,7 +174,7 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
             End: () => fit(full, full.to, span),
             '+': () => zoom(full, view, 0.5, center),
             '=': () => zoom(full, view, 0.5, center),
-            '-': () => zoom(full, view, 2, center),
+            0: () => full,
             Escape: () => full,
           }
           if (Object.hasOwn(actions, e.key)) {
@@ -145,9 +201,11 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
+          <path d={chart.alerts} stroke="#ffab62" strokeWidth="2.3" opacity=".85" fill="none" />
         </svg>
         <div
           className="brush"
+          data-narrow={span / count < 0.065}
           style={{
             left: (100 * first) / count + '%',
             right: (100 * (count - last - 1)) / count + '%',
@@ -164,14 +222,6 @@ export function Navigator({ full, view, data, accent, center, onChange }: Props)
         onClick={() => onChange(zoom(full, view, 0.5, center))}
       >
         <Plus />
-      </button>
-      <button
-        aria-label="כל הטווח"
-        title="כל הטווח"
-        disabled={span === count}
-        onClick={() => onChange(full)}
-      >
-        <Scan />
       </button>
     </div>
   )

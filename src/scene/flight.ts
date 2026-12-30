@@ -1,10 +1,11 @@
 import type { XY } from '../atlas/boundaries.ts'
 
-export type Pose = { rotation: number; pitch: number; zoom: number; shift: XY }
+export type Pose = { rotation: number; pitch: number; zoom: number; shift: XY; north?: number }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export const ease = (t: number) => t * t * (3 - 2 * t)
 export const mixPose = (a: Pose, b: Pose, t: number): Pose => ({
+  north: mix(a.north ?? 0, b.north ?? 0, t),
   rotation: mix(a.rotation, b.rotation, t),
   pitch: mix(a.pitch, b.pitch, t),
   zoom: Math.exp(mix(Math.log(a.zoom), Math.log(b.zoom), t)),

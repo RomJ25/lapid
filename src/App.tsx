@@ -1,3 +1,4 @@
+import { MotionCheck } from './ui/MotionCheck'
 import { useMemo, useState } from 'react'
 import { PanelRightOpen, PanelRightClose } from 'lucide-react'
 import { Header, type Page } from './ui/Header'
@@ -19,7 +20,7 @@ export default function App() {
 // build can exercise the actual components without running a second collector.
 type WorkspaceProps = {
   status: ReturnType<typeof useService>
-  initial?: { page: Page; category: string; minutes: number }
+  initial?: { page: Page; category: string; minutes: number; vertical?: boolean }
 }
 export function Workspace({ status, initial }: WorkspaceProps) {
   const [page, setPage] = useState<Page>(initial?.page ?? 'map')
@@ -32,7 +33,9 @@ export function Workspace({ status, initial }: WorkspaceProps) {
   const [inspection, inspect] = useState<number>()
   const [modal, open] = useState<string>()
   const details = (p: Incident) => open(p.key)
-  const [folded, fold] = useState(false)
+  const [manualFold, fold] = useState(false)
+  const [compact, compactFocus] = useState(false)
+  const folded = manualFold || (page === 'study' && compact)
   const [minutes, time] = useState(initial?.minutes ?? 180)
   const end = status.snapshot?.asOf ?? Date.now()
   const start = useMemo(() => windowStart(end, minutes), [end, minutes])
@@ -81,7 +84,10 @@ export function Workspace({ status, initial }: WorkspaceProps) {
         highlight(undefined)
         inspect(undefined)
         if (reopen) resetFeed((v) => v + 1)
-        if (reopen || next !== page) fold(false)
+        if (reopen || next !== page) {
+          fold(false)
+          compactFocus(false)
+        }
       },
       { scope: next === page ? 'plot' : 'scene', carry },
     )
@@ -98,6 +104,12 @@ export function Workspace({ status, initial }: WorkspaceProps) {
     pin(p)
     setCategory(p.category)
   }
+  function setTime(v: number) {
+    previewHour(undefined)
+    highlight(undefined)
+    time(v)
+    select(undefined)
+  }
   const foldTitle = (folded ? 'הצגת ' : 'הסתרת ') + (isMap ? 'רשימת המחוזות' : 'התרעות ומדידות')
   const available = def ? summary.grouped.has(def.id) : !!summary.grouped.size
   const reason = status.failed
@@ -107,15 +119,11 @@ export function Workspace({ status, initial }: WorkspaceProps) {
       : 'טרם התקבלו בדיקות בטווח הנבחר'
   return (
     <div className="shell">
+      <MotionCheck />
       <Header
         page={page}
         minutes={minutes}
-        time={(v) => {
-          previewHour(undefined)
-          highlight(undefined)
-          time(v)
-          select(undefined)
-        }}
+        time={setTime}
         status={status}
         go={go}
         alerts={summary.alerts.length}
@@ -143,6 +151,10 @@ export function Workspace({ status, initial }: WorkspaceProps) {
         ) : (
           <>
             <Chart
+              compactFocus={compactFocus}
+              initialVertical={initial?.vertical}
+              changeTime={setTime}
+              history={status.snapshot?.rows}
               status={reason}
               minutes={minutes}
               preview={preview}
@@ -191,6 +203,7 @@ export function Workspace({ status, initial }: WorkspaceProps) {
             onClick={() => {
               previewHour(undefined)
               highlight(undefined)
+              compactFocus(false)
               fold(!folded)
             }}
           >

@@ -2,6 +2,7 @@ import { placeName, drawCallout, overlaps, type Box } from './callouts'
 import { type Atlas, type XY, atlasPalette } from '../atlas/boundaries'
 import { Relief, clamp } from './relief.js'
 import { design } from './style'
+import { pixelSize, screenDensity, movingInkDensity } from './resolution.js'
 
 export type Frame = { atlas: Atlas; selected: number }
 export type Target = { index: number }
@@ -10,12 +11,14 @@ export type RenderSettings = {
   outlines: boolean
   opacity: number
   heightScale: number
+  overhead: boolean
 }
 export const defaultSettings: RenderSettings = {
   labels: true,
   outlines: true,
   opacity: design.atlasOpacity,
   heightScale: 1,
+  overhead: false,
 }
 export const none: Target = { index: -1 }
 type Label = {
@@ -36,14 +39,19 @@ export class Overlay {
   constructor(canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!
   }
-  project(map: Relief, scene: Frame, w: number, h: number, fast: boolean) {
+  project(map: Relief, scene: Frame, w: number, h: number, fast: boolean, density?: number) {
     this.w = w
     this.h = h
     const c = this.ctx,
-      dpr = (this.dpr = Math.min(2, Math.max(1.5, window.devicePixelRatio || 1), 2800 / w))
-    if (c.canvas.width !== Math.ceil(w * dpr) || c.canvas.height !== Math.ceil(h * dpr)) {
-      c.canvas.width = Math.ceil(w * dpr)
-      c.canvas.height = Math.ceil(h * dpr)
+      dpr = (this.dpr =
+        density ??
+        (fast
+          ? movingInkDensity(w, h, map.movingQuality)
+          : screenDensity(w, h, window.devicePixelRatio)))
+    const [width, height] = pixelSize(w, h, dpr)
+    if (c.canvas.width !== width || c.canvas.height !== height) {
+      c.canvas.width = width
+      c.canvas.height = height
     }
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
     // Only recompute projected outlines when the camera moves or the layer changes.
@@ -57,7 +65,27 @@ export class Overlay {
         const path = new Path2D()
         for (const ring of poly) {
           let last: XY | undefined
-          for (const point of ring) {
+          for (let j = 0; j < ring.length; j++) {
+            const point = ring[j]
+            // Follow variations in the surface between source vertices at high zoom.
+            // This only refines the path projected for drawing and picking.
+            if (last && !fast && !map.overhead && map.cam.scale * dpr > 0.7) {
+              const previous = ring[j - 1]
+              const u = point[0] - previous[0],
+                v = point[1] - previous[1]
+              const steps = Math.min(12, Math.ceil(Math.hypot(u, v) / 1.25))
+              for (let k = 1; k < steps; k++) {
+                const [sx, sy] = map.cam.surface([
+                  previous[0] + (u * k) / steps,
+                  previous[1] + (v * k) / steps,
+                ])
+                x = Math.min(x, sx)
+                y = Math.min(y, sy)
+                right = Math.max(right, sx)
+                bottom = Math.max(bottom, sy)
+                path.lineTo(sx, sy)
+              }
+            }
             const xy = map.cam.surface(point)
             x = Math.min(x, xy[0])
             y = Math.min(y, xy[1])
@@ -81,11 +109,13 @@ export class Overlay {
   hit(map: Relief, x: number, y: number): Target {
     for (const b of this.labels)
       if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return { index: b.index }
-    const index = map.hitTest(x, y)
+    const index = map.hitTest(x, y, true)
     if (index < 0) return none
-    const hit = this.paths.findLastIndex((ps, i) => {
+    // Back to front without depending on post-ES2022 array methods.
+    for (let i = this.paths.length - 1; i >= 0; i--) {
+      const ps = this.paths[i]
       const b = this.bounds[i]
-      return (
+      if (
         b &&
         x >= b.x &&
         x <= b.x + b.w &&
@@ -93,17 +123,29 @@ export class Overlay {
         y <= b.y + b.h &&
         ps.some((p) => this.ctx.isPointInPath(p, x * this.dpr, y * this.dpr, 'evenodd'))
       )
-    })
-    return { index: hit }
+        return { index: i }
+    }
+    return none
   }
-  draw(map: Relief, scene: Frame, focus: Target, settings: RenderSettings, fade: number) {
+  draw(
+    map: Relief,
+    scene: Frame,
+    focus: Target,
+    settings: RenderSettings,
+    fade: number,
+    composite = false,
+    touring = false,
+  ) {
     const c = this.ctx,
       selected = scene.selected
-    c.clearRect(0, 0, this.w, this.h)
+    if (!composite) c.clearRect(0, 0, this.w, this.h)
     c.save()
     c.globalAlpha = fade
     this.labels = []
-    if (fade <= 0) {
+    // Hold the district washes and fine border lines during a tour. Only
+    // the callouts withdraw, keeping labels from jumping between slots.
+    const washFade = touring ? 0.66 + 0.34 * fade : fade
+    if (washFade <= 0) {
       c.restore()
       return
     }
@@ -113,7 +155,7 @@ export class Overlay {
       c.clip(map.rim)
       c.lineJoin = 'round'
       c.lineCap = 'round'
-      // Two passes keep the thin light edge consistent along shared boundaries.
+      // Separate tint, dark keyline and bright edge passes.
       for (let pass = 0; pass < 3; pass++) {
         this.paths.forEach((shapes, i) => {
           const on = selected === i || focus.index === i
@@ -121,7 +163,7 @@ export class Overlay {
           for (const p of shapes) {
             if (pass === 0) {
               c.globalAlpha =
-                fade * Math.min(0.8, settings.opacity * (on ? 1.26 : selected >= 0 ? 0.32 : 1))
+                washFade * Math.min(0.8, settings.opacity * (on ? 1.1 : selected >= 0 ? 0.32 : 1))
               if (scene.atlas.places.length <= 60) {
                 const center = map.cam.surface(scene.atlas.places[i].anchor)
                 const b = this.bounds[i],
@@ -135,15 +177,19 @@ export class Overlay {
               } else c.fillStyle = ink
               c.fill(p, 'evenodd')
             } else if (settings.outlines || on) {
-              c.globalAlpha = fade
+              c.globalAlpha = washFade
               c.strokeStyle = pass === 1 ? design.darkStroke : on ? design.selected : design.stroke
-              c.lineWidth = pass === 1 ? 3.3 : on ? 2.4 : 1.08
+              c.lineWidth = pass === 1 ? 2.5 : on ? 1.9 : 0.96
               c.stroke(p)
             }
           }
         })
       }
       c.restore()
+      if (fade <= 0) {
+        c.restore()
+        return
+      }
       scene.atlas.places.forEach((p, i) =>
         labels.push({
           anchor: map.cam.surface(p.anchor),
@@ -176,7 +222,14 @@ export class Overlay {
         map,
       )
     }
-    if (settings.labels && this.w >= 725 && this.h >= 430 && selected < 0 && map.zoom < 1.35)
+    if (
+      settings.labels &&
+      !map.overhead &&
+      this.w >= 725 &&
+      this.h >= 430 &&
+      selected < 0 &&
+      map.zoom < 1.35
+    )
       this.seaName(map)
     c.restore()
   }

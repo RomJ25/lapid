@@ -1,6 +1,7 @@
 /* The header, map, study and list share the same outer guides. Offsets stay
    relative to the available desk, including the offline banner and safe areas. */
 :root {
+  --lapid-workspace: 21;
   --workspace-gap: clamp(12px, 1.32vw, 24px);
   --shell-edge: clamp(14px, 1.6vw, 28px);
   --shell-radius: clamp(17px, 1.4vw, 24px);
@@ -14,7 +15,7 @@
   --header: clamp(74px, 8.9dvh, 94px);
   --edge: 1px solid var(--panel-stroke);
   --transition-in: 440ms;
-  --transition-sweep: 760ms;
+  --transition-sweep: 420ms;
 }
 html,
 body,
@@ -392,65 +393,63 @@ body,
     backdrop-filter: blur(0);
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-motion='scene'] .desk {
-    view-transition-name: lapid-workspace;
-  }
-  :root[data-motion='plot'] .plot {
-    view-transition-name: lapid-plot;
-  }
-  :root[data-native-navigation] .desk > .analysis,
-  :root[data-native-navigation] .desk > .launcher {
-    animation: none;
-  }
-  ::view-transition-group(*) {
-    animation-duration: 460ms;
-    animation-timing-function: var(--ease);
-  }
-  ::view-transition-group(lapid-icon) {
-    z-index: 4;
-    animation-duration: 540ms;
-    animation-timing-function: cubic-bezier(0.18, 0.74, 0.18, 1);
-  }
-  ::view-transition-old(lapid-icon),
-  ::view-transition-new(lapid-icon) {
-    height: 100%;
-    object-fit: contain;
-    animation-duration: 380ms;
-  }
-  ::view-transition-old(root) {
-    animation: none;
-    opacity: 0;
-  }
-  ::view-transition-new(root) {
-    animation: none;
-    mix-blend-mode: normal;
-  }
-  ::view-transition-old(lapid-workspace) {
-    animation: workspaceOut 225ms ease both;
-  }
-  ::view-transition-new(lapid-workspace) {
-    animation: workspaceIn 415ms 55ms var(--ease) both;
-  }
-  ::view-transition-group(lapid-plot) {
-    animation-duration: 295ms;
-  }
-  ::view-transition-old(lapid-plot) {
-    animation: plotOut 145ms ease-in both;
-  }
-  ::view-transition-new(lapid-plot) {
-    animation: plotIn 260ms 45ms var(--ease) both;
-  }
-  .desk > .analysis,
-  .desk > .launcher {
-    animation: workspaceIn var(--transition-in) var(--ease) both;
-  }
-  dialog[open]::backdrop {
-    animation: glassIn 220ms ease-out both;
-  }
-  .event .inlineDetail {
-    animation: plotIn 260ms var(--ease);
-  }
+:root[data-motion='scene'] .desk {
+  view-transition-name: lapid-workspace;
+}
+:root[data-motion='plot'] .analysis .chart {
+  view-transition-name: lapid-plot;
+}
+:root[data-navigated] .desk > .analysis,
+:root[data-navigated] .desk > .launcher {
+  animation: none;
+}
+::view-transition-group(*) {
+  animation-duration: 460ms;
+  animation-timing-function: var(--ease);
+}
+::view-transition-group(lapid-icon) {
+  z-index: 4;
+  animation-duration: 540ms;
+  animation-timing-function: cubic-bezier(0.18, 0.74, 0.18, 1);
+}
+::view-transition-old(lapid-icon),
+::view-transition-new(lapid-icon) {
+  height: 100%;
+  object-fit: contain;
+  animation-duration: 380ms;
+}
+::view-transition-old(root) {
+  animation: none;
+  opacity: 0;
+}
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(lapid-workspace) {
+  animation: workspaceOut 225ms ease both;
+}
+::view-transition-new(lapid-workspace) {
+  animation: workspaceIn 415ms 55ms var(--ease) both;
+}
+::view-transition-group(lapid-plot) {
+  animation-duration: 295ms;
+}
+::view-transition-old(lapid-plot) {
+  animation: plotOut 145ms ease-in both;
+}
+::view-transition-new(lapid-plot) {
+  animation: plotIn 260ms 45ms var(--ease) both;
+}
+.desk > .analysis,
+.desk > .launcher {
+  animation: workspaceIn var(--transition-in) var(--ease) both;
+}
+dialog[open]::backdrop {
+  animation: glassIn 220ms ease-out both;
+}
+.event .inlineDetail {
+  animation: plotIn 260ms var(--ease);
 }
 
 /* Use one consistent row for the clock scope or the district list title. */
@@ -812,14 +811,6 @@ body,
     display: none;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .desk *,
-  .desk *::before,
-  .desk *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 
 /* Terrain and legend share the same layer geometry. */
 .desk .atlasPanel .nameButton .placeShape {
@@ -916,8 +907,272 @@ body,
     width: 28px;
   }
 }
+
+.desk .layerCard .projectionMode {
+  display: grid;
+  grid-template-columns: 1.12fr 1fr;
+  align-items: stretch;
+  gap: 3px;
+  padding: 3px;
+  margin-block: 8px;
+  border: var(--edge);
+  border-radius: 12px;
+  background: #071824b5;
+}
+.desk .layerCard .projectionMode button {
+  padding: 8px 3px;
+  justify-content: center;
+  border-radius: 9px;
+  font-size: 0.88rem;
+  white-space: normal;
+  color: var(--faint);
+}
+.desk .layerCard .projectionMode button[aria-pressed='true'] {
+  background: #254758;
+  color: #c0fff6;
+  box-shadow: inset 0 1px #defffc1a;
+}
+.desk .layerCard .saveMap {
+  color: var(--sea);
+  white-space: normal;
+  text-align: start;
+  margin-top: 5px;
+}
+.desk .layerCard [role='alert'] {
+  font-size: 0.9rem;
+  color: #ffc6ba;
+}
+
+/* Cheap local entrance when the browser cannot capture both pages.
+   The animation has no persistent transform, so pointer coordinates stay native. */
+@keyframes lapidEntrance {
+  from {
+    opacity: 0.44;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lapidZoom {
+  from {
+    opacity: 0.48;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.lapidMotionProbe {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+  visibility: hidden;
+}
+.desk[data-lapid-reveal='scene'],
+.lapidMotionProbe {
+  animation: lapidEntrance 335ms var(--ease) backwards;
+}
+.desk .plot[data-lapid-reveal='plot'] {
+  animation: lapidEntrance 275ms var(--ease) backwards;
+}
+.desk .plotData[data-lapid-reveal='zoom'] {
+  animation: lapidZoom 240ms var(--ease) backwards;
+}
+dialog.motionCheck {
+  width: min(470px, 94vw);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: clamp(17px, 3vw, 28px);
+  color: #ecf6fd;
+  border-radius: 21px;
+  border: var(--edge);
+  background: #0e2230;
+  margin: auto;
+}
+dialog.motionCheck[open] {
+  display: block;
+}
+.motionCheck h2 {
+  font-size: 1.4rem;
+  margin: 0 0 8px;
+}
+.motionCheck p {
+  color: #b8cdda;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  margin: 9px 0;
+}
+.motionCheck dl {
+  padding: 0;
+  margin: 16px 0;
+}
+.motionCheck dl div {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #9bbccb21;
+  padding: 6px 0;
+  font-size: 0.92rem;
+}
+.motionCheck dd {
+  color: #8fe5d9;
+  margin: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.motionCheck label {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.motionCheck input {
+  accent-color: #7be5d4;
+}
+.motionCheck button {
+  background: #8ce5d9;
+  color: #092631;
+  border-radius: 10px;
+  padding: 9px 24px;
+  font-weight: 700;
+  margin-top: 6px;
+}
+
+/* The vector view is also the first paint. It uses the very same district
+   polygons as the canvas and never depends on textures or font downloads. */
+.mapStage .surfaces[data-ready='false'] {
+  visibility: hidden;
+  pointer-events: none;
+}
+.mapStage .surfaces[data-ready='true'] {
+  animation: atlasLight 0.28s ease-out both;
+}
+@keyframes atlasLight {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.vectorMap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 39% 41%, #164052 0, #0b2434 43%, #06121d 94%);
+}
+.vectorMap > svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.vectorMap [data-vector-area],
+.vectorMap svg text {
+  cursor: pointer;
+}
+.vectorMap [data-vector-area]:is(:focus-visible, :hover) {
+  outline: none;
+  stroke: #fff6c8;
+  stroke-width: 2.5;
+}
+.desk .mapStage .mapMode {
+  position: absolute;
+  inset: 16px auto auto 16px;
+  gap: 9px;
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  width: auto;
+  max-width: calc(100% - 32px);
+  height: auto;
+  padding: 7px 12px;
+  color: #c2dbe7;
+  font-size: 0.86rem;
+  border: 1px solid #b9dded36;
+  border-radius: 13px;
+  background: #0c2331eb;
+}
+.desk .mapMode i {
+  width: 14px;
+  height: 14px;
+}
+.desk .mapMode .tool,
+.desk .vectorReset,
+.desk .vectorTour {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  border-radius: 9px;
+  color: #93ead8;
+  border: 1px solid #92dbd833;
+  padding: 7px 11px;
+  background: #193a49;
+}
+.vectorReset,
+.vectorTour {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+}
+.desk .vectorTour {
+  left: 16px;
+  right: auto;
+}
+.desk .mapMode .tool:hover,
+.desk .vectorReset:hover,
+.desk .vectorTour:hover {
+  background: #245369;
+}
+.desk .layerCard .motionOptions,
+.motionCheck .motionOptions,
+.motionOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  margin: 5px 0 7px;
+  border-block: 1px solid #abc9dc2e;
+  color: #c3d7e3;
+  font-size: 0.94rem;
+}
+.motionOptions select {
+  color: #adf0e7;
+  border: 1px solid #7bcfce42;
+  border-radius: 9px;
+  padding: 7px 8px;
+  background: #102c39;
+  font: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  min-height: 34px;
+}
+.motionOptions select:focus-visible {
+  outline: 2px solid #97ecde;
+  outline-offset: 2px;
+}
+/* System preference is the default. Only a direct choice enables full motion
+   on a system requesting reduced motion. One shared rule covers every view. */
+:root[data-motion-level='still'] *,
+:root[data-motion-level='still'] *::before,
+:root[data-motion-level='still'] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion-level='still'] .mapTour {
+  display: none !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  .desk .mapActions .mapTour {
-    display: none;
+  :root:not([data-motion-level='full']) *,
+  :root:not([data-motion-level='full']) *::before,
+  :root:not([data-motion-level='full']) *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }

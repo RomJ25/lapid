@@ -24,7 +24,7 @@ const initial = () => ({
     row(end, def.limits[0]),
   ],
 })
-function mount(t, motion = false) {
+function mount(t, motion = false, beforeLaunch = () => {}) {
   const dom = new JSDOM(readFileSync(root + 'index.html', 'utf8'), {
     url: 'https://local.test/',
     runScripts: 'outside-only',
@@ -119,6 +119,7 @@ function mount(t, motion = false) {
     assert(path.startsWith('/api/v1/snapshot'))
     return Response.json(state.snapshot)
   }
+  beforeLaunch(w, state)
   runInContext(readFileSync(root + 'app.js', 'utf8'), dom.getInternalVMContext(), {
     filename: 'app.js',
   })
@@ -192,6 +193,11 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
   await tick()
   await waitFor('dialog .exception[data-level="3"]')
   assert.equal(one('dialog .exception dd').textContent, display(def.limits[2], def.unit))
+  assert.equal(
+    one('dialog .exception dl div:nth-child(2) dd').textContent,
+    display(def.limits[0], def.unit),
+  )
+  assert(one('dialog .severityThreshold').textContent.includes(display(def.limits[2], def.unit)))
   assert(one('.picked[data-level="3"]'))
   assert(state.calls.includes('/api/v1/snapshot?since=' + end))
   state.failed = true
@@ -202,7 +208,9 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
   state.failed = false
   state.snapshot = { ...state.snapshot, asOf: end + 5 * HOUR, rows: [] }
   await tick()
-  await waitFor('dialog [role=status]', (el) => el.textContent.includes('חלון הזמן'))
+  await waitFor('dialog [role=status]', (el) =>
+    el.textContent.includes('השעה שנבחרה מחוץ לטווח המוצג'),
+  )
   assert(!one('dialog .exception'))
   await click('dialog .square')
   assert(!one('.eventLine'))
@@ -636,8 +644,9 @@ test('zoom motion is local without page transitions, survives a refresh and resp
   }
   await click('.navigator [aria-label="הגדלה"]')
   assert.equal(animations.length, 1)
-  assert.equal(animations[0].options.duration, 310)
-  assert.equal(animations[0].frames.at(-1).transform, 'scaleX(1)')
+  assert.equal(animations[0].options.duration, 240)
+  assert(animations[0].frames.every((f) => !f.transform))
+  assert.equal(animations[0].frames.at(-1).opacity, 1)
   assert.equal(one('.overview').getAttribute('aria-valuemax'), '12')
   await tick()
   assert.equal(animations.length, 1)
@@ -814,4 +823,596 @@ test('expanding and closing an alert preserves scroll and polling respects an ex
   await click('.feedItems .panelFoot')
   await waitFor('.picked')
   assert.equal(one('.picked time').dateTime, new Date(hour(end)).toISOString())
+})
+
+test('missing snapshot and SVG APIs use scoped CSS entrances and expose a local motion report', async (t) => {
+  const { one, click, waitFor, state } = mount(t, true)
+  state.snapshot.rows = Array.from({ length: 24 }, (_, i) => row(end - i * HOUR, i + 1))
+  await waitFor('.network.connected')
+  await click('.clock')
+  await click('[data-minutes="1440"]')
+  await click('.clock')
+  const doc = one('html').ownerDocument,
+    w = doc.defaultView
+  doc.startViewTransition = undefined
+  await click('.tabs button:nth-of-type(2)')
+  assert.equal(one('.desk').dataset.lapidReveal, 'scene')
+  await click('.appButton')
+  await waitFor('.plotData')
+  await click('.switch button:nth-child(2)')
+  assert.equal(one('.plot').dataset.lapidReveal, 'plot')
+  await click('.switch button:first-child')
+  await click('.navigator [aria-label="הגדלה"]')
+  assert.equal(one('.plotData').dataset.lapidReveal, 'zoom')
+  const press = () =>
+    w.dispatchEvent(new w.KeyboardEvent('keydown', { code: 'KeyM', altKey: true, shiftKey: true }))
+  press()
+  const panel = await waitFor('.motionCheck[open]')
+  assert.match(panel.textContent, /ללא תמיכת דפדפן/)
+  assert.match(panel.textContent, /הנפשה מקומית לפי זמן/)
+  await click('.motionCheck input')
+  await click('.motionCheck button')
+  doc.startViewTransition = () => {
+    state.transitions++
+    throw Error('unexpected capture')
+  }
+  await click('.plotHome')
+  assert(one('.launcher'))
+  assert.equal(one('.desk').dataset.lapidReveal, 'scene')
+  assert.equal(state.transitions, 0)
+})
+test('capture rejection and timeout commit once and ignore a late browser callback', async (t) => {
+  const { click, waitFor, one } = mount(t, true)
+  await waitFor('.network.connected')
+  const doc = one('html').ownerDocument
+  doc.startViewTransition = () => ({
+    ready: Promise.reject(new Error('capture')),
+    finished: Promise.resolve(),
+    skipTransition() {},
+  })
+  await click('.tabs button:nth-of-type(2)')
+  await waitFor('.launcher')
+  assert.equal(one('.desk').dataset.lapidReveal, 'scene')
+  await click('.appButton')
+  let late,
+    skipped = 0
+  doc.startViewTransition = (commit) => {
+    late = commit
+    const pending = new Promise(() => {})
+    return {
+      ready: pending,
+      finished: pending,
+      skipTransition() {
+        skipped++
+      },
+    }
+  }
+  await click('.switch button:nth-child(2)')
+  await waitFor('[data-bin]')
+  assert.equal(skipped, 1)
+  assert.equal(one('.plot').dataset.lapidReveal, 'plot')
+  assert(!one('html').dataset.motion)
+  assert(!one('html').dataset.carry)
+  late()
+  await sleep(25)
+  assert(one('[data-bin]'))
+})
+test('with reduced motion both navigation and zoom still commit and no fallback motion is added', async (t) => {
+  const { one, click, waitFor, state } = mount(t)
+  state.snapshot.rows = Array.from({ length: 24 }, (_, i) => row(end - i * HOUR, i + 1))
+  await waitFor('.network.connected')
+  await click('.clock')
+  await click('[data-minutes="1440"]')
+  await click('.clock')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('.navigator [aria-label="הגדלה"]')
+  await click('.switch button:nth-child(2)')
+  await waitFor('[data-bin]')
+  assert(!one('[data-lapid-reveal]'))
+  assert.equal(state.transitions, 0)
+})
+test('the production stylesheet contains both version sentinels, local motion and accessibility rules', () => {
+  const css = readFileSync(root + 'app.css', 'utf8').replace(/:\s+/g, ':')
+  for (const part of [
+    '--lapid-workspace:21',
+    '--lapid-plot:21',
+    'data-lapid-reveal',
+    'prefers-reduced-motion',
+    'lapidEntrance',
+    'lapidZoom',
+    'lapid-workspace',
+    'lapid-plot',
+    '@font-face',
+  ])
+    assert(css.includes(part), part)
+})
+
+test('vector map remains selectable through missing canvas, image decoders, resize observers and RAF', async (t) => {
+  const { one, all, click, waitFor, key } = mount(t, true, (w) => {
+    w.requestAnimationFrame = undefined
+    w.cancelAnimationFrame = undefined
+    w.ResizeObserver = undefined
+    w.HTMLCanvasElement.prototype.getContext = () => null
+  })
+  await waitFor('.vectorTour')
+  assert.equal(all('[data-vector-area]').length, 5)
+  assert.equal(all('.vectorMap text').length, 5)
+  assert.equal(one('.surfaces').getAttribute('aria-hidden'), 'true')
+  await click('[data-vector-area="1"]')
+  await waitFor('.vectorReset')
+  assert.equal(all('.nameRow.active').length, 1)
+  assert.equal(one('[data-vector-area="1"]').getAttribute('aria-pressed'), 'true')
+  await click('.vectorReset')
+  assert(!one('.vectorReset'))
+  await key('[data-vector-area="2"]', 'Enter')
+  assert(one('.vectorReset'))
+  await click('.vectorTour')
+  assert.equal(one('.vectorTour').getAttribute('aria-pressed'), 'true')
+  await click('.vectorTour')
+  assert.equal(one('.vectorTour').getAttribute('aria-pressed'), 'false')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await waitFor('.plotSVG')
+})
+test('explicit full playback is available with OS reduction, storage denial and missing view transitions', async (t) => {
+  const { one, click, waitFor } = mount(t, false, (w) => {
+    Object.defineProperty(w, 'localStorage', {
+      get() {
+        throw new Error('storage blocked')
+      },
+    })
+    w.document.startViewTransition = undefined
+  })
+  await waitFor('.network.connected')
+  const d = one('html').ownerDocument,
+    w = d.defaultView
+  const pick = async (mode) => {
+    await click('.info')
+    const input = await waitFor('dialog .motionOptions select')
+    input.value = mode
+    input.dispatchEvent(new w.Event('change', { bubbles: true }))
+    await sleep(15)
+    await click('dialog .square')
+  }
+  assert.equal(one('html').dataset.motionLevel, 'still')
+  await pick('full')
+  assert.equal(one('html').dataset.motionLevel, 'full')
+  await click('.tabs button:nth-of-type(2)')
+  assert.equal(one('.desk').dataset.lapidReveal, 'scene')
+  await waitFor('.desk', (el) => el.dataset.lapidReveal === undefined)
+  assert.equal(one('.desk').style.opacity, '')
+  await pick('system')
+  assert.equal(one('html').dataset.motionLevel, 'still')
+  await click('.appButton')
+  assert(one('.plotSVG'))
+  assert(!one('[data-lapid-reveal]'))
+})
+test('a broken capture that finishes without invoking the update cannot swallow the navigation', async (t) => {
+  const { one, click, waitFor } = mount(t, true)
+  await waitFor('.network.connected')
+  const doc = one('html').ownerDocument
+  let late
+  doc.startViewTransition = (fn) => {
+    late = fn
+    return {
+      ready: Promise.resolve(),
+      finished: Promise.resolve(),
+      skipTransition() {
+        throw Error('already closed')
+      },
+    }
+  }
+  await click('.tabs button:nth-of-type(2)')
+  await waitFor('.appButton')
+  await click('.appButton')
+  await waitFor('.plotSVG')
+  assert(!one('html').dataset.motion)
+  assert(!one('html').dataset.carry)
+  await click('.plotHome')
+  await waitFor('.launcher')
+  late()
+  await sleep(30)
+  assert(one('.launcher'))
+})
+test('a capture stuck after ready is released, local motion plays and the pending carry token is removed', async (t) => {
+  const { one, click, waitFor } = mount(t, true)
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  const doc = one('html').ownerDocument
+  let skipped = 0
+  doc.startViewTransition = (fn) => {
+    const ready = Promise.resolve().then(fn)
+    return {
+      ready,
+      finished: new Promise(() => {}),
+      skipTransition() {
+        skipped++
+      },
+    }
+  }
+  await click('.appButton')
+  await waitFor('.plotSVG')
+  await waitFor('.desk', (el) => el.dataset.lapidReveal === 'scene')
+  assert.equal(skipped, 1)
+  assert.equal(one('html').dataset.carry, undefined)
+  assert.equal(one('html').dataset.motion, undefined)
+})
+
+test('a native transition ending instantly gets local motion, a normally timed transition does not replay', async (t) => {
+  const { one, click, waitFor } = mount(t, true)
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await waitFor('.launcher')
+  assert.equal(one('.desk').dataset.lapidReveal, 'scene')
+  const doc = one('html').ownerDocument
+  doc.startViewTransition = (fn) => {
+    const ready = Promise.resolve().then(fn)
+    return { ready, finished: ready.then(() => sleep(140)), skipTransition() {} }
+  }
+  await click('.appButton')
+  await waitFor('.plotSVG')
+  await waitFor('html', (el) => !el.dataset.motion)
+  assert(!one('[data-lapid-reveal]'))
+  assert(!one('html').dataset.carry)
+})
+
+test('three-hour default always exposes reset after zooming and inspecting a point', async (t) => {
+  const { state, waitFor, one, click, key } = mount(t)
+  state.snapshot.rows = [row(end - 2 * HOUR, 5), row(end - HOUR, 10), row(end, 6)]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  const before = one('.clock').textContent
+  await key('.plotSVG', '+')
+  assert(one('.coverage').textContent.includes('2 / 2'))
+  assert(one('.navigator button[aria-label="כל הטווח"]'), 'visible reset for the two-hour view')
+  await click('.navigator button[aria-label="כל הטווח"]')
+  assert(one('.coverage').textContent.includes('3 / 3'))
+  assert.equal(one('.clock').textContent, before)
+  await key('.plotSVG', '+')
+  await key('.plotSVG', 'End')
+  await key('.plotSVG', 'Escape')
+  assert(one('.coverage').textContent.includes('3 / 3'))
+  await click('.navigator [aria-label="הגדלה"]')
+  await key('.plotSVG', '0')
+  assert.equal(one('.overview').getAttribute('aria-valuemax'), '0')
+})
+
+test('chart history reverses one step, restores even a blank interval and respects browser wheel shortcuts', async (t) => {
+  const { state, waitFor, one, click, key } = mount(t)
+  state.snapshot.rows = [row(end - 23 * HOUR, 8), row(end, 12)]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('[data-lookback="1440"]')
+  const clock = one('.clock').textContent
+  const check = (n) =>
+    assert.equal(one('.coverage bdi').textContent.split('/')[1].trim(), String(n))
+  check(24)
+  const win = one('html').ownerDocument.defaultView
+  const el = one('.plot')
+  el.getBoundingClientRect = () => ({ width: 225, left: 0, height: 144, top: 0 })
+  function wheel(deltaY, ctrlKey = false) {
+    return el.dispatchEvent(
+      new win.WheelEvent('wheel', {
+        deltaY,
+        ctrlKey,
+        clientX: 125,
+        clientY: 25,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  }
+  assert(wheel(-80, true))
+  check(24)
+  assert.equal(wheel(-80), false)
+  await waitFor('.plot .empty')
+  check(12)
+  await click('.navigator [aria-label="הגדלה"]')
+  check(6)
+  await click('.undoView')
+  check(12)
+  await key('.undoView', 'Escape')
+  check(24)
+  await click('.navigator [aria-label="הגדלה"]')
+  await click('.plot .empty button')
+  check(24)
+  await click('.navigator [aria-label="הגדלה"]')
+  one('.plot').dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true }))
+  await sleep(35)
+  check(24)
+  assert.equal(one('.clock').textContent, clock)
+  await click('.navigator [aria-label="הגדלה"]')
+  await click('.navigator [aria-label="הקטנה"]')
+  check(24)
+  assert.equal(state.calls.length, 1)
+})
+
+test('time presets and zoom out go past three hours through the one shared clock. Wheel zoom stays local', async (t) => {
+  const { state, waitFor, one, click, key } = mount(t)
+  state.snapshot.rows = Array.from({ length: 24 }, (_, i) => row(end - i * HOUR, 20 + i))
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  const before = one('.clock').textContent
+  await click('.navigator [aria-label="הקטנה"]')
+  await waitFor('[data-lookback="1440"][aria-pressed=true]')
+  assert.notEqual(one('.clock').textContent, before)
+  const clock = one('.clock').textContent
+  const win = one('html').ownerDocument.defaultView
+  const el = one('.plot')
+  el.getBoundingClientRect = () => ({ width: 225, left: 0, height: 144, top: 0 })
+  const wheel = (deltaY) =>
+    el.dispatchEvent(
+      new win.WheelEvent('wheel', {
+        deltaY,
+        clientX: 120,
+        clientY: 25,
+        bubbles: true,
+        cancelable: true,
+      }),
+    )
+  assert.equal(wheel(-95), false)
+  await sleep(175)
+  assert(one('.coverage').textContent.includes('12 / 12'))
+  assert.equal(wheel(95), false)
+  await sleep(40)
+  assert(one('.coverage').textContent.includes('24 / 24'))
+  assert.equal(wheel(95), true)
+  assert.equal(one('.clock').textContent, clock)
+  await key('.overview', '-')
+  await waitFor('[data-lookback="10080"][aria-pressed=true]')
+  await click('[data-lookback="259200"]')
+  await waitFor('.fitData')
+  assert.equal(one('.navigator [aria-label="הקטנה"]').disabled, true)
+  await click('.fitData')
+  assert(one('.coverage').textContent.includes('24 / 24'))
+  await click('.resetView')
+  assert(one('.fitData'))
+  await click('[data-lookback="180"]')
+  assert.equal(one('.clock').textContent, before)
+  assert.equal(state.calls.length, 1)
+})
+
+test('analysis table distinguishes zero and gaps. Download covers all visible hours, all pages and categories', async (t) => {
+  let csv
+  const { state, click, waitFor, all, one } = mount(t, false, (w) => {
+    w.Blob = Blob
+    w.URL.createObjectURL = (b) => {
+      csv = b
+      return 'blob:review'
+    }
+    w.URL.revokeObjectURL = () => {}
+    w.HTMLAnchorElement.prototype.click = function () {
+      assert.match(this.download, /\.csv$/)
+    }
+  })
+  state.snapshot.rows = [
+    row(end, 0),
+    row(end - 2 * HOUR, 431),
+    { ...row(end - 2 * HOUR, 40), category: catalog[1].id },
+  ]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('.studyTable')
+  await waitFor('.readingSheet')
+  assert.equal(all('tbody tr').length, 3)
+  assert.equal(all('tbody tr[data-gap]').length, 1)
+  assert(one('tbody td:nth-child(2)').textContent.includes('0 ms'))
+  await click('.sheetTools button')
+  const csvRows = async () =>
+    (await csv.text())
+      .replaceAll('"', '')
+      .split('\r\n')
+      .map((r) => r.split(','))
+  let result = await csvRows()
+  assert.equal(result.length, 4)
+  assert.equal(result[1][3], '0')
+  assert.equal(result[2][3], '')
+  assert.equal(result[2][2], def.id)
+  assert.deepEqual(
+    result.slice(1).map((r) => r.at(-1)),
+    ['ok', 'missing', 'alert'],
+  )
+  await click('dialog header button')
+  const select = one('.plotTitle select')
+  select.value = ''
+  select.dispatchEvent(new select.ownerDocument.defaultView.Event('change', { bubbles: true }))
+  await waitFor('.plotTitle strong', (e) => e.textContent === 'כל הקטגוריות')
+  await click('[data-lookback="10080"]')
+  await click('.studyTable')
+  assert.equal(all('tbody tr').length, 48)
+  await click('.sheetPaging button:last-child')
+  assert.equal(one('.sheetPaging bdi').textContent, '2 / 4')
+  await click('.sheetTools button')
+  result = await csvRows()
+  assert.equal(result.length, 1 + 168 + 1)
+  assert.deepEqual(
+    result
+      .slice(3, 5)
+      .map((a) => a[2])
+      .sort(),
+    [catalog[1].id, def.id].sort(),
+  )
+  await click('.sheetPaging button:first-child')
+  await click('tbody tr:first-child button')
+  await waitFor('dialog .hourInspector')
+  assert.equal(all('dialog').length, 1)
+})
+
+test('compressed chart preserves a six-month outlier, isolates the peak day and shows local context', async (t) => {
+  const { state, click, waitFor, one, key } = mount(t)
+  const n = Math.round((hour(end) - monthEdge(end, 6)) / HOUR) + 1
+  state.snapshot.rows = Array.from({ length: n }, (_, i) =>
+    row(end - i * HOUR, i === 1151 ? 2207 : 10 + (i % 36)),
+  )
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('[data-lookback="259200"]')
+  await waitFor('[data-stride]')
+  assert(+one('[data-stride]').dataset.stride > 1)
+  assert(one('.coverage').textContent.includes(n + ' / ' + n))
+  const peak = hour(end) - 1151 * HOUR
+  await key('.plotSVG', 'Home')
+  assert(+one('.sightline rect[data-block-size]').dataset.blockSize > 1)
+  assert(one('[data-hour="' + peak + '"]'))
+  await click('.jumpPeak')
+  assert(one('.coverage').textContent.includes('24 / 24'))
+  assert(one('.traceTip').textContent.includes('2207'))
+  assert(one('[data-layer="reference"]'))
+  await click('.referenceKey')
+  assert(!one('[data-layer="reference"]'))
+  assert.equal(one('.plotGrid').dataset.axis, 'linear')
+  await click('.yScale')
+  assert.equal(one('.plotGrid').dataset.axis, 'sqrt')
+  await click('.switch button:nth-child(2)')
+  assert.equal(one('.plotGrid').dataset.axis, 'linear')
+  await click('.switch button:first-child')
+  assert.equal(one('.plotGrid').dataset.axis, 'sqrt')
+  await key('.plotSVG', '0')
+  assert(one('.coverage').textContent.includes(n + ' / ' + n))
+  await click('.yScale')
+  assert.equal(one('.plotGrid').dataset.axis, 'linear')
+})
+
+test('vertical focus follows a peak, preserves all hours and keeps a custom band across refresh and distribution', async (t) => {
+  const { state, click, one, all, waitFor, key, tick } = mount(t)
+  state.snapshot.rows = Array.from({ length: 24 }, (_, i) =>
+    row(end - i * HOUR, i === 0 ? 905 : 50 + i * 3),
+  )
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('[data-lookback="1440"]')
+  const clock = one('.clock').textContent,
+    stats = one('.statistics').textContent
+  assert(!one('.valueOverview'))
+  await click('.verticalToggle')
+  const axis = () => one('.plotGrid').dataset
+  assert(+axis().axisHigh < 400)
+  assert(one('[data-edge-hour="' + hour(end) + '"]'))
+  assert.equal(one('[data-context-mode="peak"]').dataset.contextHour, String(hour(end)))
+  assert.equal(one('.statistics').textContent, stats)
+  assert.equal(one('.coverage bdi').textContent, '24 / 24')
+  await key('.plotSVG', 'Home')
+  assert.equal(
+    one('[data-context-mode="point"]').dataset.contextHour,
+    String(hour(end - 23 * HOUR)),
+  )
+  await key('.plotSVG', 'End')
+  assert(one('.traceTip').textContent.includes('905'))
+  await click('.verticalModes button:last-child')
+  assert.equal(+axis().axisLow, 187.5)
+  assert.equal(+axis().axisHigh, 312.5)
+  await key('[data-handle="high"]', 'ArrowUp')
+  assert(+axis().axisHigh > 312.5)
+  const range = one('.focusValues').textContent
+  await click('.switch button:nth-child(2)')
+  assert(!one('.valueOverview'))
+  assert.equal(all('[data-bin]').length, 10)
+  assert.equal(+axis().axisLow, 0)
+  await click('.switch button:first-child')
+  assert.equal(one('.focusValues').textContent, range)
+  state.snapshot = {
+    ...initial(),
+    asOf: end + MINUTE,
+    rows: [...state.snapshot.rows.slice(1), row(end, 2590)],
+  }
+  await tick()
+  await waitFor('.statistics', (e) => e.textContent.includes('2590'))
+  assert.equal(one('.focusValues').textContent, range)
+  assert.equal(one('.clock').textContent, clock)
+  await click('.studyTable')
+  assert.equal(all('tbody tr').length, 24)
+  assert(one('tbody tr').textContent.includes('2590'))
+  await click('dialog header button')
+  await click('.exitVertical')
+  assert(!one('.valueOverview'))
+  assert(+axis().axisHigh >= 2590)
+})
+test('vertical handles, brush and keyboard reset are independent from time zoom and preserve the selected root scale', async (t) => {
+  const { state, click, one, waitFor, key } = mount(t)
+  state.snapshot.rows = Array.from({ length: 24 }, (_, i) => row(end - i * HOUR, 10 + i * 4))
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('[data-lookback="1440"]')
+  await key('.plotSVG', '+')
+  await click('.yScale')
+  const axis = () => one('.plotGrid').dataset
+  const top = Number(axis().axisHigh)
+  assert.equal(axis().axis, 'sqrt')
+  const w = one('html').ownerDocument.defaultView
+  function fire(el, type, x, y) {
+    const e = new w.MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y })
+    Object.defineProperty(e, 'pointerId', { value: 3 })
+    el.dispatchEvent(e)
+  }
+  const y = one('.valueAxis')
+  y.getBoundingClientRect = () => ({ top: 0, height: 200, width: 30, left: 0 })
+  fire(y, 'pointerdown', 10, 150)
+  fire(y, 'pointermove', 10, 50)
+  await waitFor('.valuePreview')
+  fire(y, 'pointerup', 10, 50)
+  const overview = await waitFor('.valueOverview')
+  assert.equal(axis().axis, 'linear')
+  assert.equal(+axis().axisLow, top * 0.25 ** 2)
+  assert.equal(+axis().axisHigh, top * 0.75 ** 2)
+  assert.equal(one('.coverage bdi').textContent, '12 / 12')
+  overview.getBoundingClientRect = () => ({ width: 225, height: 114, top: 0, left: 0 })
+  const handle = one('[data-handle="high"]')
+  const old = +axis().axisHigh
+  fire(handle, 'pointerdown', 165, 54)
+  fire(overview, 'pointermove', 165, 39)
+  fire(overview, 'pointerup', 165, 36)
+  await sleep(50)
+  assert(+axis().axisHigh > old)
+  const high = +axis().axisHigh
+  await key('[data-handle="pan"]', 'ArrowDown')
+  assert(+axis().axisHigh < high)
+  assert.equal(one('.coverage bdi').textContent, '12 / 12')
+  await key('[data-handle="pan"]', 'Escape')
+  assert(!one('.valueOverview'))
+  assert.equal(axis().axis, 'sqrt')
+  assert.equal(one('.coverage bdi').textContent, '12 / 12')
+  await key('.plotSVG', 'v')
+  assert(one('.valueOverview'))
+  await key('.plotSVG', '0')
+  assert(!one('.valueOverview'))
+  assert.equal(one('.coverage bdi').textContent, '24 / 24')
+})
+test('vertical comparison keeps normalized data, shares a cursor and restores access to a folded feed', async (t) => {
+  const { state, click, waitFor, one, all, key } = mount(t)
+  state.snapshot.rows = Array.from({ length: 3 }, (_, i) =>
+    catalog.map((c, j) => ({
+      ...row(end - i * HOUR, j ? 0.7 * c.limits[0] : 430 + i),
+      category: c.id,
+    })),
+  ).flat()
+  await waitFor('.network.connected')
+  await click('.actions .bell')
+  await click('.compareToggle')
+  await click('.verticalToggle')
+  await click('.verticalModes button:last-child')
+  await waitFor('.valueOverview')
+  assert.equal(one('.plotGrid').dataset.axisLow, '75')
+  assert.equal(one('.plotGrid').dataset.axisHigh, '125')
+  assert.equal(all('[data-track]').length, catalog.length)
+  await key('.plotSVG', 'Home')
+  assert.equal(
+    one('[data-inspect-hour]').dataset.inspectHour,
+    one('[data-context-hour]').dataset.contextHour,
+  )
+  assert.equal(one('.fold').getAttribute('aria-expanded'), 'false')
+  await click('.fold')
+  assert.equal(one('.fold').getAttribute('aria-expanded'), 'true')
+  assert(one('.valueOverview'))
+  await click('.exitVertical')
+  assert.equal(one('.fold').getAttribute('aria-expanded'), 'true')
+  assert(!one('.valueOverview'))
+  assert.equal(state.calls.length, 1)
 })

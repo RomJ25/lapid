@@ -5,36 +5,77 @@ import { topology } from './topology.js'
 const byte = (n) => Math.max(0, Math.min(255, n)) | 0
 const rgba = (r, g, b) => 0xff000000 | byte(r) | (byte(g) << 8) | (byte(b) << 16)
 
-export function lightTerrain(photo, heights, land, stride = topology.W) {
-  const near = 4 * stride + 3,
-    wide = 15 * stride + 10,
-    cross = 14 * stride - 11
-  // Two normal baselines bring out broad ridges without amplifying DEM steps.
-  for (let i = 0; i < photo.length; i++) {
-    if (!land[i]) continue
-    const pixel = photo[i],
-      r = pixel & 255,
-      g = (pixel >>> 8) & 255,
-      b = (pixel >>> 16) & 255
-    const lum = 0.28 * r + 0.56 * g + 0.16 * b
+// Smooth only the illumination normals. The original DEM remains unchanged
+// for projection and picking. Light is calculated once and interpolated at
+// the photograph's sample centres so the coarser height grid never tiles.
+function lighting(heights, stride) {
+  const light = new Float32Array(heights.length)
+  const smoothed = new Float32Array(heights.length)
+  for (let i = stride + 1; i < heights.length - stride - 1; i++) {
+    smoothed[i] =
+      (heights[i] * 4 +
+        2 * (heights[i - stride] + heights[i + stride] + heights[i - 1] + heights[i + 1]) +
+        heights[i - stride - 1] +
+        heights[i - stride + 1] +
+        heights[i + stride - 1] +
+        heights[i + stride + 1]) /
+      16
+  }
+  const near = stride * 2 + 2,
+    wide = stride * 7 + 5,
+    cross = stride * 7 - 5
+  for (let i = wide; i < light.length - wide; i++) {
     const slope =
-      (heights[i + near] - heights[i - near]) * 0.066 +
-      (heights[i + wide] - heights[i - wide]) * 0.023
+      (smoothed[i + near] - smoothed[i - near]) * 0.142 +
+      (smoothed[i + wide] - smoothed[i - wide]) * 0.071
     const ridge =
-      (4 * heights[i] -
-        heights[i + wide] -
-        heights[i - wide] -
-        heights[i + cross] -
-        heights[i - cross]) *
-      0.024
-    const light =
-      (32 * slope) / Math.sqrt(1 + slope * slope) + (13 * ridge) / Math.sqrt(1 + ridge * ridge)
-    const level = 115 + (lum - 127) * 1.18 + light * 0.81
-    const shade = Math.max(0, 1 - level / 158)
+      (4 * smoothed[i] -
+        smoothed[i + wide] -
+        smoothed[i - wide] -
+        smoothed[i + cross] -
+        smoothed[i - cross]) *
+      0.036
+    const key = slope / Math.sqrt(1 + slope * slope)
+    light[i] = (key < 0 ? 48 : 43) * key + (16 * ridge) / Math.sqrt(1 + ridge * ridge)
+  }
+  return light
+}
+export function lightTerrain(photo, heights, land, stride = topology.W, gridStep = 1) {
+  const hs = stride / gridStep
+  const light = lighting(heights, hs)
+  const luminance = new Uint8Array(photo.length)
+  for (let i = 0; i < photo.length; i++) {
+    const v = photo[i]
+    luminance[i] = ((v & 255) * 72 + ((v >>> 8) & 255) * 143 + ((v >>> 16) & 255) * 41) >>> 8
+  }
+  for (let i = 2 * stride; i < photo.length - 2 * stride; i++) {
+    const pixel = photo[i]
+    if (land ? !land[i] : !(pixel & 0xffffff)) continue
+    const x = ((i % stride) + 0.5) / gridStep - 0.5,
+      y = (((i / stride) | 0) + 0.5) / gridStep - 0.5
+    const a = (y | 0) * hs + (x | 0),
+      u = x - (x | 0),
+      v = y - (y | 0)
+    const lit =
+      (light[a] * (1 - u) + light[a + 1] * u) * (1 - v) +
+      (light[a + hs] * (1 - u) + light[a + hs + 1] * u) * v
+    const r = pixel & 255,
+      g = (pixel >>> 8) & 255,
+      b = (pixel >>> 16) & 255,
+      lum = luminance[i]
+    const detail =
+      lum -
+      (luminance[i - 2] +
+        luminance[i + 2] +
+        luminance[i - 2 * stride] +
+        luminance[i + 2 * stride]) *
+        0.25
+    const level = 130 + (lum - 177) * 1.095 + Math.max(-16, Math.min(16, detail * 0.31)) + lit
+    const shade = Math.max(0, 1 - level / 154)
     photo[i] = rgba(
-      level + 0.64 * (r - lum) - shade * 14,
-      level + 0.78 * (g - lum) + 2,
-      level + 0.6 * (b - lum) + shade * 22 + 3,
+      level + 0.64 * (r - lum) - shade * 19,
+      level + 0.8 * (g - lum) + 2,
+      level + 0.53 * (b - lum) + shade * 27 + 7,
     )
   }
 }
@@ -81,6 +122,7 @@ for (let i = 0; i < 64; i++)
     edgeTones[i * 256 + j] = rgba(r * f, g * f, b * f)
   }
 export function edgeLight(land, a, stride = topology.W) {
+  if (!land) return 19
   const dx = land[a - 6] - land[a + 6] + 0.65 * (land[a - 14] - land[a + 14])
   const dy =
     land[a - stride * 6] -

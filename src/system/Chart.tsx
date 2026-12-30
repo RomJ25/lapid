@@ -1,5 +1,6 @@
 import {
   useState,
+  useId,
   useMemo,
   useRef,
   useLayoutEffect,
@@ -16,25 +17,44 @@ import {
   ChartNoAxesCombined,
   Clock3,
   ChartLine,
+  MoveVertical,
 } from 'lucide-react'
 import { sharedIcon, transition } from '../ui/transition'
 import { Glyph } from '../ui/common'
 import { categoryTint } from '../ui/art.js'
 import { catalog, display, type Category } from '../config/catalog'
-import { hour, HOUR, stamp } from '../insights/time'
+import { hour, HOUR, stamp, duration } from '../insights/time'
 import { series, buckets, markerIndices, relative, type Sample } from './series'
-import type { Incident, Summary } from './contract'
+import type { Incident, Summary, Row } from './contract'
 import { frame, fit, lengthOf, scaleTop, clamp, pick, zoom, type WindowHours } from './plot/model'
 import { Curves, Grid, Histogram, Target, Selection } from './plot/Marks'
+import { useValueMotion } from './plot/useZoomMotion'
 import { usePlotDrag } from './plot/usePlotDrag'
 import { Navigator } from './plot/Navigator'
 import { BinInspector } from './plot/Inspector'
 import { tracksFor, closestTrack, atHour } from './plot/trackModel'
 import { Compare, TrackLegend } from './plot/Compare'
-import { useZoomMotion } from './plot/useZoomMotion'
+import { observeSize } from '../ui/playback'
+import { usePlotWindow, usePlotWheel, around } from './plot/usePlotWindow'
+import { RangeBar, Statistics, ReadingTable, nextRange } from './plot/StudyTools'
+import {
+  groupSamples,
+  references,
+  resolution,
+  observedWindow,
+  type ReferenceMap,
+} from './plot/analysis'
+import { ContextLayer } from './plot/DetailLayers'
+import { VerticalOverview, ValueAxis, EdgeMarks } from './plot/ValueControls'
+import { edges, verticalDomain, type VerticalRequest } from './plot/vertical'
+const emptyReferences: ReferenceMap = new Map()
 
 type Props = {
   summary: Summary
+  changeTime: (minutes: number) => void
+  history?: Row[]
+  initialVertical?: boolean
+  compactFocus: (on: boolean) => void
   def?: Category
   start: number
   end: number
@@ -59,15 +79,17 @@ function useFrameSize() {
       resize((prev) => (prev[0] === w && prev[1] === h ? prev : [w, h]))
     }
     sync()
-    const observer = new ResizeObserver(sync)
-    observer.observe(el)
-    return () => observer.disconnect()
+    return observeSize(el, sync)
   }, [])
   return { ref, width: size[0], height: size[1] }
 }
 
 export function Chart({
   summary,
+  changeTime,
+  history,
+  initialVertical,
+  compactFocus,
   def,
   start,
   end,
@@ -84,18 +106,28 @@ export function Chart({
   const { ref, width, height } = useFrameSize()
   const [hist, distribution] = useState(false)
   const [avg, showAverage] = useState(true)
+  const [rootScale, setRootScale] = useState(false)
+  const [vertical, chooseVertical] = useState<VerticalRequest | null>(
+    initialVertical ? 'center' : null,
+  )
+  const clipId = 'window' + useId().replace(/\W/g, '')
   const [includeLimit, showLimit] = useState(false)
   const [cursor, setCursor] = useState<number>()
   const [range, setRange] = useState<{ lo: number; hi: number }>()
-  const [focus, setFocus] = useState<WindowHours>()
+  const [showTable, setTable] = useState(false)
+  const [typical, setTypical] = useState(true)
+  const [peakHour, markPeak] = useState<number>()
   const [compare, setCompare] = useState(false)
   const [trackHover, hover] = useState<string>()
   const [lock, lockTrack] = useState<string>()
   const [near, nearTrack] = useState<string>()
   const finish = hour(end)
   const full = useMemo(() => ({ from: start, to: finish }), [start, finish])
-  const view = useMemo(() => (focus ? fit(full, focus.from, lengthOf(focus)) : full), [full, focus])
-  const prepareZoom = useZoomMotion(ref, view)
+  const { view, update, undo, begin } = usePlotWindow(ref, full, minutes)
+  const refs = useMemo(
+    () => (def && history ? references(history, def.id, start) : emptyReferences),
+    [history, def, start],
+  )
   const canCompare = !def && !hist && summary.grouped.size > 1
   const comparing = canCompare && compare
   const tracks = useMemo(
@@ -107,16 +139,57 @@ export function Chart({
     () => (view === full ? all : all.filter((p) => p.hour >= view.from && p.hour <= view.to)),
     [all, view, full],
   )
+  const observed = useMemo(() => observedWindow(all, full), [all, full])
+  const fitAvailable =
+    !!all.length && lengthOf(observed) < lengthOf(full) && lengthOf(observed) < lengthOf(view)
+  const anchor = useMemo(
+    () => (peakHour === undefined ? undefined : data.find((s) => s.hour === peakHour)),
+    [peakHour, data],
+  )
   const accent = def ? categoryTint(def.icon) : '#57e4d6'
   const unit = def?.unit ?? '%'
   const threshold = def?.limits[0] ?? 100
-  const top = useMemo(
-    () => scaleTop(data, threshold, includeLimit),
-    [data, threshold, includeLimit],
+  const hasRefs = useMemo(() => data.some((s) => refs.has(s.hour)), [data, refs])
+  const stride = useMemo(() => resolution(frame(width, height, view, 1)), [width, height, view])
+  const runs = useMemo(
+    () => (stride > 1 && !hist && !comparing ? groupSamples(data, stride) : undefined),
+    [data, stride, hist, comparing],
   )
+  const withBand = hasRefs && typical && !hist && stride === 1
+  const top = useMemo(() => {
+    const points = withBand
+      ? data.map((s) => ({ ...s, value: Math.max(s.value, refs.get(s.hour)?.hi ?? 0) }))
+      : data
+    return scaleTop(points, threshold, includeLimit)
+  }, [data, threshold, includeLimit, refs, withBand])
   const bins = useMemo(() => buckets(data, top), [data, top])
   const yTop = hist ? Math.ceil((Math.max(1, ...bins.map((b) => b.count)) * 1.08) / 4) * 4 : top
-  const p = useMemo(() => frame(width, height, view, yTop, hist), [width, height, view, yTop, hist])
+  const scope = useMemo(
+    () =>
+      vertical && !hist && data.length ? verticalDomain(vertical, data, top, threshold) : undefined,
+    [vertical, hist, data, top, threshold],
+  )
+  const clip = scope ? 'url(#' + clipId + ')' : undefined
+  const high = scope?.bounds.high ?? yTop,
+    low = scope?.bounds.low ?? 0
+  const focused = !!scope
+  useValueMotion(ref, vertical, rootScale, hist)
+  useLayoutEffect(() => {
+    if (!focused || typeof window.matchMedia !== 'function') return
+    const media = window.matchMedia('(max-width: 740px) and (min-height: 526px)')
+    const sync = () => compactFocus(media.matches)
+    sync()
+    media.addEventListener?.('change', sync)
+    return () => {
+      media.removeEventListener?.('change', sync)
+      compactFocus(false)
+    }
+  }, [focused, compactFocus])
+  const p = useMemo(
+    () => frame(width, height, view, high, hist, rootScale && !focused, low),
+    [width, height, view, high, low, hist, rootScale, focused],
+  )
+  const edge = useMemo(() => (scope ? edges(data, scope.bounds, p.x) : undefined), [scope, data, p])
   const markers = useMemo(
     () =>
       hist
@@ -126,8 +199,18 @@ export function Chart({
           ),
     [data, p, hist],
   )
+  const pickable = useMemo(
+    () =>
+      edge
+        ? [
+            ...markers.filter((i) => data[i].value >= p.low && data[i].value <= p.top),
+            ...edge.indices,
+          ]
+        : markers,
+    [edge, markers, p, data],
+  )
   const step = (p.right - p.left) / 10
-  const active = preview ?? selected
+  const active = preview ?? anchor?.item ?? selected
   const selectedIndex = active ? data.findIndex((s) => s.hour === active.hour) : -1
   const index = cursor ?? (hist ? -1 : selectedIndex)
   const live = data[index]
@@ -155,8 +238,15 @@ export function Chart({
         : live
   const bin = hist ? bins[index] : undefined
   const annotated = point ?? (!hist && !comparing && data.length === 1 ? data[0] : undefined)
+  const block = useMemo(() => {
+    if (!runs || !annotated || (linked && linked.key !== live?.item.key)) return
+    for (const run of runs) {
+      if (run[0].from > annotated.hour) break
+      if (run.at(-1)!.to >= annotated.hour) return run.find((b) => b.to >= annotated.hour)
+    }
+  }, [runs, annotated, linked, live])
   const zoomed = lengthOf(view) < lengthOf(full)
-  const toggleLimit = top < threshold || includeLimit
+  const toggleLimit = scope ? threshold < low || threshold > high : top < threshold || includeLimit
   const label = def?.name ?? 'כל הקטגוריות'
   const studyMode = hist ? 'dist' : 'trend'
   function move(i?: number, y?: number) {
@@ -176,13 +266,39 @@ export function Chart({
     setCursor(next)
     link(row?.item)
   }
+  function setVertical(next: VerticalRequest | null) {
+    move()
+    chooseVertical(next)
+  }
   function changeView(v: WindowHours, tracking = false) {
     if (v.from === view.from && v.to === view.to) return
     move()
-    prepareZoom(v, tracking)
-    setFocus(lengthOf(v) === lengthOf(full) ? undefined : v)
+    link(undefined)
+    markPeak(undefined)
+    update(v, tracking)
+  }
+  const nextMinutes = nextRange(minutes)
+  function expand() {
+    if (zoomed) changeView(zoom(full, view, 2, point?.hour))
+    else if (nextMinutes) changeTime(nextMinutes)
+  }
+  function goBack() {
+    move()
+    markPeak(undefined)
+    link(undefined)
+    undo()
+  }
+  function focusPeak(sample: Sample) {
+    if (scope && (sample.value > p.top || sample.value < p.low)) chooseVertical(null)
+    if (hist) distribution(false)
+    if (lengthOf(view) > 24) {
+      const next = around(view, sample.hour)
+      changeView(next)
+    } else move()
+    markPeak(peakHour === sample.hour ? undefined : sample.hour)
   }
   const drag = usePlotDrag(p, hist || lengthOf(view) <= 2, changeView)
+  usePlotWheel(ref, p, full, changeView, !!drag.brush || hist || (!data.length && !zoomed))
   function mode(next: boolean) {
     if (hist === next) return
     drag.cancel()
@@ -204,13 +320,17 @@ export function Chart({
   }
   useEffect(() => {
     setCursor(undefined)
+    chooseVertical((old) => (old === 'limit' ? 'limit' : old ? 'center' : null))
     setRange(undefined)
     nearTrack(undefined)
     hover(undefined)
     lockTrack(undefined)
     link(undefined)
   }, [def, minutes])
-  useEffect(() => setFocus(undefined), [minutes])
+  useEffect(() => {
+    markPeak(undefined)
+    setTable(false)
+  }, [minutes, def, selected?.key])
   useEffect(() => {
     if (!selected) return
     distribution(false)
@@ -220,10 +340,11 @@ export function Chart({
     if (lock && selected.category !== lock) lockTrack(undefined)
     setCursor(undefined)
     if (selected.hour < view.from || selected.hour > view.to)
-      setFocus(fit(full, selected.hour - Math.floor(lengthOf(view) / 2) * HOUR, lengthOf(view)))
+      update(fit(full, selected.hour - Math.floor(lengthOf(view) / 2) * HOUR, lengthOf(view)))
   }, [selected?.key])
   function openSample(sample: Sample) {
     setRange(undefined)
+    markPeak(undefined)
     setCursor(undefined)
     nearTrack(undefined)
     link(undefined)
@@ -254,7 +375,7 @@ export function Chart({
     return pick(
       p,
       data,
-      comparing ? [] : markers,
+      comparing ? [] : pickable,
       px,
       py,
       touch,
@@ -262,8 +383,7 @@ export function Chart({
     )
   }
   function keys(e: KeyboardEvent<SVGSVGElement>) {
-    // Leave browser shortcuts such as page zoom and history navigation alone.
-    if (e.altKey || e.ctrlKey || e.metaKey) return
+    if (e.ctrlKey || e.metaKey || e.altKey) return
     const max = hist ? 9 : data.length - 1
     const actions: Record<string, () => void> = {
       ArrowLeft: () => move(index < 0 ? max : Math.max(0, index - 1)),
@@ -274,17 +394,29 @@ export function Chart({
       ' ': () => open(index < 0 ? 0 : index),
       Escape: () => {
         if (drag.brush) drag.cancel()
+        else if (scope) setVertical(null)
+        else if (zoomed) changeView(full)
         else if (cursor !== undefined) move()
+        else if (peakHour !== undefined) markPeak(undefined)
         else if (comparing && lock) lockTrack(undefined)
         else changeView(full)
       },
+      '0': () => {
+        chooseVertical(null)
+        changeView(full)
+      },
+      v: () => {
+        if (!hist) setVertical(scope ? null : 'center')
+      },
+      Backspace: goBack,
       '+': () => changeView(zoom(full, view, 0.5, point?.hour)),
       '=': () => changeView(zoom(full, view, 0.5, point?.hour)),
-      '-': () => changeView(zoom(full, view, 2, point?.hour)),
+      '-': expand,
     }
-    if (Object.hasOwn(actions, e.key)) {
+    const key = e.code === 'KeyV' ? 'v' : e.key
+    if (Object.hasOwn(actions, key)) {
       e.preventDefault()
-      actions[e.key]()
+      actions[key]()
     }
   }
   useEffect(() => {
@@ -292,14 +424,62 @@ export function Chart({
     nearTrack(undefined)
     link(undefined)
   }, [start])
+  const selection = useMemo(() => {
+    const span = drag.brush
+    if (!span) return
+    let count = 0,
+      peak = -Infinity,
+      alerts = 0
+    for (const d of data) {
+      if (d.hour < span.from) continue
+      if (d.hour > span.to) break
+      count++
+      peak = Math.max(peak, d.value)
+      alerts += Number(d.item.severity > 0)
+    }
+    return { count, peak, alerts }
+  }, [drag.brush, data])
   const touch = useRef(false)
+  const clickDelay = useRef<number | undefined>(undefined)
+  useEffect(
+    () => () => window.clearTimeout(clickDelay.current),
+    [view, def, hist, comparing, selected?.key],
+  )
+  const prior = useMemo(() => {
+    if (!annotated || (!def && linked)) return
+    return all.find((s) => s.hour === annotated.hour - HOUR)
+  }, [all, annotated, def, linked])
   return (
     <section
       className="analysis"
+      data-vertical={focused}
       aria-label="ניתוח מדידות"
       style={{ '--accent': accent } as CSSProperties}
     >
-      <div className="chart">
+      <div
+        className="chart"
+        onKeyDown={(e) => {
+          if (
+            e.defaultPrevented ||
+            e.ctrlKey ||
+            e.metaKey ||
+            e.altKey ||
+            (e.target as Element).closest('select,input,textarea,dialog')
+          )
+            return
+          if (scope && (e.key === 'Escape' || e.key === '0')) {
+            e.preventDefault()
+            setVertical(null)
+            if (e.key === '0') changeView(full)
+            return
+          }
+          if (zoomed && (e.key === '0' || e.key === 'Escape' || e.key === 'Backspace')) {
+            e.preventDefault()
+            if (e.key === 'Backspace') goBack()
+            else changeView(full)
+          }
+        }}
+      >
         <header className="plotHeader">
           <button className="plotHome" onClick={back} title="קטגוריות" aria-label="קטגוריות">
             <LayoutGrid />
@@ -328,13 +508,13 @@ export function Chart({
               <p>
                 {hist
                   ? def
-                    ? 'התפלגות השיאים'
-                    : 'התפלגות השיא היחסי'
+                    ? 'התפלגות השיאים לפי שעה'
+                    : 'התפלגות השיאים ביחס לסף'
                   : def
                     ? 'מדידות לפי שעה'
                     : comparing
-                      ? 'שיא בכל קטגוריה ביחס לסף'
-                      : 'שיא יחסי לפי שעה'}{' '}
+                      ? 'השיא בכל קטגוריה ביחס לסף שלה'
+                      : 'השיא ביחס לסף בכל שעה'}{' '}
                 · <bdi dir="ltr">{unit}</bdi>
               </p>
             </div>
@@ -355,6 +535,13 @@ export function Chart({
             </button>
           </div>
         </header>
+        <RangeBar
+          minutes={minutes}
+          zoomed={zoomed}
+          change={(n) => (n === minutes ? changeView(full) : changeTime(n))}
+          view={view}
+          open={() => setTable(true)}
+        />
         <div className="plotLegend">
           {canCompare && (
             <button
@@ -370,8 +557,14 @@ export function Chart({
           )}
           {!comparing && (
             <span>
-              <i className="traceKey" />
-              {hist ? 'מספר שעות' : def ? 'שיא שעתי' : 'יחס לסף'}
+              <i className={hist ? 'barKey' : 'traceKey'} />
+              {hist
+                ? 'מספר שעות'
+                : stride > 1
+                  ? 'חציון וטווח השיאים'
+                  : def
+                    ? 'שיא שעתי'
+                    : 'יחס לסף'}
             </span>
           )}
           {!hist && def && (
@@ -385,31 +578,92 @@ export function Chart({
               ממוצע
             </button>
           )}
+          {hasRefs && !hist && stride === 1 && (
+            <button
+              className="referenceKey"
+              title="הטווח שבין אחוזון 10 לאחוזון 90 של השיאים באותה שעה ב־28 הימים הקודמים. נדרשים לפחות 7 ימי מדידה."
+              aria-pressed={typical}
+              onClick={() => setTypical(!typical)}
+            >
+              <i />
+              טווח אופייני
+            </button>
+          )}
           {!hist && (
             <button
               className="limitKey"
               disabled={!toggleLimit}
-              aria-pressed={includeLimit}
+              aria-pressed={scope ? false : includeLimit}
               title={toggleLimit ? 'התאמת קנה המידה לסף' : 'סף ההתרעה'}
-              onClick={() => showLimit(!includeLimit)}
+              onClick={() => (scope ? setVertical('limit') : showLimit(!includeLimit))}
             >
               <i />
-              סף <bdi dir="ltr">{display(threshold, unit)}</bdi>
-              {top < threshold && <span>מחוץ לסקאלה</span>}
+              סף התרעה <bdi dir="ltr">{display(threshold, unit)}</bdi>
+              {high < threshold && <span>מעל הטווח ↑</span>}
+              {low > threshold && <span>מתחת לטווח ↓</span>}
             </button>
           )}
           {hist && (
             <>
               <span>
                 <i className="alertKey" />
-                בסף ומעלה
-              </span>
-              <span>
-                שיא ב־<bdi dir="ltr">{unit}</bdi>
+                שעות עם התרעה · מ־<bdi dir="ltr">{display(threshold, unit)}</bdi>
               </span>
             </>
           )}
-          <div className="coverage" dir="rtl">
+          {!hist && stride > 1 && (
+            <span
+              className="blockSize"
+              title="הנתונים מוצגים בקבוצות. הגדילו מקטע כדי לראות כל שעה בנפרד."
+            >
+              {'עד ' + stride + ' ש׳ בקבוצה'}
+            </span>
+          )}
+          {!hist && data.length > 0 && (
+            <button
+              type="button"
+              className="verticalToggle"
+              aria-pressed={focused}
+              title="בחירת טווח ערכים בגרירה על הציר האנכי או בלחיצה על V"
+              onClick={() => setVertical(scope ? null : 'center')}
+            >
+              <MoveVertical />
+              מיקוד אנכי
+            </button>
+          )}
+          {!hist && !scope && (
+            <button
+              type="button"
+              className="yScale"
+              aria-label="הדגשת ערכים קטנים בציר האנכי"
+              aria-pressed={rootScale}
+              title={rootScale ? 'חזרה לציר ליניארי' : 'הדגשת ערכים קטנים בעזרת סולם שורש ריבועי'}
+              onClick={() => {
+                move()
+                setRootScale(!rootScale)
+              }}
+            >
+              <svg
+                viewBox="0 0 20 18"
+                width="17"
+                height="16"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.55"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M2 2V16H18" opacity=".7" />
+                <path d={rootScale ? 'M5 13Q5 6 17 2' : 'M5 13L17 2'} />
+              </svg>
+              {rootScale ? 'ציר שורש' : 'ציר ליניארי'}
+            </button>
+          )}
+          <div
+            className="coverage"
+            dir="rtl"
+            title="מספר השעות שבהן התקבלו מדידות מתוך כלל השעות המוצגות"
+          >
             <Clock3 />
             <bdi dir="ltr">
               {data.length} / {lengthOf(view)}
@@ -427,7 +681,30 @@ export function Chart({
             highlight={hover}
           />
         )}
-        <div className="plot" data-selecting={!!drag.brush} ref={ref} dir="ltr">
+        {scope && vertical && edge && (
+          <VerticalOverview
+            p={p}
+            scope={scope}
+            request={vertical}
+            tracks={tracks}
+            data={data}
+            unit={unit}
+            accent={accent}
+            threshold={threshold}
+            point={drag.brush ? undefined : (annotated ?? live)}
+            set={setVertical}
+            above={edge.above}
+            below={edge.below}
+          />
+        )}
+        <div
+          className="plot"
+          data-selecting={!!drag.brush}
+          data-zoomed={zoomed}
+          ref={ref}
+          dir="ltr"
+          onDoubleClick={() => changeView(full)}
+        >
           {data.length ? (
             <>
               <svg
@@ -472,12 +749,35 @@ export function Chart({
                   move()
                 }}
                 onClick={(e) => {
-                  if (!drag.skipClick()) open(locate(e, touch.current))
+                  if (drag.skipClick()) return
+                  const i = locate(e, touch.current)
+                  window.clearTimeout(clickDelay.current)
+                  if (zoomed && e.detail > 1) {
+                    changeView(full)
+                    return
+                  }
+                  // Wait for a second click only inside a cropped window. A
+                  // reset must not open a point inspector on the first click.
+                  if (zoomed && e.detail === 1)
+                    clickDelay.current = window.setTimeout(() => open(i), 280)
+                  else open(i)
                 }}
               >
                 <title>
                   {label} · {hist ? 'התפלגות' : 'מגמה'}
                 </title>
+                {scope && (
+                  <defs>
+                    <clipPath id={clipId}>
+                      <rect
+                        x={p.left - 4}
+                        y={p.head}
+                        width={p.right - p.left + 8}
+                        height={p.bottom - p.head}
+                      />
+                    </clipPath>
+                  </defs>
+                )}
                 <Grid
                   p={p}
                   hist={hist}
@@ -485,14 +785,17 @@ export function Chart({
                   percent={unit === '%'}
                   inspectHour={comparing && !drag.brush ? live?.hour : undefined}
                 />
+                {comparing && <ContextLayer p={p} data={data} />}
                 <g
                   key={studyMode + ':' + (def?.id ?? '') + ':' + minutes + ':' + comparing}
                   className="plotData"
+                  clipPath={comparing ? undefined : clip}
                 >
                   {hist ? (
                     <Histogram p={p} accent={accent} bins={bins} hover={index} />
                   ) : comparing ? (
                     <Compare
+                      clip={clip}
                       p={p}
                       tracks={tracks}
                       hour={drag.brush ? undefined : live?.hour}
@@ -507,13 +810,19 @@ export function Chart({
                       accent={accent}
                       average={avg && !!def}
                       unit={unit}
-                      inspecting={!!annotated || !!drag.brush}
+                      refs={withBand ? refs : undefined}
+                      runs={runs}
+                      inspecting={!!annotated || !!drag.brush || focused}
                     />
                   )}
                 </g>
+                {edge && !comparing && (
+                  <EdgeMarks p={p} indices={edge.indices} data={data} accent={accent} />
+                )}
                 {drag.brush && <Selection p={p} span={drag.brush} accent={accent} />}
                 <rect width={width} height={height} fill="none" className="plotHit" />
               </svg>
+              {!hist && <ValueAxis p={p} set={setVertical} full={scope?.full ?? top} unit={unit} />}
               {!comparing && (
                 <Target
                   p={p}
@@ -522,6 +831,10 @@ export function Chart({
                   origin={linked ? live : undefined}
                   bin={bin}
                   idx={index}
+                  reference={annotated ? refs.get(annotated.hour) : undefined}
+                  prior={prior}
+                  block={block}
+                  total={data.length}
                   unit={unit}
                   threshold={threshold}
                   combined={!def}
@@ -541,7 +854,15 @@ export function Chart({
             </div>
           )}
         </div>
-        {all.length > 0 && lengthOf(full) > 3 && (
+        <Statistics
+          data={data}
+          view={view}
+          unit={unit}
+          locate={focusPeak}
+          fitAvailable={fitAvailable}
+          fitData={() => changeView(observed)}
+        />
+        {((all.length > 0 && lengthOf(full) > 1) || zoomed || nextMinutes !== undefined) && (
           <Navigator
             full={full}
             view={view}
@@ -549,6 +870,10 @@ export function Chart({
             accent={accent}
             center={point?.hour}
             onChange={changeView}
+            expand={expand}
+            nextLabel={nextMinutes ? duration(nextMinutes) : undefined}
+            begin={begin}
+            undo={goBack}
           />
         )}
         <footer className="plotFoot">
@@ -587,12 +912,46 @@ export function Chart({
               'לחיצה להשוואת הקטגוריות'
             )}
           </span>
-          <bdi dir="ltr">
-            {stamp(view.from)}
-            {view.to > view.from ? ' – ' + stamp(view.to) : ''}
+          <bdi className="scaleMessage">
+            {selection ? (
+              selection.count ? (
+                <span>
+                  {selection.count} {selection.count === 1 ? 'שעה עם מדידות' : 'שעות עם מדידות'} ·
+                  שיא <bdi dir="ltr">{display(selection.peak, unit)}</bdi> · {selection.alerts} עם
+                  התרעה
+                </span>
+              ) : (
+                'אין מדידות בבחירה'
+              )
+            ) : zoomed ? (
+              'לחיצה כפולה לחזרה לכל הטווח'
+            ) : hist ? (
+              'גובה העמודה לפי מספר השעות'
+            ) : scope ? (
+              'גררו את הרצועה בגרף העליון לשינוי טווח הערכים'
+            ) : (
+              'גרירה על ציר הערכים לבחירת טווח'
+            )}
           </bdi>
         </footer>
       </div>
+      {showTable && (
+        <ReadingTable
+          title={label}
+          category={def?.id}
+          summary={summary}
+          refs={refs}
+          data={data}
+          view={view}
+          unit={unit}
+          combined={!def}
+          close={() => setTable(false)}
+          inspect={(s) => {
+            setTable(false)
+            openSample(s)
+          }}
+        />
+      )}
       {range && (
         <BinInspector
           data={data}

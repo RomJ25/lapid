@@ -1,87 +1,87 @@
+import { decodeElevation, elevationAt, paintTerrain, lerp } from './raster.js'
+import { screenDensity, motionDensity, pixelSize, backgroundDensity } from './resolution.js'
 import { drawSea } from './sea.js'
-import { lightTerrain, lightSurround, edgeLight, edgeTones, halfTexture } from './materials.js'
+import { lightTerrain, lightSurround, halfTexture } from './materials.js'
 import { topology } from './topology.js'
-/* Two-point perspective. The depth and region ID buffers use the same height samples as the visible terrain. */
+// Surface picking and visible relief use the same projected samples.
 const clamp = (x, l, h) => Math.max(l, Math.min(h, x))
-const lerp = (a, b, t) => a + (b - a) * t
 const { W: TW, H: TH, perimeter: coast } = topology
 const worldStep = (ring) => {
   const a = []
   for (let i = 1; i < ring.length; i++) {
     const [x, y] = ring[i - 1],
       [u, v] = ring[i],
-      n = Math.ceil(Math.hypot(x - u, y - v) / 3)
+      n = Math.ceil(Math.hypot(x - u, y - v) / 1.25)
     for (let j = 0; j < n; j++) a.push([lerp(x, u, j / n), lerp(y, v, j / n)])
   }
   return a
 }
 const outer = worldStep(coast)
-const sampleHeight = (h, a, u, v) =>
-  lerp(lerp(h[a], h[a + 1], u), lerp(h[a + TW], h[a + TW + 1], u), v)
-function samplePhoto(p, stride, x, y) {
-  const left = x | 0,
-    top = y | 0,
-    u = x - left,
-    v = y - top,
-    a = top * stride + left
-  const tl = p[a],
-    tr = p[a + 1],
-    bl = p[a + stride],
-    br = p[a + stride + 1]
-  const red = lerp(lerp(tl & 255, tr & 255, u), lerp(bl & 255, br & 255, u), v)
-  const green = lerp(
-    lerp((tl >> 8) & 255, (tr >> 8) & 255, u),
-    lerp((bl >> 8) & 255, (br >> 8) & 255, u),
-    v,
-  )
-  const blue = lerp(
-    lerp((tl >> 16) & 255, (tr >> 16) & 255, u),
-    lerp((bl >> 16) & 255, (br >> 16) & 255, u),
-    v,
-  )
-  return 0xff000000 | (blue << 16) | (green << 8) | red
-}
 let rasters = null
-async function readRasters(asset) {
-  const result = {}
-  const c = document.createElement('canvas'),
-    ctx = c.getContext('2d', { willReadFrequently: true })
-  const imgs = await Promise.all(
-    ['relief.png', 'surface.jpg', 'regions.png', 'coast.jpg'].map(async (url) => {
-      const img = new Image()
-      img.src = asset(url)
-      await img.decode()
-      return img
-    }),
-  )
-  imgs.forEach((img, index) => {
-    let w = (c.width = img.width),
-      h = (c.height = img.height)
-    ctx.drawImage(img, 0, 0)
-    const arr = ctx.getImageData(0, 0, w, h).data,
-      n = w * h
-    if (index === 3) {
-      result.far = new Uint32Array(arr.buffer)
-      return
+const sources = [
+  { name: 'relief.png', width: TW / 2, height: TH / 2 },
+  { name: 'surface.png', width: TW, height: TH },
+  { name: 'regions.png', width: TW, height: TH, optional: true },
+  { name: 'coast.jpg', width: 2048, height: 2048, optional: true },
+]
+function decoded(url, delay) {
+  const img = new Image()
+  return new Promise((resolve, reject) => {
+    let ended = false
+    const finish = (ok) => {
+      if (ended) return
+      ended = true
+      clearTimeout(timer)
+      img.onload = img.onerror = null
+      if (ok) resolve(img)
+      else reject(new Error('Map texture is unavailable'))
     }
-    if (index === 1) {
-      result.natural = new Uint32Array(arr.buffer)
-    } else {
-      const raw = new Uint8Array(n)
-      if (!index) {
-        for (let i = 0; i < n; i++) raw[i] = arr[i * 4]
-        result.height = raw
-      } else {
-        for (let i = 0; i < n; i++) raw[i] = arr[i * 4] ? 1 : 0
-        result.land = raw
-      }
+    const timer = setTimeout(() => finish(false), delay)
+    img.onload = () => finish(true)
+    img.onerror = () => finish(false)
+    img.src = url
+    if (typeof img.decode === 'function') {
+      img.decode().then(
+        () => finish(true),
+        () => finish(false),
+      )
     }
   })
-  c.width = c.height = 1
-  lightTerrain(result.natural, result.height, result.land)
+}
+async function readRasters(asset) {
+  const result = { missing: [] }
+  const canvas = document.createElement('canvas')
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw Error('Canvas 2D unavailable')
+  // Consume each image as soon as it is decoded so there is no separate
+  // retained array of full-size bitmaps in addition to the numeric samples.
+  const jobs = sources.map(async ({ name, width, height, optional }, index) => {
+    try {
+      const img = await decoded(asset(name), optional ? 4800 : 16000)
+      if (img.width !== width || img.height !== height) throw Error('Incorrect raster dimensions')
+      canvas.width = width
+      canvas.height = height
+      ctx.drawImage(img, 0, 0)
+      const arr = ctx.getImageData(0, 0, width, height).data
+      if (index === 0) result.height = decodeElevation(arr)
+      else if (index === 1) result.natural = new Uint32Array(arr.buffer)
+      else if (index === 2) {
+        result.land = new Uint8Array(width * height)
+        for (let i = 0; i < width * height; i++) result.land[i] = arr[i * 4] ? 1 : 0
+      } else result.far = new Uint32Array(arr.buffer)
+    } catch (error) {
+      if (!optional) throw error
+      result.missing.push(name)
+    } finally {
+      canvas.width = canvas.height = 1
+    }
+  })
+  await Promise.all(jobs)
+  // Shade the margin too so sampling across a vector edge stays continuous.
+  lightTerrain(result.natural, result.height, null, TW, 2)
   result.half = halfTexture(result.natural, TW)
   result.quarter = halfTexture(result.half, TW / 2)
-  lightSurround(result.far)
+  if (result.far) lightSurround(result.far)
   return result
 }
 
@@ -92,6 +92,7 @@ class Relief {
     this.rotation = 0
     this.zoom = 1
     this.heightScale = 1
+    this.overhead = false
     this.shift = [0, 0]
     this.movingQuality = 1
     this.ready = false
@@ -104,22 +105,53 @@ class Relief {
         rasters = null
         throw error
       })
-    Object.assign(this, await rasters)
+    const layers = await rasters
+    Object.assign(this, layers)
+    if (layers.missing.length) rasters = null
     this.ready = true
+  }
+  copyTo(canvas) {
+    const copy = new Relief(canvas)
+    for (const field of [
+      'natural',
+      'land',
+      'height',
+      'half',
+      'quarter',
+      'far',
+      'heightScale',
+      'overhead',
+      'ready',
+      'pitch',
+      'rotation',
+      'zoom',
+      'shift',
+    ])
+      copy[field] = this[field]
+    return copy
   }
   camera(w, h, pose = this) {
     const ratio = w / h,
       narrow = w < 560
-    const rot = clamp(0.146 + (ratio - 1.43) * 0.58, -0.49, 0.65) + pose.rotation
+    // Interpolate the actual camera angle, so projection changes stay in
+    // registration with the coastline and never cross-dissolve two maps.
+    const north = pose.north ?? (this.overhead ? 1 : 0)
+    const rot = (1 - north) * (clamp(0.146 + (ratio - 1.43) * 0.58, -0.49, 0.65) + pose.rotation)
+    const baseTilt = clamp(pose.pitch - 0.06 + (narrow ? 0.16 : 0), 0.32, 0.986)
     const co = Math.cos(rot),
       si = Math.sin(rot),
-      tilt = clamp(pose.pitch - 0.06 + (narrow ? 0.16 : 0), 0.32, 0.986)
+      tilt =
+        north === 1
+          ? 1
+          : north === 0
+            ? baseTilt
+            : Math.sin(lerp(Math.asin(baseTilt), Math.PI / 2, north))
     const dz = Math.sqrt(1 - tilt * tilt),
       lens = dz / 5400,
       cx = 1125,
       cy = 1370,
       bed = 62,
-      exag = 0.395 * this.heightScale
+      exag = 0.35 * this.heightScale
     let x1 = 1e8,
       x2 = -1e8,
       y1 = 1e8,
@@ -131,7 +163,7 @@ class Relief {
       x1 = Math.min(u * m, x1)
       x2 = Math.max(u * m, x2)
       // Fit the constant base envelope. Changing height must leave the camera still.
-      y1 = Math.min((v * tilt - dz * (bed + 90 * 0.395)) * m, y1)
+      y1 = Math.min((v * tilt - dz * (bed + 36)) * m, y1)
       y2 = Math.max(v * tilt * m, y2)
     }
     const padding = narrow ? Math.min(67, 0.128 * h) : Math.min(76, 0.093 * h)
@@ -146,12 +178,7 @@ class Relief {
       let u = (x - cx) * co - (y - cy) * si,
         v = (y - cy) * co + (x - cx) * si,
         m = scale / (1 - v * lens)
-      const sx = clamp(x, 0, TW - 1.001),
-        sy = clamp(y, 0, TH - 1.001)
-      const z = base
-        ? 0
-        : bed +
-          sampleHeight(this.height, (sy | 0) * TW + (sx | 0), sx - (sx | 0), sy - (sy | 0)) * exag
+      const z = base || north === 1 ? 0 : bed + elevationAt(this.height, x, y) * exag
       return [dx + u * m, dy + (v * tilt - z * dz) * m]
     }
     return {
@@ -178,18 +205,18 @@ class Relief {
       depth: scale * bed * dz,
     }
   }
-  render(w, h, fast = false) {
+  render(w, h, fast = false, density) {
     if (!this.ready || w < 2 || h < 2) return
     const cam = (this.cam = this.camera(w, h)),
-      { co, si, tilt, dz, dx, dy, scale, cx, cy, bed, exag, lens, x1, x2, y1, y2, surface, depth } =
-        cam
-    const dpr = fast
-      ? Math.min(1.2, 920 / w, 730 / h) * (this.movingQuality ?? 1)
-      : Math.min(2, Math.max(1.65, window.devicePixelRatio || 1), 2700 / w, 1950 / h)
+      { dz, dx, dy, scale, x1, x2, y1, y2, surface, depth } = cam
+    const dpr =
+      density ??
+      (fast
+        ? motionDensity(w, h, this.movingQuality)
+        : screenDensity(w, h, window.devicePixelRatio))
     const can = this.canvas,
       c = can.getContext('2d'),
-      W = Math.ceil(w * dpr),
-      H = Math.ceil(h * dpr)
+      [W, H] = pixelSize(w, h, dpr)
     if (can.width !== W || can.height !== H) {
       can.width = W
       can.height = H
@@ -198,10 +225,10 @@ class Relief {
       c.clearRect(0, 0, W, H)
     }
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    const path = (pts, base = false, i = -1) => {
+    const path = (pts, base = false) => {
       let p = new Path2D()
       for (let pt of pts) {
-        let [x, y] = surface(pt, base, i)
+        let [x, y] = surface(pt, base)
         p.lineTo(x, y)
       }
       p.closePath()
@@ -223,7 +250,21 @@ class Relief {
     // the cut edge; translating the solid footprint gives a hard double rim.
     c.save()
     c.fillStyle = '#06131e'
-    if (!fast) {
+    if (fast && !this.overhead) {
+      // Retain a contact shadow under the plate during orbit without
+      // performing the large, two-pass Gaussian blur on every frame.
+      const reach = Math.min(depth, 50)
+      c.save()
+      for (let i = 3; i > 0; i--) {
+        c.save()
+        c.translate(reach * i * 0.07, reach * i * 0.12)
+        c.globalAlpha = 0.1 + (3 - i) * 0.07
+        c.fill(base)
+        c.restore()
+      }
+      c.restore()
+    }
+    if (!fast && !this.overhead) {
       const reach = Math.min(depth, 65) * dpr
       c.shadowColor = '#000913c9'
       c.shadowBlur = Math.min(94, reach * 1.64)
@@ -259,72 +300,7 @@ class Relief {
     if (reuse) data.fill(0)
     const ids = this.hit?.ids.length === bw * bh ? this.hit.ids.fill(0) : new Uint8Array(bw * bh)
     this.hit = { l, t, bw, bh, ids, dpr }
-    const { height, land, natural } = this
-    const step = fast ? 1 : Math.min(0.82, Math.max(0.5, q * 0.75))
-    const lod = fast ? scale * 1.15 : q
-    const divider = lod < 0.25 ? 4 : lod < 0.51 ? 2 : 1
-    const texture = divider === 1 ? natural : divider === 2 ? this.half : this.quarter
-    const textureStride = TW / divider,
-      offset = 0.5 / divider - 0.5
-    const prev = new Int32Array(bw),
-      was = new Uint8Array(bw)
-    const first = Math.max(t, py + (y1 - 5) * q) - t,
-      end = Math.min(py + y2 * q + 4, H + q * dz * (bed + exag * 255) * 1.45) - t
-    // Scan the ground plane from back to front. Each row has its own vanishing scale.
-    for (let j = first; j <= end + step; j += step) {
-      const screenV = (j + t - py) / q,
-        m = tilt + screenV * lens
-      if (m <= 0) continue
-      const v = screenV / m,
-        inc = m === 0 ? 0 : tilt / (q * m),
-        u = (l + 0.5 - px) * inc
-      let x = cx + u * co + v * si,
-        y = cy - u * si + v * co
-      const z = (q * dz * m) / tilt,
-        xstep = inc * co,
-        ystep = -inc * si
-      for (let i = 0; i < bw; i++, x += xstep, y += ystep) {
-        const a = (y | 0) * TW + (x | 0),
-          id = x >= 0 && x < TW && y >= 0 && y < TH && j <= end ? land[a] : 0,
-          last = was[i]
-        if (!id && !last) continue
-        const h0 = id ? sampleHeight(height, a, x - (x | 0), y - (y | 0)) : height[a]
-        const yy = id ? Math.floor(j - z * (bed + h0 * exag)) : Math.floor(j)
-        const prevY = prev[i]
-        was[i] = id
-        prev[i] = yy
-        if (last && last !== id && yy > prevY + 1) {
-          const span = yy - prevY
-          const tx = x - (si * step) / q,
-            ty = y - (co * step) / q
-          const face = edgeLight(land, (ty | 0) * TW + (tx | 0))
-          const phase =
-            0.91 * Math.sin(tx * 0.022 + ty * 0.019) + 0.48 * Math.sin(ty * 0.075 - tx * 0.03)
-          const grain = fast ? 0 : 2.1 * Math.sin(tx * 1.17 + ty * 0.78)
-          for (let sy = Math.max(0, prevY + 1); sy <= yy && sy < bh; sy++) {
-            const f = (sy - prevY) / span,
-              idx = sy * bw + i
-            const layer = f * 37 + phase
-            const level = fast
-              ? face
-              : face + grain + Math.sin(layer) * 2.8 + Math.cos(layer * 2.79 + phase) * 1.9
-            data[idx] = edgeTones[((level | 0) << 8) + ((f * 255) | 0)]
-            ids[idx] = last
-          }
-        }
-        if (!id || yy < 0) continue
-        const col = samplePhoto(texture, textureStride, x / divider + offset, y / divider + offset)
-        for (
-          let p = last === id ? Math.max(0, Math.min(yy, prevY + 1)) : yy;
-          p <= yy && p < bh;
-          p++
-        ) {
-          const k = p * bw + i
-          data[k] = col
-          ids[k] = id
-        }
-      }
-    }
+    paintTerrain(cam, this, { ...this.hit, data }, fast)
     if (!this.buff) this.buff = document.createElement('canvas')
     let tmp = this.buff
     if (tmp.width !== bw || tmp.height !== bh) {
@@ -334,8 +310,13 @@ class Relief {
     tmp.getContext('2d').putImageData(img, 0, 0)
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(tmp, l, t)
+    if (density) {
+      tmp.width = tmp.height = 1
+      this.buff = null
+      this.pixels = null
+    }
     c.setTransform(dpr, 0, 0, dpr, 0, 0)
-    if (!fast) {
+    if (!fast && !this.overhead) {
       // Trace only the camera-facing portion of the foot. The depth mask
       // excludes rear edges and overlapping turns in a concave boundary.
       const lip = new Path2D()
@@ -365,7 +346,7 @@ class Relief {
       stroke(rim, '#7dd6e562', 1.6, 5, '#84d9efaa')
     }
     stroke(rim, '#fff5ddc4', 0.94)
-    if (!fast) {
+    if (!this.overhead) {
       c.save()
       c.clip(rim)
       let sunlight = c.createLinearGradient(0, 0, w * 0.34, h)
@@ -377,29 +358,39 @@ class Relief {
       c.restore()
     }
   }
-  hitTest(x, y) {
+  hitTest(x, y, surfaceOnly = false) {
     if (!this.hit) return -1
     let { l, t, bw, bh, ids, dpr } = this.hit,
       u = Math.floor(x * dpr) - l,
       v = Math.floor(y * dpr) - t
-    return u < 0 || v < 0 || u >= bw || v >= bh ? -1 : ids[v * bw + u] - 1
+    if (u < 0 || v < 0 || u >= bw || v >= bh) return -1
+    const value = ids[v * bw + u]
+    return value === 1 || (!surfaceOnly && value === 2) ? 0 : -1
   }
-  background(el, fast = false) {
-    if (!this.cam || !this.far) return
+  background(el, fast = false, printing = false) {
+    if (!this.cam) return
     const { w, h, dx, dy, co, si, scale, tilt, cx, cy, lens } = this.cam
-    const dpr = this.print
-        ? 1.75
-        : fast
-          ? Math.min(0.63, 980 / w, 720 / h) * (this.movingQuality ?? 1)
-          : Math.min(1.32, 1700 / w, 1230 / h),
-      W = Math.ceil(w * dpr),
-      H = Math.ceil(h * dpr)
-    const signature = [W, H, dx, dy, co, si, scale, tilt].join('|')
+    const dpr = fast
+      ? Math.min(0.85, 1100 / w, 800 / h) * this.movingQuality
+      : backgroundDensity(w, h, printing)
+    const [W, H] = pixelSize(w, h, dpr)
+    const signature = [W, H, dx, dy, co, si, scale, tilt, fast].join('|')
     if (el.dataset.a === signature) return
     el.dataset.a = signature
     if (el.width !== W || el.height !== H) {
       el.width = W
       el.height = H
+    }
+    if (!this.far) {
+      const ctx = el.getContext('2d')
+      const gradient = ctx.createLinearGradient(0, 0, W * 0.8, H)
+      gradient.addColorStop(0, '#12384b')
+      gradient.addColorStop(0.54, '#0a2433')
+      gradient.addColorStop(1, '#07121d')
+      ctx.fillStyle = gradient
+      ctx.fillRect(0, 0, W, H)
+      if (!this.overhead) drawSea(ctx, this.cam, dpr)
+      return
     }
     const ctx = el.getContext('2d'),
       img =
@@ -409,13 +400,13 @@ class Relief {
       surf = new Uint32Array(img.data.buffer),
       far = this.far
     for (let j = 0; j < H; j++) {
-      const v0 = (j / dpr - dy) / scale,
+      const v0 = ((j + 0.5) / dpr - dy) / scale,
         m = tilt + v0 * lens,
         v = v0 / m,
         inc = tilt / (scale * m),
-        u = -dx * inc
-      let x = 640 + (cx + u * co + v * si) * 0.25,
-        y = 576 + (cy - u * si + v * co) * 0.25
+        u = (0.5 / dpr - dx) * inc
+      let x = 639.5 + (cx + u * co + v * si) * 0.25,
+        y = 575.5 + (cy - u * si + v * co) * 0.25
       const xi = (inc * co) / (dpr * 4),
         yi = (-inc * si) / (dpr * 4)
       for (let i = j * W, k = 0; k < W; k++, i++, x += xi, y += yi) {
@@ -453,7 +444,7 @@ class Relief {
       }
     }
     ctx.putImageData(img, 0, 0)
-    drawSea(ctx, this.cam, dpr)
+    if (!this.overhead && (!fast || this.movingQuality >= 0.7)) drawSea(ctx, this.cam, dpr)
     const vign = ctx.createRadialGradient(
       w * dpr * 0.4,
       h * dpr * 0.425,

@@ -12,6 +12,7 @@ import {
   DAY,
   hour,
   duration,
+  recentPeriod,
   dialIndex,
 } from '../src/insights/time.ts'
 const iso = (date) => new Date(date).toISOString()
@@ -48,4 +49,26 @@ test('dial round-trips every detent, including keyboard bounds and preset positi
     const a = ((-136 + (272 * i) / (stops.length - 1)) * Math.PI) / 180
     assert.equal(dialIndex(Math.sin(a), -Math.cos(a)), i)
   })
+})
+
+test('Hebrew lookback copy covers singular, dual and full calendar ranges', () => {
+  assert.deepEqual(
+    [60, 120, 180, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 20 * DAY, 30 * DAY, 60 * DAY, MAX_MINUTES].map(
+      recentPeriod,
+    ),
+    [
+      'בשעה האחרונה',
+      'בשעתיים האחרונות',
+      'ב־3 השעות האחרונות',
+      'ביממה האחרונה',
+      'ביומיים האחרונים',
+      'בשבוע האחרון',
+      'בשבועיים האחרונים',
+      'ב־20 הימים האחרונים',
+      'בחודש האחרון',
+      'בחודשיים האחרונים',
+      'ב־6 החודשים האחרונים',
+    ],
+  )
+  for (const n of stops) assert(!/undefined|NaN/.test(recentPeriod(n)))
 })

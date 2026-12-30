@@ -2,17 +2,16 @@ import { memo, useMemo, type CSSProperties } from 'react'
 import { display } from '../../config/catalog'
 import { stamp } from '../../insights/time'
 import { atHour, type Track } from './trackModel'
-import { clamp, denseMarks, trace, type Frame } from './model'
+import { IntervalBand } from './DetailLayers'
+import { resolution } from './analysis'
+import { clamp, trace, type Frame } from './model'
 
 type LineProps = { p: Frame; track: Track; dimmed: boolean; emphasis: boolean; order: number }
 const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }: LineProps) {
   const { samples, ink, def } = track
-  const dense = p.pitch < 1.8 && samples.length > 48
+  const dense = resolution(p) > 1
   const curves = useMemo(
-    () =>
-      dense
-        ? { line: '', isolated: denseMarks(samples, p).dots }
-        : trace(samples, p.x, p.y, p.bottom),
+    () => (dense ? { line: '', isolated: '' } : trace(samples, p.x, p.y, p.bottom)),
     [dense, samples, p],
   )
   return (
@@ -26,6 +25,9 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
       strokeLinejoin="round"
     >
       <g className="penSweep" style={{ animationDelay: Math.min(order, 5) * 38 + 'ms' }}>
+        {dense && (
+          <IntervalBand p={p} data={samples} stride={resolution(p)} accent={ink} comparison />
+        )}
         {emphasis && <path d={curves.line} strokeWidth="7" opacity=".13" />}
         <path d={curves.line} strokeWidth={emphasis ? 2.8 : p.pitch < 9 ? 1.28 : 2.1} />
         <path d={curves.isolated} strokeWidth={dense ? 1.65 : 5} />
@@ -35,7 +37,7 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
             <circle
               key={s.hour}
               cx={p.x(s.hour)}
-              cy={p.y(s.value)}
+              cy={p.pin(s.value)}
               r={s.value >= 100 ? 3.7 : 2}
               stroke={s.value >= 100 ? '#0a1c2a' : ink}
               strokeWidth={s.value >= 100 ? 1.4 : 0.6}
@@ -48,7 +50,7 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
 })
 
 type Props = { tracks: Track[]; hour?: number; active?: string }
-export function Compare({ tracks, hour, active, p }: Props & { p: Frame }) {
+export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; clip?: string }) {
   const tx = hour === undefined ? 0 : p.x(hour)
   const labelX = clamp(tx, 67, p.width - 67)
   const readings = active
@@ -56,23 +58,28 @@ export function Compare({ tracks, hour, active, p }: Props & { p: Frame }) {
     : tracks
   const track = tracks.find((t) => t.def.id === active)
   const reading = hour !== undefined && track ? atHour(track, hour) : undefined
-  const ty = reading ? p.y(reading.value) : 0
-  const title = reading ? display(reading.value, '%') : ''
+  const ty = reading ? p.pin(reading.value) : 0
+  const title = reading
+    ? (reading.value > p.top ? '↑ ' : reading.value < p.low ? '↓ ' : '') +
+      display(reading.value, '%')
+    : ''
   const chip = Math.ceil(title.length * 7.9) + 18
   const left = tx + chip + 20 < p.right ? tx + 14 : tx - chip - 14
   const top = clamp(ty - 12, p.head - 11, p.bottom - 24)
   return (
     <g data-layer="comparison">
-      {tracks.map((t, i) => (
-        <TrackLine
-          key={t.def.id}
-          p={p}
-          track={t}
-          order={i}
-          dimmed={!!active && t.def.id !== active}
-          emphasis={t.def.id === active}
-        />
-      ))}
+      <g clipPath={clip}>
+        {tracks.map((t, i) => (
+          <TrackLine
+            key={t.def.id}
+            p={p}
+            track={t}
+            order={i}
+            dimmed={!!active && t.def.id !== active}
+            emphasis={t.def.id === active}
+          />
+        ))}
+      </g>
       {hour !== undefined && (
         <g data-inspect-hour={hour}>
           <path
@@ -95,7 +102,7 @@ export function Compare({ tracks, hour, active, p }: Props & { p: Frame }) {
             const focused = active === t.def.id
             return (
               <g key={t.def.id} data-reading={t.def.id} fill={t.ink}>
-                {focused && <circle cx={tx} cy={p.y(s.value)} r="11" opacity=".18" />}
+                {focused && <circle cx={tx} cy={p.pin(s.value)} r="11" opacity=".18" />}
                 <circle
                   cx={tx}
                   cy={p.y(s.value)}

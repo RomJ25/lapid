@@ -94,6 +94,20 @@ export function duration(n: number) {
   if (n === 14 * DAY) return 'שבועיים'
   return n / DAY + ' ימים'
 }
+// Hebrew time spans used in a sentence, as opposed to the short clock labels.
+export function recentPeriod(n: number) {
+  if (n === 60) return 'בשעה האחרונה'
+  if (n === 120) return 'בשעתיים האחרונות'
+  if (n < DAY) return 'ב־' + n / 60 + ' השעות האחרונות'
+  if (n === DAY) return 'ביממה האחרונה'
+  if (n === 2 * DAY) return 'ביומיים האחרונים'
+  if (n === 7 * DAY) return 'בשבוע האחרון'
+  if (n === 14 * DAY) return 'בשבועיים האחרונים'
+  if (n < monthToken(1)) return 'ב־' + n / DAY + ' הימים האחרונים'
+  if (n === monthToken(1)) return 'בחודש האחרון'
+  if (n === monthToken(2)) return 'בחודשיים האחרונים'
+  return 'ב־' + n / monthToken(1) + ' החודשים האחרונים'
+}
 export const compactDuration = duration
 export function dialIndex(x: number, y: number) {
   const angle = (Math.atan2(x, -y) * 180) / Math.PI

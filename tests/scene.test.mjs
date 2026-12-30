@@ -9,7 +9,7 @@ import { placeName, overlaps } from '../src/scene/callouts.ts'
 const home = { zoom: 1, pitch: 0.717, rotation: 0, shift: [0, 0] }
 function terrain() {
   const map = new Relief({})
-  map.height = new Uint8Array(topology.W * topology.H).fill(65)
+  map.height = new Float32Array((topology.W / 2) * (topology.H / 2)).fill(65)
   return map
 }
 test('changing relief height displaces the surface without moving its footprint or editing the DEM', () => {
@@ -24,7 +24,7 @@ test('changing relief height displaces the surface without moving its footprint 
   assert(after.surface(anchor)[1] < before[1])
   assert.equal(after.surface(anchor)[0], before[0])
   assert.deepEqual(after.surface(anchor, true), floor)
-  assert.equal(map.height[1310 * topology.W + 1150], 65)
+  assert.equal(map.height[655 * (topology.W / 2) + 575], 65)
 })
 test('the orbital tour returns to its fitted position at each aspect ratio and never produces a nonfinite projection', () => {
   const map = terrain()

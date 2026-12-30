@@ -11,6 +11,10 @@ import {
   none,
 } from './overlay'
 import { design, asset } from './style'
+import { flightClock, motionBudget } from './pacing.js'
+import { nextPaint } from '../ui/playback'
+import { noteFrame, reducedMotion } from '../ui/motion'
+import { exportDensity } from './resolution.js'
 
 const home = (): Pose => ({ rotation: 0, pitch: design.restPitch, zoom: 1, shift: [0, 0] })
 export type Canvases = {
@@ -30,13 +34,35 @@ export class Director {
   h = 0
   dead = false
   loaded = false
-  raf = 0
+  private cancelPaint?: () => void
+  private tourTarget?: Pose
+  private get raf() {
+    return !!this.cancelPaint
+  }
+  private schedule(fn: FrameRequestCallback) {
+    if (this.dead) return
+    this.cancelPaint = nextPaint((t) => {
+      this.cancelPaint = undefined
+      if (!this.dead) fn(t)
+    })
+  }
+  onFailure?: (error: unknown) => void
+  onPaint?: () => void
+  private fail(error: unknown) {
+    if (!this.onFailure) throw error
+    if (this.dead) return
+    this.destroy()
+    this.onFailure(error)
+  }
   settle = 0
   request: Pose = home()
   pose: Pose = home()
   renderID = 0
   shown = false
   private visibleLayer = 1
+  private density = 0
+  private budget = motionBudget()
+  private fitting = false
   touring = false
   onTourChange?: (active: boolean) => void
   private setTouring(active: boolean) {
@@ -63,19 +89,33 @@ export class Director {
   }
   stop() {
     this.setTouring(false)
-    cancelAnimationFrame(this.raf)
+    this.fitting = false
+    this.cancelPaint?.()
+    this.cancelPaint = undefined
+    this.tourTarget = undefined
     clearTimeout(this.settle)
     this.settle = 0
     this.renderID++
-    this.raf = 0
   }
   resize(w: number, h: number) {
-    if (w < 2 || h < 2 || (this.w === w && this.h === h)) return
+    if (w < 2 || h < 2) return
+    const density = window.devicePixelRatio || 1
+    if (this.w === w && this.h === h) {
+      if (this.density !== density && this.loaded && !this.raf) this.render(false, 1)
+      this.density = density
+      return
+    }
+    this.density = density
     this.w = w
     this.h = h
     if (!this.loaded) return
     if (!this.shown) this.enter()
-    else this.change(this.fitted())
+    else if (this.touring && this.tourTarget) Object.assign(this.tourTarget, this.fitted())
+    else if (this.fitting && this.raf) {
+      // The sidebar or a font can resize the stage halfway through the entrance.
+      // Retarget that flight in place so a ResizeObserver cannot cancel it.
+      Object.assign(this.request, this.fitted())
+    } else this.change(this.fitted())
   }
   enter() {
     this.shown = true
@@ -87,7 +127,7 @@ export class Director {
         rotation: target.rotation - 0.12,
         zoom: target.zoom * 1.23,
       }
-      this.animate(target, design.blendMs)
+      this.animate(target, design.blendMs, false, true)
     } else {
       introduced = true
       // Start low and close to the surface, then pull out to the fitted frame.
@@ -107,14 +147,14 @@ export class Director {
     if (!this.loaded || !this.w) return
     if (previous.atlas === next.atlas && previous.selected === next.selected) return
     this.focus = none
-    this.animate(this.fitted(), design.flyMs)
+    this.animate(this.fitted(), design.flyMs, false, true)
   }
   // The fitted camera uses the same projection as the heightfield, instead of
   // scaling a flat rectangle to fake a zoom.
   fitted(): Pose {
     const frame = this.frame,
       idx = frame.selected
-    const target = home()
+    const target: Pose = { ...home(), north: this.settings.overhead ? 1 : 0 }
     const bounds = frame.atlas.places[idx]?.bounds || frame.atlas.bounds
     const [x0, y0, x1, y1] = bounds
     if (idx < 0 && x1 - x0 > topology.W * 0.56 && y1 - y0 > topology.H * 0.55) return target
@@ -153,12 +193,12 @@ export class Director {
       shift: [(centerX - (x + u) * 0.5) * zoom, (centerY - (y + v) * 0.5) * zoom],
     }
   }
-  animate(target: Pose, ms: number, intro = false) {
+  animate(target: Pose, ms: number, intro = false, fit = intro) {
     this.stop()
     this.settle = 0
     this.request = target
     if (!this.loaded || !this.w) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const reduced = reducedMotion()
     if (!ms || reduced) {
       this.pose = target
       this.render(false, 1)
@@ -166,25 +206,30 @@ export class Director {
     }
     // Measure from the first painted frame. Slow asset decoding should never
     // consume the flight before the viewer has seen it.
-    let start: number | undefined
+    const progressAt = flightClock(ms)
+    this.fitting = fit
     let settled = false
     const initial = this.pose,
       serial = this.renderID
     const tick = (now: number) => {
       if (this.dead || serial !== this.renderID) return
-      start ??= now
-      const progress = clamp((now - start) / ms, 0, 1)
+      const progress = reducedMotion() ? 1 : progressAt(now)
       const travel = intro ? Math.min(1, progress / 0.76) : progress
       const t = ease(travel)
       this.pose = mixPose(initial, target, t)
       const fade = intro ? ease(clamp((progress - 0.76) / 0.24, 0, 1)) : 0.45 + 0.55 * t
-      if (!settled) {
-        this.render(travel < 1, fade)
-        settled = travel === 1
+      // Keep the final, expensive paint out of the label fade.
+      if (progress === 1) {
+        this.fitting = false
+        this.pose = target
+        this.render(false, 1)
+      } else if (!settled || this.map.cam.w !== this.w || this.map.cam.h !== this.h) {
+        this.render(true, fade)
+        settled = travel === 1 && fade > 0
       } else this.redraw(fade)
-      this.raf = progress < 1 ? requestAnimationFrame(tick) : 0
+      if (progress < 1) this.schedule(tick)
     }
-    this.raf = requestAnimationFrame(tick)
+    this.schedule(tick)
   }
   // Orbit around the selected place in world space rather than rotating
   // an old screen offset. The place stays at the same pixel as pitch changes.
@@ -196,7 +241,7 @@ export class Director {
     return { ...to, shift: [to.shift[0] + a[0] - b[0], to.shift[1] + a[1] - b[1]] as XY }
   }
   playTour() {
-    if (this.dead || !this.loaded || !this.w) return
+    if (this.dead || !this.loaded || !this.w || this.settings.overhead) return
     if (this.touring) {
       this.stop()
       this.request = this.pose
@@ -205,21 +250,21 @@ export class Director {
     }
     const start = this.pose,
       target = this.fitted()
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (reducedMotion()) {
       this.animate(target, 0)
       return
     }
     this.stop()
     this.focus = none
+    this.tourTarget = target
     this.setTouring(true)
     const serial = this.renderID,
       anchor = this.frame.atlas.places[this.frame.selected]?.anchor
-    let begin: number | undefined,
-      landed = false
+    const progressAt = flightClock(design.tourMs)
+    let landed = false
     const tick = (now: number) => {
       if (this.dead || serial !== this.renderID) return
-      begin ??= now
-      const t = clamp((now - begin) / design.tourMs, 0, 1)
+      const t = reducedMotion() ? 1 : progressAt(now)
       const { pose, fade } = tourFrame(start, target, t, this.w < 560, !!anchor)
       if (anchor && t > 0 && t < 0.895) {
         // Compensate only for the orbit, never for intentional reframing.
@@ -227,21 +272,30 @@ export class Director {
         this.pose = this.pivot(base, pose, anchor)
       } else this.pose = pose
       this.request = this.pose
-      if (!landed) {
-        landed = t >= 0.895
-        this.render(!landed, fade)
+      if (t === 1) this.render(false, 1)
+      else if (!landed || this.map.cam.w !== this.w || this.map.cam.h !== this.h) {
+        landed = t >= 0.895 && fade > 0
+        this.render(true, fade)
       } else this.redraw(fade)
-      if (t < 1) this.raf = requestAnimationFrame(tick)
+      if (t < 1) this.schedule(tick)
       else {
-        this.raf = 0
+        this.tourTarget = undefined
         this.setTouring(false)
       }
     }
-    this.raf = requestAnimationFrame(tick)
+    this.schedule(tick)
   }
   setSettings(next: RenderSettings) {
+    const changeProjection = next.overhead !== this.settings.overhead
     const resample = next.heightScale !== this.settings.heightScale
     this.settings = next
+    this.map.overhead = next.overhead
+    if (changeProjection && this.loaded && this.w) {
+      this.map.heightScale = next.heightScale
+      this.focus = none
+      this.animate(this.fitted(), 535, false, true)
+      return
+    }
     if (resample && this.loaded && this.w) {
       this.map.heightScale = next.heightScale
       this.change(this.request)
@@ -249,30 +303,48 @@ export class Director {
   }
   render(fast: boolean, fade: number) {
     if (!this.loaded || !this.w || this.dead) return
+    try {
+      this.paint(fast, fade)
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+  private paint(fast: boolean, fade: number) {
     const before = performance.now()
     Object.assign(this.map, this.pose)
     this.map.heightScale = this.settings.heightScale
+    this.map.overhead = (this.pose.north ?? 0) === 1
     this.map.render(this.w, this.h, fast)
     this.map.background(this.canvases.background, fast)
-    if (!fast || fade > 0) this.overlay.project(this.map, this.frame, this.w, this.h, fast)
-    if (fade > 0 || this.visibleLayer > 0 || !fast) this.redraw(fade)
+    if (this.touring || !fast || fade > 0)
+      this.overlay.project(this.map, this.frame, this.w, this.h, fast)
+    if (this.touring || fade > 0 || this.visibleLayer > 0 || !fast) this.drawOverlay(fade)
     const { rot, tilt } = this.map.cam
     this.canvases.terrain.parentElement?.parentElement?.style.setProperty(
       '--north',
       Math.atan2(Math.sin(rot), Math.cos(rot) * tilt) + 'rad',
     )
     // Use fewer samples only during motion. Every gesture ends with a full-quality frame.
-    if (fast) {
-      const elapsed = performance.now() - before
-      const q = this.map.movingQuality ?? 1
-      if (elapsed > 34 && q > 0.63) this.map.movingQuality = Math.max(0.62, q - 0.12)
-      else if (elapsed < 15 && q < 1) this.map.movingQuality = Math.min(1, q + 0.065)
+    const elapsed = performance.now() - before
+    if (fast) this.map.movingQuality = this.budget(elapsed)
+    noteFrame(fast, elapsed, this.canvases.terrain)
+    if (this.onPaint) {
+      const first = this.onPaint
+      this.onPaint = undefined
+      first()
     }
   }
   redraw(fade = this.visibleLayer) {
+    try {
+      this.drawOverlay(fade)
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+  private drawOverlay(fade: number) {
     this.visibleLayer = fade
     if (this.loaded && this.map.cam && !this.dead)
-      this.overlay.draw(this.map, this.frame, this.focus, this.settings, fade)
+      this.overlay.draw(this.map, this.frame, this.focus, this.settings, fade, false, this.touring)
   }
   point(x: number, y: number) {
     return this.loaded && this.map.cam && this.visibleLayer > 0.35
@@ -285,17 +357,21 @@ export class Director {
     if (!this.raf) this.redraw()
   }
   change(p: Pose) {
-    this.request = p
+    if (this.dead || !this.loaded) return
+    // A gesture that interrupts a projection change adopts the selected view.
+    this.request = { ...p, north: this.settings.overhead ? 1 : 0 }
     if (this.settle) clearTimeout(this.settle)
     if (!this.raf || !this.settle) {
       this.stop()
-      this.raf = requestAnimationFrame(() => {
+      this.schedule(() => {
         this.pose = this.request
         this.render(true, 1)
-        this.raf = 0
       })
     }
     this.settle = window.setTimeout(() => {
+      // A throttled tab can run this timer before the queued preview frame.
+      this.cancelPaint?.()
+      this.cancelPaint = undefined
       this.settle = 0
       this.pose = this.request
       this.render(false, 1)
@@ -307,13 +383,18 @@ export class Director {
     const z = clamp(r.zoom * factor, 0.78, design.maxZoom),
       ratio = z / r.zoom
     const shift: XY = [x - this.w * 0.5, y - this.h * (this.w < 560 ? 0.473 : 0.48)]
-    const next = { ...r, zoom: z, shift: shift.map((k, i) => k + (r.shift[i] - k) * ratio) as XY }
+    const next = {
+      ...r,
+      north: this.settings.overhead ? 1 : 0,
+      zoom: z,
+      shift: shift.map((k, i) => k + (r.shift[i] - k) * ratio) as XY,
+    }
     if (button) this.animate(next, 240)
     else this.change(next)
   }
   move(dx: number, dy: number, orbit: boolean) {
     const r = this.request
-    if (orbit) {
+    if (orbit && !this.settings.overhead) {
       const next = {
         ...r,
         pitch: clamp(r.pitch + dy * 0.0028, 0.44, 1),
@@ -330,29 +411,55 @@ export class Director {
         ],
       })
   }
-  image() {
+  image(compact = false) {
+    // Re-project the current pose into a separate target. This is independent
+    // of screen DPR, in-flight low-resolution frames and transient hover.
+    const { w, h } = this
+    if (!this.loaded || !w || !h || this.dead) throw Error('Map is not ready')
+    const scale = exportDensity(w, h, compact)
     const canvas = document.createElement('canvas')
-    canvas.width = this.canvases.ink.width
-    canvas.height = this.canvases.ink.height
+    const snapshot = this.map.copyTo(canvas)
+    Object.assign(snapshot, this.pose)
+    snapshot.render(w, h, false, scale)
+    const backdrop = document.createElement('canvas')
+    snapshot.background(backdrop, false, true)
     const ctx = canvas.getContext('2d')!
-    for (const c of [this.canvases.background, this.canvases.terrain, this.canvases.ink])
-      ctx.drawImage(c, 0, 0, canvas.width, canvas.height)
-    ctx.fillStyle = '#0c1c28e0'
-    ctx.fillRect(0, canvas.height - 44, canvas.width, 44)
-    ctx.fillStyle = 'white'
-    ctx.font = '18px ' + design.nameFamily
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    ctx.globalCompositeOperation = 'destination-over'
+    ctx.drawImage(backdrop, 0, 0, canvas.width, canvas.height)
+    ctx.globalCompositeOperation = 'source-over'
+    backdrop.width = backdrop.height = 1
+    const ink = new Overlay(canvas)
+    ink.project(snapshot, this.frame, w, h, false, scale)
+    ink.draw(snapshot, this.frame, none, this.settings, 1, true)
+    const width = canvas.width,
+      height = canvas.height,
+      size = Math.max(12, Math.min(width / 65, height / 52, 32))
+    ctx.setTransform(1, 0, 0, 1, 0, 0)
+    const foot = ctx.createLinearGradient(0, height - 3 * size, 0, height)
+    foot.addColorStop(0, '#07172300')
+    foot.addColorStop(1, '#061623ee')
+    ctx.fillStyle = foot
+    ctx.fillRect(0, height - 3 * size, width, 3 * size)
+    ctx.fillStyle = '#e7f5f5'
+    ctx.font = '700 ' + size + 'px ' + design.nameFamily
     ctx.textAlign = 'right'
     ctx.direction = 'rtl'
-    const source = this.frame.atlas.file
-    ctx.fillText('הלפיד · ' + source, canvas.width - 20, canvas.height - 22, canvas.width - 34)
+    ctx.fillText(
+      'הלפיד · ' + this.frame.atlas.file,
+      width - size,
+      height - size * 0.65,
+      width * 0.35,
+    )
+    ctx.fillStyle = '#bbcfdb'
     ctx.textAlign = 'left'
     ctx.direction = 'ltr'
-    ctx.font = '13px Inter, sans-serif'
+    ctx.font = size * 0.76 + 'px Inter, sans-serif'
     ctx.fillText(
       'EOX · Copernicus 2016–17 · Mapzen · OCHA / HDX',
-      20,
-      canvas.height - 6,
-      canvas.width - 34,
+      size,
+      height - size * 0.65,
+      width * 0.56,
     )
     return canvas
   }

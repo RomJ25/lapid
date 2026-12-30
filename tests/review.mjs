@@ -77,7 +77,7 @@ body {margin:0;background:#0a1825}
 #root,.shell{height:calc(100vh - 40px);height:calc(100dvh - 40px)} .network.connected{display:none}
 @media (max-width:670px){.reviewFlag{gap:7px;font-size:13px;padding:0 14px}#scene,.flagLong{display:none}#replay{font-size:13px;padding-inline:7px}#stageIndex{margin-inline-start:auto}}
 @media (max-width:350px){#stageIndex{display:none}}
-@media (prefers-reduced-motion:reduce){#replay,.flagLong{display:none}.reviewFlag:after{content:'הפחתת תנועה פעילה';margin-inline-start:auto}}
+:root[data-motion-level="still"] #replay,:root[data-motion-level="still"] .flagLong{display:none}:root[data-motion-level="still"] .reviewFlag:after{content:'הפחתת תנועה פעילה';margin-inline-start:auto}
 </style></head>
 <body><div class="reviewFlag"><span><span class="flagLong">תצוגה מקומית · </span>נתונים להמחשה בלבד</span><span id="scene" role="status"></span><bdi id="stageIndex" dir="ltr" aria-hidden="true"></bdi><i id="progress" aria-hidden="true"></i><button id="replay" type="button" aria-pressed="false">הדגמת המעברים</button></div><div id="root"></div>
 <script>${js.replace(/<\/script/gi, '<\\/script')}</script></body></html>`

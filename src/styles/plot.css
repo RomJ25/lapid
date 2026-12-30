@@ -206,9 +206,16 @@
 .plotLegend .traceKey {
   border-top: 2.5px solid var(--accent);
 }
+.plotLegend .barKey,
 .plotLegend .alertKey {
-  border-top: 3px solid #ff9b63;
-  border-radius: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  box-shadow: inset 0 1px #ffffff45;
+  background: var(--accent);
+}
+.plotLegend .alertKey {
+  background: #ff9b63;
 }
 .traceKey:after {
   content: '';
@@ -344,7 +351,7 @@
   line-height: 1.32;
   white-space: nowrap;
   /* A tip that swaps sides must not glide through the selected peak. */
-  transition: top 100ms var(--ease);
+  transition: none;
   animation: tipIn 0.17s var(--ease);
 }
 .traceTip header,
@@ -550,11 +557,9 @@
 }
 @keyframes drawHours {
   from {
-    clip-path: inset(-10px 100% -10px -10px);
-    opacity: 0.4;
+    opacity: 0.46;
   }
   to {
-    clip-path: inset(-10px);
     opacity: 1;
   }
 }
@@ -576,11 +581,9 @@
 }
 @keyframes binsIn {
   from {
-    transform: scaleY(0.03);
-    opacity: 0.24;
+    opacity: 0.52;
   }
   to {
-    transform: scaleY(1);
     opacity: 1;
   }
 }
@@ -594,30 +597,28 @@
     opacity: 1;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .plotData .penSweep,
-  .plotData .markerSweep {
-    transform-box: view-box;
-    animation: drawHours var(--transition-sweep, 760ms) cubic-bezier(0.35, 0.18, 0.15, 1) backwards;
-  }
-  .plotData .markerSweep {
-    animation-delay: 38ms;
-  }
-  .plotData .peakNote {
-    animation: dotIn 230ms 710ms ease-out backwards;
-  }
+.plotData .penSweep,
+.plotData .markerSweep {
+  transform-box: view-box;
+  animation: drawHours var(--transition-sweep, 420ms) var(--ease) backwards;
+}
+.plotData .markerSweep {
+  animation-delay: 38ms;
+}
+.plotData .peakNote {
+  animation: dotIn 200ms 135ms ease-out backwards;
+}
 
-  .barLift {
-    transform-box: fill-box;
-    transform-origin: bottom;
-    animation: binsIn 0.48s var(--ease) backwards;
-  }
-  .plotData [data-layer='average'] {
-    animation: dotIn 0.26s var(--ease);
-  }
-  .plotData [data-bin] rect {
-    transition: opacity 0.18s;
-  }
+.barLift {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: binsIn 0.24s var(--ease) backwards;
+}
+.plotData [data-layer='average'] {
+  animation: dotIn 0.26s var(--ease);
+}
+.plotData [data-bin] rect {
+  transition: opacity 0.18s;
 }
 @container (max-width:695px) {
   .plotHeader .switch button {
@@ -775,7 +776,7 @@
   padding: 8px 10px;
   gap: 3px;
 }
-.traceTip[data-compact='true']:has(header) small:last-child {
+.traceTip[data-compact='true'][data-extended='false']:has(header) > small:last-child {
   display: none;
 }
 .traceTip[data-compact='true'] strong {
@@ -917,10 +918,8 @@
 .plot .plotSVG .plotData {
   transform-box: view-box;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .trackLegend {
-    animation: tipIn 0.24s var(--ease) backwards;
-  }
+.trackLegend {
+  animation: tipIn 0.24s var(--ease) backwards;
 }
 @container (max-width:695px) {
   .plotLegend .compareToggle {
@@ -970,6 +969,1011 @@
     display: flex;
   }
 }
+:root {
+  --lapid-plot: 21;
+}
+
+/* Time controls sit above the plot. The navigator below it only changes the
+   visible window. Everything here stays scoped to the analysis workspace. */
+.desk .analysis .chart {
+  --readout: color-mix(in srgb, var(--accent) 78%, #eef9ff);
+  gap: clamp(8px, 1.22vh, 15px);
+  padding: clamp(15px, 1.55vw, 25px);
+  background:
+    radial-gradient(75% 55% at 85% -18%, #23536a50, transparent),
+    linear-gradient(152deg, #0e2432 0%, #0a1c29 45%, #081824 100%);
+  flex: 1 0 auto;
+  min-height: fit-content;
+}
+.desk .analysis .chart .plot {
+  flex: 1 1 auto;
+  min-height: clamp(181px, 24vh, 285px);
+}
+.chart .plotHeader {
+  flex-shrink: 0;
+}
+.rangeBar,
+.studyTimes,
+.statistics,
+.statistics > *,
+.sheetTools,
+.sheetPaging {
+  display: flex;
+  align-items: center;
+}
+.rangeBar {
+  flex: none;
+  gap: 12px;
+  justify-content: space-between;
+  min-width: 0;
+  padding-top: clamp(8px, 1.28vh, 14px);
+  border-top: 1px solid #9ec5da21;
+}
+.studyTimes {
+  gap: 2px;
+  min-width: 0;
+  flex: none;
+  padding: 3px;
+  border-radius: 11px;
+  background: #071520c2;
+  box-shadow: 0 0 0 1px #9ac9e119 inset;
+}
+.studyTimes button,
+.rangeBar .studyTable {
+  border-radius: 8px;
+  min-height: 30px;
+  padding: 3px clamp(10px, 1.14vw, 18px);
+  font-size: 0.89rem;
+  font-weight: 500;
+  line-height: 1.24;
+  white-space: nowrap;
+  color: #a7c1d1;
+}
+.studyTimes button:hover,
+.rangeBar .studyTable:hover,
+.statistics button:hover {
+  background: #a4daf511;
+  color: #f3fcff;
+}
+.studyTimes button[aria-pressed='true'] {
+  color: var(--readout);
+  background: color-mix(in srgb, var(--accent) 15%, #0b1b29);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 27%, transparent),
+    inset 0 1px 0 #daedff11;
+}
+.rangeBar .timeSpan {
+  font:
+    500 0.86rem Inter,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #a9c2d0;
+  white-space: nowrap;
+  margin-inline-start: auto;
+}
+.rangeBar .timeSpan[data-cropped='true'] {
+  color: var(--readout);
+}
+.rangeBar .studyTable {
+  flex: none;
+  gap: 7px;
+  border: 1px solid #89bed331;
+  padding-inline: 12px;
+  color: #c2dcea;
+  background: #1c374650;
+  min-height: 35px;
+  border-radius: 10px;
+}
+.studyTable svg.lucide,
+.statistics svg.lucide,
+.readingSheet svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.chart .plotLegend {
+  flex: none;
+  gap: 6px clamp(11px, 1.32vw, 21px);
+  border-top: 0;
+  padding-top: 0;
+}
+.chart .plotLegend .referenceKey i {
+  background: #80b8fa36;
+  border: 1px solid #a4cbff8a;
+  border-radius: 3px;
+  height: 10px;
+  width: 17px;
+}
+.referenceKey[aria-pressed='false'] {
+  text-decoration: line-through;
+  opacity: 0.62;
+}
+.chart .plotLegend .blockSize {
+  color: #a9c1d1;
+  font-size: 0.84rem;
+}
+.statistics {
+  flex: none;
+  min-height: 32px;
+  flex-wrap: wrap;
+  gap: 5px clamp(10px, 1.7vw, 27px);
+  color: #a5bfcd;
+  line-height: 1.35;
+  font-size: 0.875rem;
+  padding-inline: 3px;
+}
+.statistics > * {
+  gap: 7px;
+  white-space: nowrap;
+}
+.statistics bdi {
+  font:
+    580 0.92rem Inter,
+    Arial,
+    sans-serif;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+  color: #e2f3fa;
+}
+.statistics button {
+  color: var(--readout);
+  padding: 5px 8px;
+  border-radius: 7px;
+  font: inherit;
+}
+.statistics .jumpPeak {
+  margin-inline: -6px;
+  background: #81c9f210;
+}
+.statistics .jumpPeak bdi {
+  color: var(--readout);
+}
+.statistics .aboveLimit[data-alert='true'] bdi {
+  color: #ffc287;
+}
+.statistics .unmeasured {
+  color: #b0c5d1;
+}
+.statistics .unmeasured i {
+  width: 14px;
+  height: 11px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(120deg, #98c4db8c 0 1px, transparent 1px 4px);
+}
+.statistics .fitData {
+  border: 1px solid #81c9f22b;
+  color: #a4dfef;
+}
+.chart .navigator {
+  gap: 7px;
+}
+.chart .navigator button {
+  height: 38px;
+  width: 37px;
+  border-radius: 10px;
+  background: #112b3b;
+}
+.chart .navigator button:disabled {
+  opacity: 0.44;
+  cursor: default;
+}
+.chart .navigator .resetView {
+  width: auto;
+  min-width: 82px;
+  padding: 0 12px;
+  font-size: 0.91rem;
+  white-space: nowrap;
+}
+.navigator .resetView:enabled {
+  color: var(--readout);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 13%, #0a2230);
+}
+.chart .overview {
+  height: 40px;
+  background: linear-gradient(180deg, #08141e, #0b1b28);
+  box-shadow: 0 0 0 1px #90b4c621 inset;
+}
+.chart .brush {
+  border-color: color-mix(in srgb, var(--accent) 67%, transparent);
+}
+.chart .brush[data-narrow='true'] i {
+  display: none;
+}
+.chart .plotFoot {
+  border-top: 0;
+  padding-top: 0;
+  min-height: 19px;
+  color: #93adbd;
+  font-size: 0.84rem;
+  flex: none;
+}
+.chart .scaleMessage {
+  font: inherit;
+  color: #a7becd;
+}
+.plot .traceTip {
+  box-shadow:
+    inset 0 1px 0 #cceeff0f,
+    0 12px 36px #00091485;
+  background: linear-gradient(143deg, #193649fa, #0a1a29fa);
+}
+.plot .traceTip .tipReference {
+  display: grid;
+  gap: 2px;
+  justify-content: stretch;
+  border-top: 1px solid #a5c8db2e;
+  margin-top: 2px;
+  padding-top: 5px;
+}
+.traceTip .tipReference small:last-child {
+  color: #b9dcff;
+}
+.traceTip[data-compact='true'][data-extended='true'] .tipReference small:last-child {
+  display: block;
+}
+.plot .plotSVG .selection text {
+  font-family: Inter, LapidSans, sans-serif;
+}
+dialog:has(.readingSheet) {
+  width: min(916px, 96vw);
+  max-height: 93dvh;
+}
+dialog:has(.readingSheet) .modalBody {
+  padding: 15px 22px 18px;
+}
+.sheetTools,
+.sheetPaging {
+  justify-content: space-between;
+  gap: 11px;
+  color: #b7d1df;
+  font-size: 0.94rem;
+}
+.sheetTools button,
+.sheetPaging button {
+  gap: 6px;
+}
+.sheetTools .tool,
+.sheetPaging button {
+  padding: 7px 11px;
+  min-height: 34px;
+  border: 1px solid #96cae230;
+  border-radius: 9px;
+  color: #bcece8;
+  background: #1d3645;
+}
+.modalBody .readingSheet p {
+  font-size: 0.92rem;
+  margin: 9px 0 14px;
+  line-height: 1.5;
+}
+.tableScroll {
+  overflow: auto;
+  max-height: 53dvh;
+  border: 1px solid #86adbf33;
+  border-radius: 12px;
+  overscroll-behavior: contain;
+}
+.tableScroll table {
+  width: 100%;
+  border-spacing: 0;
+  text-align: right;
+  font-size: 0.91rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tableScroll th,
+.tableScroll td {
+  padding: 10px 12px;
+  line-height: 1.4;
+}
+.tableScroll th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #203948;
+  color: #c5dfe9;
+  font-weight: 500;
+}
+.tableScroll td {
+  border-top: 1px solid #96c4df16;
+}
+.tableScroll tbody tr:nth-child(odd) {
+  background: #5bbed307;
+}
+.tableScroll tbody tr:hover {
+  background: #73b0d111;
+}
+.tableScroll td button {
+  font: inherit;
+  color: #89d7fb;
+}
+.tableScroll td button:hover {
+  text-decoration: underline;
+}
+.tableScroll tr[data-gap] {
+  color: #96abba;
+}
+.tableScroll .tableRatio {
+  color: var(--tone, #a1e5d7);
+  font-weight: 600;
+}
+.sheetPaging {
+  margin-top: 12px;
+}
+.sheetPaging bdi {
+  font:
+    500 0.9rem Inter,
+    sans-serif;
+}
+@container (max-width:785px) {
+  .rangeBar .timeSpan {
+    font-size: 0.81rem;
+  }
+  .rangeBar {
+    gap: 6px;
+  }
+  .studyTimes button {
+    padding-inline: 10px;
+  }
+  .rangeBar .studyTable {
+    padding-inline: 9px;
+  }
+  .rangeBar .studyTable span {
+    display: none;
+  }
+  .statistics {
+    gap: 4px 13px;
+  }
+  .statistics > *,
+  .statistics bdi {
+    font-size: 0.86rem;
+  }
+  .chart .plotLegend {
+    gap: 5px 13px;
+  }
+}
+@container (max-width:605px) {
+  .rangeBar .timeSpan {
+    display: none;
+  }
+  .studyTimes {
+    flex: 1;
+  }
+  .studyTimes button {
+    flex: 1;
+    padding-inline: 4px;
+    font-size: 0.86rem;
+  }
+  .chart .navigator {
+    gap: 4px;
+  }
+  .chart .navigator button {
+    height: 34px;
+    width: 33px;
+  }
+  .chart .navigator .resetView {
+    min-width: auto;
+    padding-inline: 8px;
+    font-size: 0.855rem;
+  }
+  .chart .overview {
+    height: 35px;
+  }
+  .chart .plotLegend {
+    gap: 4px 11px;
+  }
+  .plotLegend .coverage {
+    display: none;
+  }
+  .statistics {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    min-width: 0;
+    padding-bottom: 3px;
+  }
+  .statistics > * {
+    flex-shrink: 0;
+  }
+  .statistics .fitData {
+    order: -1;
+  }
+  .desk .analysis .chart {
+    padding: 12px 11px;
+    gap: 7px;
+  }
+  .desk .analysis .chart .plot {
+    min-height: 164px;
+  }
+  .chart .plotFoot .scaleMessage {
+    display: none;
+  }
+}
+@container (max-width:390px) {
+  .studyTimes {
+    gap: 1px;
+  }
+  .studyTimes button {
+    font-size: 0.82rem;
+    padding-inline: 2px;
+  }
+  .chart .plotLegend {
+    gap: 4px 9px;
+  }
+  .chart .plotLegend .referenceKey i {
+    width: 12px;
+  }
+  .chart .plotLegend button {
+    font-size: 0.85rem;
+  }
+  .desk .analysis .chart {
+    gap: 6px;
+    padding: 9px;
+  }
+  .chart .navigator .resetView {
+    padding-inline: 6px;
+  }
+  .chart .navigator button {
+    width: 30px;
+  }
+}
+@media (max-height: 680px) {
+  .desk .analysis .chart {
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .rangeBar {
+    padding-top: 6px;
+  }
+  .desk .analysis .chart .plot {
+    min-height: 146px;
+  }
+  .chart .plotFoot {
+    display: none;
+  }
+  .statistics {
+    min-height: 27px;
+  }
+}
+@media (max-width: 740px) and (min-height: 526px) {
+  .desk[data-page='study'] {
+    --sheet: clamp(150px, 28dvh, 252px);
+  }
+  .desk .analysis .chart .plot {
+    min-height: 158px;
+  }
+  .desk .analysis .chart {
+    gap: 6px;
+  }
+  .desk[data-page='study'].folded .chart .navigator {
+    padding-left: 41px;
+  }
+  .chart .plotFoot {
+    display: none;
+  }
+}
+@media (max-height: 610px) {
+  .chart .navigator {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    background: #091a26;
+    box-shadow: 0 6px 0 6px #091a26;
+  }
+}
+
+.chart .plotLegend .yScale {
+  border: 1px solid #9acdef2a;
+  border-radius: 8px;
+  padding: 2px 8px;
+  line-height: 1.25;
+  color: #b2cbd9;
+  font-size: 0.86rem;
+}
+.chart .plotLegend .yScale[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+  color: var(--readout);
+}
+.chart .plotLegend .yScale:hover {
+  color: white;
+  border-color: #9acdef67;
+}
+.chart .plotLegend .coverage {
+  display: flex;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rangeBar .timeSpan {
+  margin-inline: auto;
+  text-align: center;
+}
+@container (max-width:665px) {
+  .studyTimes button {
+    padding-inline: 6px;
+  }
+  .chart .plotLegend .coverage {
+    font-size: 0.81rem;
+    gap: 4px;
+  }
+}
+@container (max-width:605px) {
+  .studyTimes button {
+    padding-inline: 3px;
+  }
+  .chart .plotLegend .yScale {
+    font-size: 0.8rem;
+    padding: 1px 5px;
+    gap: 4px;
+  }
+  .plotLegend .limitKey span {
+    display: inline;
+    font-size: 0.77rem;
+  }
+  .chart .navigator {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
+    background: #091a26;
+    box-shadow: 0 6px 0 6px #091a26;
+  }
+  .statistics {
+    gap: 6px 16px;
+    scroll-snap-type: x proximity;
+  }
+  .statistics > * {
+    scroll-snap-align: start;
+  }
+  .chart .plotLegend {
+    font-size: 0.82rem;
+  }
+}
+@container (max-width:390px) {
+  .studyTimes button {
+    padding-inline: 1px;
+  }
+  .chart .plotLegend .yScale svg {
+    display: none;
+  }
+  .plotLegend .limitKey span {
+    display: none;
+  }
+}
+
+/* Both value plots use one time scale and identical horizontal insets.
+   The selected value band stays on the overview when the main axis changes. */
+.chart .plotLegend .verticalToggle {
+  background: color-mix(in srgb, var(--accent) 7%, #0c2130);
+  border: 1px solid color-mix(in srgb, var(--accent) 31%, transparent);
+  color: var(--readout);
+  border-radius: 8px;
+  font-size: 0.86rem;
+  padding: 3px 9px;
+}
+.chart .plotLegend .verticalToggle[aria-pressed='true'] {
+  color: #e2f5ff;
+  border-color: color-mix(in srgb, var(--accent) 56%, transparent);
+  background: color-mix(in srgb, var(--accent) 17%, #102738);
+}
+.verticalToggle svg.lucide,
+.exitVertical svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.valueAxis {
+  position: absolute;
+  inset-inline-start: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+  transition: background-color 160ms var(--ease);
+  user-select: none;
+}
+.valueAxis svg.lucide {
+  position: absolute;
+  left: -5px;
+  top: 32%;
+  width: 14px;
+  height: 18px;
+  color: var(--readout);
+  opacity: 0;
+}
+.valueAxis:is(:hover, :active) {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+.valueAxis:is(:hover, :active) svg.lucide {
+  opacity: 0.88;
+}
+.valuePreview {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  border-block: 1.5px solid var(--readout);
+  pointer-events: none;
+}
+.valuePreview bdi {
+  font:
+    600 0.875rem Inter,
+    sans-serif;
+  background: #092334;
+  border: 1px solid var(--readout);
+  color: var(--readout);
+  padding: 4px 10px;
+  border-radius: 7px;
+}
+.desk .analysis[data-vertical='true'] .chart {
+  gap: clamp(6px, 0.95vh, 12px);
+  padding-block: clamp(10px, 1.6vh, 20px);
+}
+.verticalStudy {
+  flex: none;
+  min-width: 0;
+  position: relative;
+  border-block: 1px solid #9bc8dd20;
+  background: linear-gradient(175deg, #152f40b0, #0c20308c);
+  border-radius: 10px;
+  padding-top: 6px;
+  margin-inline: -3px;
+}
+.verticalTools,
+.verticalModes,
+.offCounts {
+  display: flex;
+  align-items: center;
+}
+.verticalTools {
+  gap: clamp(8px, 1.4vw, 24px);
+  padding-inline: 8px;
+  font-size: 0.875rem;
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.verticalModes {
+  padding: 2px;
+  background: #051620a6;
+  border: 1px solid #9bc6d424;
+  border-radius: 9px;
+}
+.verticalTools button {
+  min-height: 28px;
+  gap: 6px;
+  border-radius: 6px;
+  min-width: 0;
+  font-size: 0.875rem;
+  padding: 3px 12px;
+  color: #b9d0db;
+  white-space: nowrap;
+}
+.verticalTools button:hover {
+  background: #9bd9f00e;
+  color: white;
+}
+.verticalTools button[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--accent) 16%, #0c1f2d);
+  color: var(--readout);
+  box-shadow: inset 0 1px 0 #ffffff1c;
+}
+.verticalTools .focusValues,
+.offCounts bdi {
+  color: var(--readout);
+  font-family: Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.offCounts {
+  gap: 10px;
+  font-size: 0.8rem;
+}
+.offCounts bdi {
+  color: #c2d9e9;
+  font-weight: 500;
+}
+.verticalTools .exitVertical {
+  margin-inline-start: auto;
+  padding-inline: 8px;
+}
+.valueOverview {
+  width: 100%;
+  height: 114px;
+  font-family: Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  display: block;
+  touch-action: none;
+  user-select: none;
+  overflow: visible;
+  cursor: ns-resize;
+  outline: none;
+}
+.valueOverview [data-handle='pan'] {
+  cursor: grab;
+}
+.valueOverview [data-handle='pan']:active {
+  cursor: grabbing;
+}
+.valueOverview [data-handle]:focus-visible {
+  outline: none;
+}
+.valueOverview [data-handle]:is(:hover, :focus-visible) .valueGrip {
+  stroke: white;
+  stroke-width: 2;
+}
+.valueOverview [data-handle]:focus-visible .bandSurface {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.analysis[data-vertical='true'] .chart .plot {
+  min-height: 210px;
+}
+.analysis[data-vertical='true'] .chart .plotFoot {
+  font-size: 0.85rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion-level='still']) .verticalStudy {
+    animation: studyIn 0.26s var(--ease) backwards;
+  }
+}
+@keyframes studyIn {
+  from {
+    opacity: 0.36;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-height: 820px) {
+  .desk .analysis[data-vertical='true'] .chart {
+    gap: 6px;
+    padding-block: 10px;
+  }
+  .analysis[data-vertical='true'] .plotFoot {
+    display: none;
+  }
+  .analysis[data-vertical='true'] .plotIcon {
+    width: 40px;
+    height: 40px;
+  }
+  .analysis[data-vertical='true'] .rangeBar {
+    padding-top: 6px;
+  }
+  .analysis[data-vertical='true'] .valueOverview {
+    height: 100px;
+  }
+  .analysis[data-vertical='true'] .plotHeader .switch button {
+    height: 34px;
+  }
+}
+@container (max-width:740px) {
+  .verticalTools {
+    gap: 5px 10px;
+    padding-inline: 6px;
+  }
+  .verticalTools button {
+    font-size: 0.84rem;
+    padding-inline: 7px;
+  }
+  .verticalTools .focusValues {
+    font-size: 0.84rem;
+  }
+  .chart .plotLegend .verticalToggle {
+    font-size: 0.82rem;
+    padding-inline: 6px;
+  }
+  .chart .plotLegend .coverage {
+    font-size: 0.8rem;
+  }
+  .chart .plotLegend {
+    gap: 4px 10px;
+  }
+}
+@container (max-width:570px) {
+  .verticalTools {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 4px;
+    align-items: center;
+  }
+  .verticalTools .verticalModes {
+    justify-self: start;
+  }
+  .verticalTools .exitVertical {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .verticalTools .focusValues {
+    justify-self: start;
+    margin-right: 7px;
+  }
+  .verticalTools .offCounts {
+    justify-self: end;
+    padding-left: 6px;
+  }
+  .desk .analysis[data-vertical='true'] .chart {
+    padding: 9px;
+    gap: 6px;
+  }
+  .analysis[data-vertical='true'] .plotLegend .coverage {
+    margin: 0;
+  }
+  .analysis[data-vertical='true'] .plotLegend .verticalToggle {
+    display: none;
+  }
+  .valueAxis svg.lucide {
+    display: none;
+  }
+  .analysis[data-vertical='true'] .chart .statistics {
+    flex-wrap: wrap;
+    gap: 2px 14px;
+    overflow: visible;
+    justify-content: space-between;
+    padding-bottom: 0;
+  }
+  .analysis[data-vertical='true'] .statistics button {
+    padding-block: 3px;
+  }
+  .analysis[data-vertical='true'] .statistics > * {
+    font-size: 0.82rem;
+    gap: 5px;
+  }
+  .analysis[data-vertical='true'] .statistics bdi {
+    font-size: 0.82rem;
+  }
+}
+@container (max-width:340px) {
+  .verticalTools button {
+    padding-inline: 4px;
+    font-size: 0.8rem;
+  }
+  .verticalTools .exitVertical svg.lucide {
+    display: none;
+  }
+  .chart .plotLegend .verticalToggle {
+    gap: 3px;
+  }
+}
+@media (max-height: 650px) {
+  .analysis[data-vertical='true'] .valueOverview {
+    height: 90px;
+  }
+  .desk .analysis[data-vertical='true'] .chart .plot {
+    min-height: 164px;
+  }
+}
+
+.plot .traceTip[data-brief] {
+  padding: 6px 10px;
+  gap: 2px;
+  transition: none;
+}
+.plot .traceTip[data-brief='tiny'] > small {
+  display: none;
+}
+.plot .traceTip[data-brief] header {
+  font-size: 0.78rem;
+}
+.plot .traceTip[data-brief] strong {
+  font-size: 0.98rem;
+}
+.plot .traceTip[data-brief] div > span {
+  font-size: 0.8rem;
+}
+.plot .traceTip[data-brief] small {
+  line-height: 1.25;
+}
+@container (max-width:400px) {
+  .edgeMarks path {
+    stroke-width: 1.5px;
+  }
+}
+
+/* Keep selection visible while leaving the trace available for comparison.
+   Hover or keyboard navigation restores the full, contextual reading. */
+.plot .traceTip[data-pinned='true']:has(header) {
+  padding: 6px 10px;
+  gap: 2px;
+  border-radius: 10px;
+  background: #102836f5;
+  box-shadow: 0 3px 12px #010a1555;
+  backdrop-filter: none;
+}
+.plot .traceTip[data-pinned='true']:has(header) > small {
+  display: none;
+}
+.plot .traceTip[data-pinned='true'] strong {
+  font-size: 1rem;
+}
+.offCounts span {
+  color: #b1c9d6;
+}
+.offCounts {
+  gap: 6px;
+  white-space: nowrap;
+}
+.verticalTools .focusValues {
+  font-size: 0.88rem;
+}
+@container (max-width: 725px) {
+  .offCounts span {
+    display: none;
+  }
+}
+@container (max-width: 570px) {
+  .verticalTools .focusValues {
+    font-size: 0.8rem;
+    margin-right: 4px;
+  }
+  .verticalTools button {
+    padding-inline: 6px;
+  }
+  .verticalTools .verticalModes {
+    max-width: 100%;
+  }
+  .verticalTools .offCounts {
+    gap: 5px;
+    font-size: 0.76rem;
+  }
+}
+
+/* Reserve space for both axes and the time navigator on smaller screens.
+   A short viewport can scroll naturally without controls covering a tick. */
+@media (max-height: 742px) {
+  .desk .analysis[data-vertical='true'] .chart {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .analysis[data-vertical='true'] .rangeBar {
+    padding-top: 3px;
+  }
+  .analysis[data-vertical='true'] .verticalStudy {
+    padding-top: 3px;
+  }
+  .analysis[data-vertical='true'] .valueOverview {
+    height: 88px;
+  }
+  .desk .analysis[data-vertical='true'] .chart .plot {
+    min-height: 150px;
+  }
+  .analysis[data-vertical='true'] .chart .statistics {
+    min-height: 26px;
+  }
+  .analysis[data-vertical='true'] .chart .navigator button,
+  .analysis[data-vertical='true'] .chart .overview {
+    height: 34px;
+  }
+}
+@media (max-height: 685px) {
+  .desk .analysis[data-vertical='true'] .chart .plot {
+    min-height: 144px;
+  }
+  .chart .navigator {
+    position: static;
+    box-shadow: none;
+    background: none;
+  }
+  .analysis[data-vertical='true'] .plotHeader .switch button {
+    height: 30px;
+  }
+}
+@media (max-width: 740px) and (max-height: 770px) {
+  .desk .analysis[data-vertical='true'] .chart {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .desk .analysis[data-vertical='true'] .chart .plot {
+    min-height: 144px;
+  }
+  .analysis[data-vertical='true'] .valueOverview {
+    height: 84px;
+  }
+}
+
 /* On short phones the legend and the comparison keys need the footer's space.
    Without it the keys cover the button that turns the comparison off. */
 @media (max-width: 740px) and (min-height: 611px) and (max-height: 685px) {

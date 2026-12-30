@@ -15,7 +15,7 @@ import { sharedIcon } from '../ui/transition'
 import { Glyph } from '../ui/common'
 import { catalog, levelText, display, type Category, type Level } from '../config/catalog'
 import type { Incident, Summary } from './contract'
-import { hourlyClock, dateKey, dayTitle, duration } from '../insights/time'
+import { hourlyClock, dateKey, dayTitle, recentPeriod } from '../insights/time'
 type Info = { summary: Summary; minutes: number; available: boolean }
 type Select = (id: string) => void
 export function Launcher({ summary, minutes, available, choose }: Info & { choose: Select }) {
@@ -58,7 +58,7 @@ export function Launcher({ summary, minutes, available, choose }: Info & { choos
     <section className="launcher">
       <div className="launcherHead">
         <h2>ניתוח לפי קטגוריה</h2>
-        <small>התרעות לפי שעה · {duration(minutes)}</small>
+        <small>התרעות לפי שעה {recentPeriod(minutes)}</small>
       </div>
       <div className="launchMiddle">
         <div className="appMatrix">{catalog.map(tile)}</div>
@@ -152,7 +152,7 @@ export function Feed({
         <h2 id="feed-title" title={category ?? 'כל הקטגוריות'}>
           {category ?? 'כל הקטגוריות'}
         </h2>
-        <small title="הרשימה מציגה את כל טווח השעון">{duration(minutes)} אחורה</small>
+        <small title="הרשימה כוללת את כל התקופה שנבחרה בשעון">{recentPeriod(minutes)}</small>
       </div>
       <div className="feedToggle" role="group" aria-label="תוכן הרשימה">
         <button aria-controls="feed-list" aria-pressed={!browse} onClick={() => switchTo('alerts')}>
@@ -172,7 +172,7 @@ export function Feed({
         tabIndex={-1}
         role="region"
         aria-label={
-          (browse ? 'כל המדידות' : 'התרעות') + ' · ' + duration(minutes) + ' אחורה, מהחדש לישן'
+          (browse ? 'כל המדידות' : 'התרעות') + ' ' + recentPeriod(minutes) + ', מהחדש לישן'
         }
         onKeyDown={navigateRows}
         className="scroll feedItems"
@@ -276,9 +276,15 @@ export function Feed({
                   {active && (
                     <div className="inlineDetail">
                       <p>
-                        הסף לשעה זו הוא{' '}
-                        <bdi dir="ltr">{display(p.def.limits[p.severity - 1], p.def.unit)}</bdi>.{' '}
-                        {p.checks === 1 ? 'בוצעה בדיקה אחת.' : 'בוצעו ' + p.checks + ' בדיקות.'}
+                        סף ההתרעה הוא <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>.
+                        {p.severity > 1 && (
+                          <>
+                            {' '}
+                            {levelText[p.severity]} מתחילה ב־
+                            <bdi dir="ltr">{display(p.def.limits[p.severity - 1], p.def.unit)}</bdi>
+                            .
+                          </>
+                        )}
                       </p>
                       <div>
                         <button onClick={() => details(p)}>

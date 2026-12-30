@@ -45,7 +45,7 @@ export function closestTrack(tracks: Track[], frame: Frame, hour: number, y: num
   for (const track of tracks) {
     const sample = atHour(track, hour)
     if (!sample) continue
-    const dy = Math.abs(frame.y(sample.value) - y)
+    const dy = Math.abs(frame.pin(sample.value) - y)
     if (dy < distance) {
       nearestSample = sample
       distance = dy

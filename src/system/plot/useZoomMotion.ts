@@ -1,45 +1,69 @@
+import { listenMotion } from '../../ui/preference'
+import { localReveal, noteZoom, reducedMotion } from '../../ui/motion'
 import { useLayoutEffect, useRef, type RefObject } from 'react'
-import { clamp, lengthOf, type WindowHours } from './model'
+import type { WindowHours } from './model'
+import type { VerticalRequest } from './vertical'
 
-// Zoom has its own short animation. It does not snapshot the entire page,
-// restart the long pen animation or interpolate values between observations.
-export function useZoomMotion(plot: RefObject<HTMLDivElement | null>, view: WindowHours) {
-  const queued = useRef<{ from: WindowHours; to: WindowHours } | undefined>(undefined)
+type Plot = RefObject<HTMLDivElement | null>
+// Reveal the new scale without moving any reading off its time coordinate.
+// The crosshair, marks, histogram and both axes use the new frame immediately.
+function reveal(plot: Plot) {
+  const layer = plot.current?.querySelector<SVGGElement>('.plotData')
+  if (!layer || document.hidden || reducedMotion()) return
+  let cancel: () => void
+  try {
+    const animation = layer.animate([{ opacity: 0.48 }, { opacity: 1 }], {
+      duration: 240,
+      easing: 'cubic-bezier(.18,.76,.3,1)',
+    })
+    cancel = () => animation.cancel()
+    noteZoom('הנפשת SVG')
+  } catch {
+    cancel = localReveal(layer, 'zoom')
+  }
+  const off = listenMotion(() => {
+    if (reducedMotion()) cancel()
+  })
+  return () => {
+    off()
+    cancel()
+  }
+}
+
+export function useZoomMotion(plot: Plot, view: WindowHours) {
+  const queued = useRef<WindowHours | undefined>(undefined)
   useLayoutEffect(() => {
-    const job = queued.current
+    const target = queued.current
     queued.current = undefined
-    const layer = plot.current?.querySelector<SVGGElement>('.plotData')
-    if (
-      !job ||
-      !layer?.animate ||
-      document.hidden ||
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ||
-      view.from !== job.to.from ||
-      view.to !== job.to.to
-    )
-      return
-    const inward = lengthOf(job.to) < lengthOf(job.from)
-    const small = inward ? job.to : job.from
-    const large = inward ? job.from : job.to
-    const pos = ((small.from + small.to) * 0.5 - large.from) / Math.max(1, large.to - large.from)
-    const origin = clamp(pos, 0, 1) * 100 + '% 50%'
-    const scale = inward ? 0.91 : 1.06
-    try {
-      const animation = layer.animate(
-        [
-          { transformOrigin: origin, transform: 'scaleX(' + scale + ')', opacity: 0.32 },
-          { transformOrigin: origin, transform: 'scaleX(1)', opacity: 1 },
-        ],
-        { duration: 310, easing: 'cubic-bezier(.16,.78,.22,1)' },
-      )
-      return () => animation.cancel()
-    } catch {
-      // Older engines can expose animate() but reject SVG transforms.
-      // The requested viewport is already committed and remains interactive.
-      return
-    }
+    if (target && target.from === view.from && target.to === view.to) return reveal(plot)
   }, [view, plot])
   return (to: WindowHours, tracking: boolean) => {
-    queued.current = tracking ? undefined : { from: view, to }
+    queued.current = tracking ? undefined : to
   }
+}
+
+// A preset changes the scale once. Scrubbing the handles is direct manipulation
+// and never starts an animation. Data refreshes leave the chosen mode alone.
+export function useValueMotion(
+  plot: Plot,
+  request: VerticalRequest | null,
+  sqrt: boolean,
+  hist: boolean,
+) {
+  const mode = hist
+    ? 'histogram'
+    : request === null
+      ? sqrt
+        ? 'root'
+        : 'linear'
+      : typeof request === 'object'
+        ? 'manual'
+        : request
+  const last = useRef(mode)
+  useLayoutEffect(() => {
+    const from = last.current
+    last.current = mode
+    if (from !== mode && from !== 'histogram' && mode !== 'histogram' && mode !== 'manual')
+      return reveal(plot)
+  }, [mode, plot])
 }

@@ -18,7 +18,9 @@ export function Guide({
   const { data, failed, retry } = useProtocol()
   return (
     <Modal title={item ? 'פרטי החריגה' : 'תו״ל תקשורת'} close={close}>
-      {expired && <p role="status">השעה שנבחרה כבר אינה בחלון הזמן. ניתן להרחיב אותו בשעון.</p>}
+      {expired && (
+        <p role="status">השעה שנבחרה מחוץ לטווח המוצג. אפשר להרחיב את הטווח בעזרת השעון.</p>
+      )}
       {failedSync && item && (
         <p role="alert">העדכון האחרון נכשל. אלו פרטי הבדיקה האחרונה שהתקבלה.</p>
       )}
@@ -35,7 +37,7 @@ export function Guide({
           <dl>
             {[
               ['שיא שעתי', display(item.peak, item.def.unit)],
-              ['סף החומרה', display(item.def.limits[item.severity - 1], item.def.unit)],
+              ['סף התרעה', display(item.def.limits[0], item.def.unit)],
               ['ממוצע שעתי', display(item.total / item.checks, item.def.unit)],
               ['מספר בדיקות', item.checks],
             ].map(([label, val]) => (
@@ -45,6 +47,12 @@ export function Guide({
               </div>
             ))}
           </dl>
+          {item.severity > 1 && (
+            <p className="severityThreshold">
+              {levelText[item.severity]} מתחילה ב־
+              <bdi dir="ltr">{display(item.def.limits[item.severity - 1], item.def.unit)}</bdi>.
+            </p>
+          )}
         </section>
       )}
       {failed ? (

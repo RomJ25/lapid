@@ -1,0 +1,1768 @@
+diff --git a/README.md b/README.md
+index 31bcab51d93dfdfa6a2793f5dcf0b0eabc4e8072..a6bf2864e4d57b591d028953cfac8a2a56c3221f 100644
+--- a/README.md
++++ b/README.md
+@@ -2,14 +2,37 @@
+ 
+ יישום React ו־TypeScript בעברית, עם שרת HTTP ובסיס נתונים. במסך המפה מופיע תבליט של רצועת עזה עם גבולות אזרחיים ושמות בעברית. מסך הניתוח מציג את תקינות היישום על סמך בדיקות שהשרת מבצע בפועל. אין מחולל אירועים, העלאת קבצים מהממשק או שמירה של פרטי משתמש. מדדי המערכת נפרדים מהגאוגרפיה.
+ 
++## בדיקת מדידות בגרסה 21
++
++במסך הניתוח בחרו ״זמן תגובה״ ועברו עם הסמן על נקודה. השיא הוא הבדיקה הגבוהה ביותר באותה שעה. הממוצע מחושב מכל הבדיקות באותה שעה. ההפרש מציין את השינוי בשיא לעומת השעה הקודמת. אם חסרה מדידה בשעה הקודמת, ההפרש לא יוצג.
++
++המספר באחוזים מציין את חלקו של השיא מסף ההתרעה. סף של 250 מילישניות ושיא של 500 מילישניות נותנים 200% מהסף. החל מ־700 מילישניות ההתרעה בקטגוריה זו מוגדרת חמורה, והחל מ־2,000 מילישניות היא קריטית. הספים מוגדרים ב־`src/config/catalog.ts`. ייתכן שיא מעל הטווח האופייני שעדיין נמצא מתחת לסף ההתרעה.
++
++כשסוגרים את פרטי ההתרעה נשאר סימון קטן של המדידה שנבחרה. הציבו את הסמן על הנקודה בגרף או עברו בין השעות במקשי החצים כדי לקרוא את הפרטים. בעת שינוי קנה המידה הסימון והקו נשארים על ציר הזמן המתאים להם.
++
++למעבר מגרסה 11 לגרסה 19 ולשילוב השינויים עד גרסה 21 עיינו בקובץ `Review/Merge/START-HERE.md` שבחבילת ההורדה. הוא כולל מיפוי קבצים, חוזה הנתונים, פקודות החלה ובדיקות קבלה.
++
++### בדיקה חוזרת ב־Chromium
++
++לאחר `npm ci` הריצו `npm run verify` ו־`npm run test:review`. בדיקת הדפדפן היא שלב נוסף למפתחים. היא משתמשת ב־Playwright מקומי ופותחת את `artifacts/Graph-Review.html` ללא חיבור רשת. אפשר להתקין את כלי הבדיקה בלי לשנות את קובץ הנעילה של היישום.
++
++```bash
++npm install --no-save --package-lock=false playwright@1.62.1
++npx playwright install chromium
++npm run test:analyst
++```
++
++אם Chromium כבר מותקן, אפשר להגדיר את `CHROMIUM_PATH` כנתיב לקובץ ההפעלה שלו ולדלג על התקנת הדפדפן. הבדיקה משווה את הגרף, הטבלה, הסיכומים וקובץ ה־CSV בנתוני ההמחשה הקבועים. היא כוללת גרירה, ניווט במקלדת, מסכים קצרים, השוואת ארבע קטגוריות, בדיקה בהאטת מעבד והפחתת תנועה. אם משנים את סדרת הבדיקה או את הקטלוג, יש לעדכן את התוצאות הצפויות בקובץ `tests/analyst.browser.mjs`.
++
++
+ ## מיקוד אנכי בגרסה 20
+ 
+ פתחו את ״ניתוח״ ובחרו קטגוריה. בגרף המגמה לחצו על **מיקוד אנכי**, הקישו V כשהמיקוד בגרף או גררו לאורך הציר המספרי שמשמאל. הדף המקומי `Review/Graph-Review.html` נפתח ישירות עם דוגמה של יממה במצב זה. ביישום הרגיל המיקוד כבוי בתחילת העבודה.
+ 
+ - הגרף העליון מציג את כל השיאים במקטע הזמן הנוכחי, מסולם שמתחיל באפס. הרצועה הכחולה מסמנת את הערכים שמופיעים בהגדלה למטה. לשני הגרפים אותו ציר זמן. במעבר על מדידה בגרף התחתון נראית הנקודה באותה שעה גם בגרף העליון.
+ - הגרף התחתון מציג את הטווח שבחרתם בציר אנכי ליניארי. חצים בשולי הגרף מציינים שיאים מעבר לטווח. בתצוגה צפופה חץ אחד יכול לייצג כמה שעות קרובות. המונים ליד הטווח כוללים כל שעה עם מדידה, ובתצוגה המשולבת הם מתייחסים לשיא היחסי הגבוה ביותר בשעה. הסיכומים, ההתפלגות, הטבלה והייצוא כוללים גם את המדידות שמחוץ לרצועה.
+-- **מרכז הנתונים** מתאים את הציר לשיאים במקטע הזמן הגלוי. נקודות המוצא הן אחוזונים 10 ו־90 באינטרפולציה ליניארית, עם שוליים ועיגול כלפי חוץ. זהו חישוב לצורך התצוגה. הוא נפרד מהטווח האופייני לפי שעה ומהגדרת ההתרעות. **סביב הסף** מציג 75% עד 125% מהסף הראשון. בתצוגה המשולבת 100% מציין את הסף של כל קטגוריה.
+-- הזיזו את הרצועה למעלה ולמטה, גררו ידית או סמנו טווח חדש. במקלדת עברו עם Tab לידית ולחצו על החצים מעלה ומטה. Shift מגדיל את הצעד. Home ו־End מגיעים לקצה. ברענון שוטף נשמרת בחירה ידנית ביחידות המקור. החלפת קטגוריה או טווח השעון מחזירה מיקוד ידני למרכז הנתונים. הגדלת מקטע זמן עם הנווט נפרדת מבחירת הערכים.
++- **מיקוד אוטומטי** מתאים את הציר לשיאים במקטע הזמן הגלוי. נקודות המוצא הן אחוזונים 10 ו־90 באינטרפולציה ליניארית, עם שוליים ועיגול כלפי חוץ. זהו חישוב לצורך התצוגה. הוא נפרד מהטווח האופייני לפי שעה ומהגדרת ההתרעות. **סביב הסף** מציג 75% עד 125% מהסף הראשון. בתצוגה המשולבת 100% מציין את הסף של כל קטגוריה.
++- הזיזו את הרצועה למעלה ולמטה, גררו ידית או סמנו טווח חדש. במקלדת עברו עם Tab לידית ולחצו על החצים מעלה ומטה. Shift מגדיל את הצעד. Home ו־End מגיעים לקצה. ברענון שוטף נשמרת בחירה ידנית ביחידות המקור. החלפת קטגוריה או טווח השעון מחזירה את הציר למיקוד אוטומטי. הגדלת מקטע זמן עם הנווט נפרדת מבחירת הערכים.
+ - **כל הערכים**, לחיצה כפולה על הגרף העליון או Escape מחזירים את קנה המידה הקודם בלי לשנות את מקטע הזמן. הקשה על 0 כשהמיקוד בגרף מאפסת את שני הצירים. ״כל הטווח״ בנווט התחתון מאפס את הזמן בלבד. מעבר להתפלגות משעה את המיקוד האנכי. כשחוזרים למגמה, הבחירה חוזרת.
+ - במסך צר וגבוה הרשימה מתקפלת בזמן המיקוד כדי לפנות מקום לשני הגרפים. כפתור הרשימה פותח אותה שוב. ערכי המקור ומספר הבדיקות זמינים גם בלחיצה על השעה.
+ 
+@@ -19,7 +42,7 @@
+ 
+ ## ניתוח מדידות בגרסה 19
+ 
+-1. **בחירת תקופה.** מעל הגרף מופיעים קיצורים לשלוש שעות, יום, שבוע, חודש וחצי שנה. הם מעדכנים גם את השעון הכללי ואת הרשימה. בשעון אפשר לבחור טווחי ביניים. ״התאמה לנתונים״ ממקדת את המדידות הקיימות כשבתחילת הטווח או בסופו חסרות מדידות. קווים אלכסוניים מסמנים שעות חסרות. אפס הוא ערך שנמדד.
++1. **בחירת תקופה.** מעל הגרף מופיעים קיצורים לשלוש שעות, יום, שבוע, חודש וחצי שנה. הם מעדכנים גם את השעון הכללי ואת הרשימה. בשעון אפשר לבחור טווחי ביניים. ״מיקוד בשעות שנמדדו״ ממקדת את המדידות הקיימות כשבתחילת הטווח או בסופו חסרות מדידות. קווים אלכסוניים מסמנים שעות חסרות. אפס הוא ערך שנמדד.
+ 2. **בדיקה מקרוב.** גררו על פני המגמה כדי לבחור מקטע. בהגדלה השתמשו במינוס כדי להתרחק, בחץ המעוגל כדי לחזור צעד אחד או ב״כל הטווח״ כדי לראות שוב את מלוא התקופה. לחיצה נוספת על מינוס כשהתקופה כולה מוצגת מרחיבה את השעון לקיצור הבא, עד שישה חודשים. הגלגלת מוגבלת לטווח השעון. כשהמסך קצר ויש גלילה אנכית, התמקדו בגרף לפני השימוש בגלגלת.
+ 3. **בחינת השיא.** לחצו על ערך השיא מתחת לגרף כדי להתמקד בשעה ובסביבתה, עד 24 שעות. חציון, אחוזון 95 ומספר השעות שהגיעו לסף מחושבים מחדש עבור המקטע המוצג. המונים בסרגל הצד ממשיכים לתאר את טווח השעון. לחצו על ״ציר ליניארי״ למעבר לסולם שורש ריבועי כששיא קיצוני מקשה להבחין בהבדלים קטנים. הערכים, ספי ההתרעות והייצוא נשארים ביחידות המקור. ההתפלגות תמיד ליניארית.
+ 4. **השוואה להיסטוריה.** בקטגוריה אחת אפשר להציג טווח אופייני של שיאים באותה שעה מקומית ב־28 הימים הקודמים. נדרשים לפחות שבעה ימים שנמדדו. הגבולות הם אחוזונים 10 ו־90. גם אחוזון 95 מחושב בשיטת הדירוג הקרוב, בעיגול הדירוג כלפי מעלה. במעבר לשעון חורף שתי המדידות נשמרות, ולייחוס ביום הבא נלקח השיא הגבוה יותר בשעה החוזרת. אם אין די היסטוריה, הטווח לא יוצג. זהו כלי תיאורי בלבד. ההתרעות נשארות תלויות בספים שבקטלוג.
+diff --git a/package-lock.json b/package-lock.json
+index 5af4474d98dff46edac7bf284a90358cac9fef7b..0dee0d947b90025d51db1187fb684baad890229b 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "halapid",
+-  "version": "20.0.0",
++  "version": "21.0.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "halapid",
+-      "version": "20.0.0",
++      "version": "21.0.0",
+       "dependencies": {
+         "lucide-react": "0.468.0",
+         "react": "^19.2.3",
+diff --git a/package.json b/package.json
+index f0e2d509622da7de7da6f6044474f3d4aee94fb7..8cfcd579e03d26d13d4360d4a07d1b1fe31065ae 100644
+--- a/package.json
++++ b/package.json
+@@ -1,6 +1,6 @@
+ {
+   "name": "halapid",
+-  "version": "20.0.0",
++  "version": "21.0.0",
+   "private": true,
+   "type": "module",
+   "engines": {
+@@ -13,6 +13,7 @@
+     "build": "npm run typecheck && node --experimental-strip-types scripts/build.mjs && node scripts/validate-artifact.mjs && node --experimental-strip-types scripts/smoke.mjs && node scripts/package.mjs",
+     "start": "node scripts/start.mjs",
+     "preview": "node scripts/start.mjs",
++    "test:analyst": "node tests/analyst.browser.mjs",
+     "test:ui": "node --experimental-strip-types --test tests/ui.integration.mjs",
+     "verify": "npm test && npm run build && npm run test:ui",
+     "review": "node --experimental-strip-types tests/review.mjs",
+diff --git a/src/config/catalog.ts b/src/config/catalog.ts
+index ff1b714a8a983bc51b400c67b6b73bbc90d73636..3572c656f1da0f0cc9a954f2557660a97baa75eb 100644
+--- a/src/config/catalog.ts
++++ b/src/config/catalog.ts
+@@ -18,8 +18,8 @@ export const catalog: readonly Category[] = [
+     metric: 'databaseMs',
+     unit: 'ms',
+     limits: [250, 700, 2000],
+-    issue: 'קריאה איטית מבסיס הנתונים',
+-    description: 'הזמן שנדרש לשרת לקרוא את מצב הבדיקות השעתי מבסיס הנתונים.',
++    issue: 'זמן תגובה גבוה',
++    description: 'משך הזמן שנדרש לשרת לקרוא את נתוני הבדיקות מבסיס הנתונים.',
+   },
+   {
+     id: 'assets',
+@@ -28,7 +28,7 @@ export const catalog: readonly Category[] = [
+     metric: 'missingFilesPct',
+     unit: '%',
+     limits: [1, 10, 25],
+-    issue: 'קבצים חסרים בגרסה',
++    issue: 'חסרים קובצי מערכת',
+     description: 'שיעור קובצי הממשק, הגופנים והתמונות החסרים או הריקים בחבילת היישום.',
+   },
+   {
+diff --git a/src/insights/time.ts b/src/insights/time.ts
+index e3fe37c863d934ca6dbad52937c7e14f4f5875ff..f5a482ccf970395463915622db27523f604a250c 100644
+--- a/src/insights/time.ts
++++ b/src/insights/time.ts
+@@ -94,6 +94,20 @@ export function duration(n: number) {
+   if (n === 14 * DAY) return 'שבועיים'
+   return n / DAY + ' ימים'
+ }
++// Hebrew time spans used in a sentence, as opposed to the short clock labels.
++export function recentPeriod(n: number) {
++  if (n === 60) return 'בשעה האחרונה'
++  if (n === 120) return 'בשעתיים האחרונות'
++  if (n < DAY) return 'ב־' + n / 60 + ' השעות האחרונות'
++  if (n === DAY) return 'ביממה האחרונה'
++  if (n === 2 * DAY) return 'ביומיים האחרונים'
++  if (n === 7 * DAY) return 'בשבוע האחרון'
++  if (n === 14 * DAY) return 'בשבועיים האחרונים'
++  if (n < monthToken(1)) return 'ב־' + n / DAY + ' הימים האחרונים'
++  if (n === monthToken(1)) return 'בחודש האחרון'
++  if (n === monthToken(2)) return 'בחודשיים האחרונים'
++  return 'ב־' + n / monthToken(1) + ' החודשים האחרונים'
++}
+ export const compactDuration = duration
+ export function dialIndex(x: number, y: number) {
+   const angle = (Math.atan2(x, -y) * 180) / Math.PI
+diff --git a/src/styles/plot.css b/src/styles/plot.css
+index d46ad5623e1da328dc7ea8e7e2b9227fdf7e1dd9..98473df97d5da60458875445dcbb4299e6565ccc 100644
+--- a/src/styles/plot.css
++++ b/src/styles/plot.css
+@@ -206,9 +206,16 @@
+ .plotLegend .traceKey {
+   border-top: 2.5px solid var(--accent);
+ }
++.plotLegend .barKey,
+ .plotLegend .alertKey {
+-  border-top: 3px solid #ff9b63;
+-  border-radius: 2px;
++  width: 11px;
++  height: 11px;
++  border-radius: 3px;
++  box-shadow: inset 0 1px #ffffff45;
++  background: var(--accent);
++}
++.plotLegend .alertKey {
++  background: #ff9b63;
+ }
+ .traceKey:after {
+   content: '';
+@@ -344,7 +351,7 @@
+   line-height: 1.32;
+   white-space: nowrap;
+   /* A tip that swaps sides must not glide through the selected peak. */
+-  transition: top 100ms var(--ease);
++  transition: none;
+   animation: tipIn 0.17s var(--ease);
+ }
+ .traceTip header,
+@@ -550,11 +557,9 @@
+ }
+ @keyframes drawHours {
+   from {
+-    clip-path: inset(-10px 100% -10px -10px);
+-    opacity: 0.4;
++    opacity: 0.46;
+   }
+   to {
+-    clip-path: inset(-10px);
+     opacity: 1;
+   }
+ }
+@@ -576,11 +581,9 @@
+ }
+ @keyframes binsIn {
+   from {
+-    transform: scaleY(0.03);
+-    opacity: 0.24;
++    opacity: 0.52;
+   }
+   to {
+-    transform: scaleY(1);
+     opacity: 1;
+   }
+ }
+@@ -597,19 +600,19 @@
+ .plotData .penSweep,
+ .plotData .markerSweep {
+   transform-box: view-box;
+-  animation: drawHours var(--transition-sweep, 760ms) cubic-bezier(0.35, 0.18, 0.15, 1) backwards;
++  animation: drawHours var(--transition-sweep, 420ms) var(--ease) backwards;
+ }
+ .plotData .markerSweep {
+   animation-delay: 38ms;
+ }
+ .plotData .peakNote {
+-  animation: dotIn 230ms 710ms ease-out backwards;
++  animation: dotIn 200ms 135ms ease-out backwards;
+ }
+ 
+ .barLift {
+   transform-box: fill-box;
+   transform-origin: bottom;
+-  animation: binsIn 0.48s var(--ease) backwards;
++  animation: binsIn 0.24s var(--ease) backwards;
+ }
+ .plotData [data-layer='average'] {
+   animation: dotIn 0.26s var(--ease);
+@@ -967,7 +970,7 @@
+   }
+ }
+ :root {
+-  --lapid-plot: 20;
++  --lapid-plot: 21;
+ }
+ 
+ /* Time controls sit above the plot. The navigator below it only changes the
+@@ -1869,3 +1872,104 @@ dialog:has(.readingSheet) .modalBody {
+     stroke-width: 1.5px;
+   }
+ }
++
++/* Keep selection visible while leaving the trace available for comparison.
++   Hover or keyboard navigation restores the full, contextual reading. */
++.plot .traceTip[data-pinned='true']:has(header) {
++  padding: 6px 10px;
++  gap: 2px;
++  border-radius: 10px;
++  background: #102836f5;
++  box-shadow: 0 3px 12px #010a1555;
++  backdrop-filter: none;
++}
++.plot .traceTip[data-pinned='true']:has(header) > small {
++  display: none;
++}
++.plot .traceTip[data-pinned='true'] strong {
++  font-size: 1rem;
++}
++.offCounts span {
++  color: #b1c9d6;
++}
++.offCounts {
++  gap: 6px;
++  white-space: nowrap;
++}
++.verticalTools .focusValues {
++  font-size: 0.88rem;
++}
++@container (max-width: 725px) {
++  .offCounts span {
++    display: none;
++  }
++}
++@container (max-width: 570px) {
++  .verticalTools .focusValues {
++    font-size: 0.8rem;
++    margin-right: 4px;
++  }
++  .verticalTools button {
++    padding-inline: 6px;
++  }
++  .verticalTools .verticalModes {
++    max-width: 100%;
++  }
++  .verticalTools .offCounts {
++    gap: 5px;
++    font-size: 0.76rem;
++  }
++}
++
++/* Reserve space for both axes and the time navigator on smaller screens.
++   A short viewport can scroll naturally without controls covering a tick. */
++@media (max-height: 742px) {
++  .desk .analysis[data-vertical='true'] .chart {
++    gap: 4px;
++    padding-block: 6px;
++  }
++  .analysis[data-vertical='true'] .rangeBar {
++    padding-top: 3px;
++  }
++  .analysis[data-vertical='true'] .verticalStudy {
++    padding-top: 3px;
++  }
++  .analysis[data-vertical='true'] .valueOverview {
++    height: 88px;
++  }
++  .desk .analysis[data-vertical='true'] .chart .plot {
++    min-height: 150px;
++  }
++  .analysis[data-vertical='true'] .chart .statistics {
++    min-height: 26px;
++  }
++  .analysis[data-vertical='true'] .chart .navigator button,
++  .analysis[data-vertical='true'] .chart .overview {
++    height: 34px;
++  }
++}
++@media (max-height: 685px) {
++  .desk .analysis[data-vertical='true'] .chart .plot {
++    min-height: 144px;
++  }
++  .chart .navigator {
++    position: static;
++    box-shadow: none;
++    background: none;
++  }
++  .analysis[data-vertical='true'] .plotHeader .switch button {
++    height: 30px;
++  }
++}
++@media (max-width: 740px) and (max-height: 770px) {
++  .desk .analysis[data-vertical='true'] .chart {
++    gap: 4px;
++    padding-block: 6px;
++  }
++  .desk .analysis[data-vertical='true'] .chart .plot {
++    min-height: 144px;
++  }
++  .analysis[data-vertical='true'] .valueOverview {
++    height: 84px;
++  }
++}
+diff --git a/src/styles/workspace.css b/src/styles/workspace.css
+index d4b4a09a684dfb512ccf1f846db3d58c07ec90e0..cfd18e0313e4ed0738efc30ddd44f6bd6427d9ca 100644
+--- a/src/styles/workspace.css
++++ b/src/styles/workspace.css
+@@ -1,7 +1,7 @@
+ /* The header, map, study and list share the same outer guides. Offsets stay
+    relative to the available desk, including the offline banner and safe areas. */
+ :root {
+-  --lapid-workspace: 20;
++  --lapid-workspace: 21;
+   --workspace-gap: clamp(12px, 1.32vw, 24px);
+   --shell-edge: clamp(14px, 1.6vw, 28px);
+   --shell-radius: clamp(17px, 1.4vw, 24px);
+@@ -15,7 +15,7 @@
+   --header: clamp(74px, 8.9dvh, 94px);
+   --edge: 1px solid var(--panel-stroke);
+   --transition-in: 440ms;
+-  --transition-sweep: 760ms;
++  --transition-sweep: 420ms;
+ }
+ html,
+ body,
+@@ -396,7 +396,7 @@ body,
+ :root[data-motion='scene'] .desk {
+   view-transition-name: lapid-workspace;
+ }
+-:root[data-motion='plot'] .plot {
++:root[data-motion='plot'] .analysis .chart {
+   view-transition-name: lapid-plot;
+ }
+ :root[data-navigated] .desk > .analysis,
+@@ -957,12 +957,10 @@ dialog[open]::backdrop {
+ }
+ @keyframes lapidZoom {
+   from {
+-    opacity: 0.4;
+-    transform: scaleX(var(--zoom-scale));
++    opacity: 0.48;
+   }
+   to {
+     opacity: 1;
+-    transform: scaleX(1);
+   }
+ }
+ .lapidMotionProbe {
+@@ -980,8 +978,7 @@ dialog[open]::backdrop {
+   animation: lapidEntrance 275ms var(--ease) backwards;
+ }
+ .desk .plotData[data-lapid-reveal='zoom'] {
+-  transform-origin: var(--zoom-origin);
+-  animation: lapidZoom 310ms var(--ease) backwards;
++  animation: lapidZoom 240ms var(--ease) backwards;
+ }
+ dialog.motionCheck {
+   width: min(470px, 94vw);
+diff --git a/src/system/Chart.tsx b/src/system/Chart.tsx
+index edf947b954543228a91f86993c326bc1b421e66d..6f54ae2fea046e48287356ab1674395e026b030e 100644
+--- a/src/system/Chart.tsx
++++ b/src/system/Chart.tsx
+@@ -28,6 +28,7 @@ import { series, buckets, markerIndices, relative, type Sample } from './series'
+ import type { Incident, Summary, Row } from './contract'
+ import { frame, fit, lengthOf, scaleTop, clamp, pick, zoom, type WindowHours } from './plot/model'
+ import { Curves, Grid, Histogram, Target, Selection } from './plot/Marks'
++import { useValueMotion } from './plot/useZoomMotion'
+ import { usePlotDrag } from './plot/usePlotDrag'
+ import { Navigator } from './plot/Navigator'
+ import { BinInspector } from './plot/Inspector'
+@@ -172,6 +173,7 @@ export function Chart({
+   const high = scope?.bounds.high ?? yTop,
+     low = scope?.bounds.low ?? 0
+   const focused = !!scope
++  useValueMotion(ref, vertical, rootScale, hist)
+   useLayoutEffect(() => {
+     if (!focused || typeof window.matchMedia !== 'function') return
+     const media = window.matchMedia('(max-width: 740px) and (min-height: 526px)')
+@@ -506,13 +508,13 @@ export function Chart({
+               <p>
+                 {hist
+                   ? def
+-                    ? 'התפלגות השיאים'
+-                    : 'התפלגות השיא היחסי'
++                    ? 'התפלגות השיאים לפי שעה'
++                    : 'התפלגות השיאים ביחס לסף'
+                   : def
+                     ? 'מדידות לפי שעה'
+                     : comparing
+-                      ? 'שיא בכל קטגוריה ביחס לסף'
+-                      : 'שיא יחסי לפי שעה'}{' '}
++                      ? 'השיא בכל קטגוריה ביחס לסף שלה'
++                      : 'השיא ביחס לסף בכל שעה'}{' '}
+                 · <bdi dir="ltr">{unit}</bdi>
+               </p>
+             </div>
+@@ -555,7 +557,7 @@ export function Chart({
+           )}
+           {!comparing && (
+             <span>
+-              <i className="traceKey" />
++              <i className={hist ? 'barKey' : 'traceKey'} />
+               {hist
+                 ? 'מספר שעות'
+                 : stride > 1
+@@ -579,7 +581,7 @@ export function Chart({
+           {hasRefs && !hist && stride === 1 && (
+             <button
+               className="referenceKey"
+-              title="אחוזונים 10 עד 90 של השיא באותה שעה ב־28 הימים הקודמים, לפי 7 ימים לפחות"
++              title="הטווח שבין אחוזון 10 לאחוזון 90 של השיאים באותה שעה ב־28 הימים הקודמים. נדרשים לפחות 7 ימי מדידה."
+               aria-pressed={typical}
+               onClick={() => setTypical(!typical)}
+             >
+@@ -596,7 +598,7 @@ export function Chart({
+               onClick={() => (scope ? setVertical('limit') : showLimit(!includeLimit))}
+             >
+               <i />
+-              סף <bdi dir="ltr">{display(threshold, unit)}</bdi>
++              סף התרעה <bdi dir="ltr">{display(threshold, unit)}</bdi>
+               {high < threshold && <span>מעל הטווח ↑</span>}
+               {low > threshold && <span>מתחת לטווח ↓</span>}
+             </button>
+@@ -605,10 +607,7 @@ export function Chart({
+             <>
+               <span>
+                 <i className="alertKey" />
+-                בסף ומעלה
+-              </span>
+-              <span>
+-                שיא ב־<bdi dir="ltr">{unit}</bdi>
++                שעות עם התרעה · מ־<bdi dir="ltr">{display(threshold, unit)}</bdi>
+               </span>
+             </>
+           )}
+@@ -625,7 +624,7 @@ export function Chart({
+               type="button"
+               className="verticalToggle"
+               aria-pressed={focused}
+-              title="הגדלת טווח ערכים · גרירה על הציר האנכי או V"
++              title="בחירת טווח ערכים בגרירה על הציר האנכי או בלחיצה על V"
+               onClick={() => setVertical(scope ? null : 'center')}
+             >
+               <MoveVertical />
+@@ -660,7 +659,11 @@ export function Chart({
+               {rootScale ? 'ציר שורש' : 'ציר ליניארי'}
+             </button>
+           )}
+-          <div className="coverage" dir="rtl">
++          <div
++            className="coverage"
++            dir="rtl"
++            title="מספר השעות שבהן התקבלו מדידות מתוך כלל השעות המוצגות"
++          >
+             <Clock3 />
+             <bdi dir="ltr">
+               {data.length} / {lengthOf(view)}
+@@ -913,9 +916,9 @@ export function Chart({
+             {selection ? (
+               selection.count ? (
+                 <span>
+-                  {selection.count} שעות מדודות · שיא{' '}
+-                  <bdi dir="ltr">{display(selection.peak, unit)}</bdi> · {selection.alerts} בסף
+-                  ומעלה
++                  {selection.count} {selection.count === 1 ? 'שעה עם מדידות' : 'שעות עם מדידות'} ·
++                  שיא <bdi dir="ltr">{display(selection.peak, unit)}</bdi> · {selection.alerts} עם
++                  התרעה
+                 </span>
+               ) : (
+                 'אין מדידות בבחירה'
+@@ -925,9 +928,9 @@ export function Chart({
+             ) : hist ? (
+               'גובה העמודה לפי מספר השעות'
+             ) : scope ? (
+-              'גררו את הרצועה למעלה לשינוי טווח הערכים'
++              'גררו את הרצועה בגרף העליון לשינוי טווח הערכים'
+             ) : (
+-              'גרירה על ציר הערכים למיקוד אנכי'
++              'גרירה על ציר הערכים לבחירת טווח'
+             )}
+           </bdi>
+         </footer>
+diff --git a/src/system/Guide.tsx b/src/system/Guide.tsx
+index e552fc903a7b5811458b4e365af33ce36ce50b02..a760938bd4e9656c2161bf62fa1072093a71415a 100644
+--- a/src/system/Guide.tsx
++++ b/src/system/Guide.tsx
+@@ -18,7 +18,9 @@ export function Guide({
+   const { data, failed, retry } = useProtocol()
+   return (
+     <Modal title={item ? 'פרטי החריגה' : 'תו״ל תקשורת'} close={close}>
+-      {expired && <p role="status">השעה שנבחרה כבר אינה בחלון הזמן. ניתן להרחיב אותו בשעון.</p>}
++      {expired && (
++        <p role="status">השעה שנבחרה מחוץ לטווח המוצג. אפשר להרחיב את הטווח בעזרת השעון.</p>
++      )}
+       {failedSync && item && (
+         <p role="alert">העדכון האחרון נכשל. אלו פרטי הבדיקה האחרונה שהתקבלה.</p>
+       )}
+@@ -35,7 +37,7 @@ export function Guide({
+           <dl>
+             {[
+               ['שיא שעתי', display(item.peak, item.def.unit)],
+-              ['סף החומרה', display(item.def.limits[item.severity - 1], item.def.unit)],
++              ['סף התרעה', display(item.def.limits[0], item.def.unit)],
+               ['ממוצע שעתי', display(item.total / item.checks, item.def.unit)],
+               ['מספר בדיקות', item.checks],
+             ].map(([label, val]) => (
+@@ -45,6 +47,12 @@ export function Guide({
+               </div>
+             ))}
+           </dl>
++          {item.severity > 1 && (
++            <p className="severityThreshold">
++              {levelText[item.severity]} מתחילה ב־
++              <bdi dir="ltr">{display(item.def.limits[item.severity - 1], item.def.unit)}</bdi>.
++            </p>
++          )}
+         </section>
+       )}
+       {failed ? (
+diff --git a/src/system/Panels.tsx b/src/system/Panels.tsx
+index a6db7e0e1e92feeac1eb916a89454f08049a7757..50764958fc56aef06776626692baeae5b853a87e 100644
+--- a/src/system/Panels.tsx
++++ b/src/system/Panels.tsx
+@@ -15,7 +15,7 @@ import { sharedIcon } from '../ui/transition'
+ import { Glyph } from '../ui/common'
+ import { catalog, levelText, display, type Category, type Level } from '../config/catalog'
+ import type { Incident, Summary } from './contract'
+-import { hourlyClock, dateKey, dayTitle, duration } from '../insights/time'
++import { hourlyClock, dateKey, dayTitle, recentPeriod } from '../insights/time'
+ type Info = { summary: Summary; minutes: number; available: boolean }
+ type Select = (id: string) => void
+ export function Launcher({ summary, minutes, available, choose }: Info & { choose: Select }) {
+@@ -58,7 +58,7 @@ export function Launcher({ summary, minutes, available, choose }: Info & { choos
+     <section className="launcher">
+       <div className="launcherHead">
+         <h2>ניתוח לפי קטגוריה</h2>
+-        <small>התרעות לפי שעה · {duration(minutes)}</small>
++        <small>התרעות לפי שעה {recentPeriod(minutes)}</small>
+       </div>
+       <div className="launchMiddle">
+         <div className="appMatrix">{catalog.map(tile)}</div>
+@@ -152,7 +152,7 @@ export function Feed({
+         <h2 id="feed-title" title={category ?? 'כל הקטגוריות'}>
+           {category ?? 'כל הקטגוריות'}
+         </h2>
+-        <small title="הרשימה מציגה את כל טווח השעון">{duration(minutes)} אחורה</small>
++        <small title="הרשימה כוללת את כל התקופה שנבחרה בשעון">{recentPeriod(minutes)}</small>
+       </div>
+       <div className="feedToggle" role="group" aria-label="תוכן הרשימה">
+         <button aria-controls="feed-list" aria-pressed={!browse} onClick={() => switchTo('alerts')}>
+@@ -172,7 +172,7 @@ export function Feed({
+         tabIndex={-1}
+         role="region"
+         aria-label={
+-          (browse ? 'כל המדידות' : 'התרעות') + ' · ' + duration(minutes) + ' אחורה, מהחדש לישן'
++          (browse ? 'כל המדידות' : 'התרעות') + ' ' + recentPeriod(minutes) + ', מהחדש לישן'
+         }
+         onKeyDown={navigateRows}
+         className="scroll feedItems"
+@@ -276,9 +276,15 @@ export function Feed({
+                   {active && (
+                     <div className="inlineDetail">
+                       <p>
+-                        הסף לשעה זו הוא{' '}
+-                        <bdi dir="ltr">{display(p.def.limits[p.severity - 1], p.def.unit)}</bdi>.{' '}
+-                        {p.checks === 1 ? 'בוצעה בדיקה אחת.' : 'בוצעו ' + p.checks + ' בדיקות.'}
++                        סף ההתרעה הוא <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>.
++                        {p.severity > 1 && (
++                          <>
++                            {' '}
++                            {levelText[p.severity]} מתחילה ב־
++                            <bdi dir="ltr">{display(p.def.limits[p.severity - 1], p.def.unit)}</bdi>
++                            .
++                          </>
++                        )}
+                       </p>
+                       <div>
+                         <button onClick={() => details(p)}>
+diff --git a/src/system/plot/Inspector.tsx b/src/system/plot/Inspector.tsx
+index 211cecbc4deb3652449bbf94346aa7c7d19a349d..ba6cb1142fae1a7286af0d21bd86ae2aace6e193 100644
+--- a/src/system/plot/Inspector.tsx
++++ b/src/system/plot/Inspector.tsx
+@@ -32,9 +32,9 @@ export function HourInspector({
+         <h3>
+           {day(hour)} · <bdi dir="ltr">{hourlyClock(hour)}</bdi>
+         </h3>
+-        {!items.length && <p role="status">אין עוד נתונים לשעה שנבחרה בחלון הזמן הזה.</p>}
++        {!items.length && <p role="status">אין נתונים לשעה שנבחרה בטווח הזמן הנוכחי.</p>}
+         {!def && items.length > 0 && (
+-          <p>לפי היחס בין השיא השעתי לסף של כל קטגוריה. 100% מציינים הגעה לסף.</p>
++          <p>כל שיא מוצג כאחוז מסף ההתרעה של הקטגוריה שלו. ב־100% מתקבלת התרעה.</p>
+         )}
+         {items.map((p) => {
+           const ratio = relative(p)
+@@ -49,7 +49,7 @@ export function HourInspector({
+                 <span>{levelText[p.severity]}</span>
+               </header>
+               <div className="ratioLabel">
+-                <bdi dir="ltr">{display(ratio, '%')}</bdi> מהסף{' '}
++                <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה של{' '}
+                 <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>
+               </div>
+               <div className="ratioMeter" dir="ltr" aria-hidden="true">
+@@ -67,7 +67,7 @@ export function HourInspector({
+                   ['ממוצע', display(p.total / p.checks, p.def.unit)],
+                   ['בדיקות', p.checks],
+                   [
+-                    'שינוי מהשעה הקודמת',
++                    'לעומת השעה הקודמת',
+                     delta === undefined ? '—' : (delta > 0 ? '+' : '') + display(delta, p.def.unit),
+                   ],
+                 ].map(([label, v]) => (
+@@ -127,7 +127,7 @@ export function BinInspector({
+         </bdi>
+       </p>
+       <div className="binHours">
+-        {!members.length && <p role="status">לא נותרו שעות בטווח הזה לאחר העדכון.</p>}
++        {!members.length && <p role="status">לאחר העדכון אין מדידות בטווח שנבחר.</p>}
+         {members.slice(0, limit).map((sample) => (
+           <button key={sample.hour} data-level={sample.item.severity} onClick={() => open(sample)}>
+             <span>
+diff --git a/src/system/plot/Marks.tsx b/src/system/plot/Marks.tsx
+index 0d251b82224ddc45a191fcb031ee7f42c4aeaac3..4abc00a08f071101b54f7865ab1489d8c2ca7949 100644
+--- a/src/system/plot/Marks.tsx
++++ b/src/system/plot/Marks.tsx
+@@ -13,6 +13,7 @@ import {
+   type WindowHours,
+ } from './model'
+ 
++import { boundLabel } from './vertical'
+ import { ContextLayer, IntervalBand } from './DetailLayers'
+ import { resolution, type Block, type Reference, type ReferenceMap } from './analysis'
+ type Bins = ReturnType<typeof buckets>
+@@ -41,7 +42,7 @@ export const Grid = memo(function Grid({
+   const label = (v: number) => {
+     const interval = (top - p.low) / count
+     const tiny = interval < 0.001 || (top >= 10000 && interval < (top >= 1000000 ? 100000 : 100))
+-    const text = tiny ? String(Number(v.toPrecision(7))) : axisNumber(v)
++    const text = tiny || v < 10000 ? boundLabel(v, interval) : axisNumber(v)
+     return text + (!hist && percent ? '%' : '')
+   }
+   const minor = !hist && p.pitch >= 16 && p.pitch < 100
+@@ -500,7 +501,7 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
+                 opacity=".055"
+               />
+             )}
+-            <g className="barLift" style={{ animationDelay: k * 32 + 'ms' }}>
++            <g className="barLift" style={{ animationDelay: k * 13 + 'ms' }}>
+               <rect
+                 x={pos - step * 0.375}
+                 y={top}
+@@ -607,13 +608,18 @@ export function Target({
+   const secondary = !!origin && !!point && origin.item.key !== point.item.key
+   // In portrait, reserve the side of the cursor if there is room. When
+   // there is not, dock a brief readout on the opposite vertical edge.
+-  const compact = p.width < 538 || p.height < 190
++  const resting = !!point && pinned
++  const compact = resting || p.width < 538 || p.height < 190
+   const width = Math.min(compact ? 207 : 246, p.width - 12)
+   const beside = tx + width + 20 < p.width || tx > width + 20
+   const room = Math.max(ty, p.height - ty) - 18
+   const brief = !!point && !beside && room < 112
+   const extended =
+-    !!point && p.height >= 222 && (!compact || p.height >= 229) && (beside || room >= 241)
++    !resting &&
++    !!point &&
++    p.height >= 222 &&
++    (!compact || p.height >= 229) &&
++    (beside || room >= 241)
+   const left = clamp(
+     beside ? (tx + width + 20 < p.width ? tx + 15 : tx - width - 15) : tx - width * 0.5,
+     6,
+@@ -621,14 +627,16 @@ export function Target({
+   )
+   const showBlock = extended && block && block.count > 1
+   const showReference = extended && reference && (!showBlock || p.height >= 283)
+-  const height = bin
+-    ? 110
+-    : brief
+-      ? room >= 81
+-        ? 79
+-        : 57
+-      : (compact ? 108 : 134) +
+-        (extended ? (showReference ? 49 : 0) + (showBlock ? 49 : 0) + (prior ? 22 : 0) : 0)
++  const height = resting
++    ? 63
++    : bin
++      ? 110
++      : brief
++        ? room >= 81
++          ? 79
++          : 57
++        : (compact ? 108 : 134) +
++          (extended ? (showReference ? 49 : 0) + (showBlock ? 49 : 0) + (prior ? 22 : 0) : 0)
+   const top = clamp(
+     beside ? ty - height * 0.52 : ty >= p.height / 2 ? ty - height - 13 : ty + 13,
+     4,
+@@ -644,7 +652,7 @@ export function Target({
+           ? 'מתחת לטווח'
+           : 'בתוך הטווח'
+       : ''
+-  const delta = point ? (point.value / threshold) * 100 - 100 : 0
++  const ratio = point ? (point.value / threshold) * 100 : 0
+   return (
+     <>
+       <svg
+@@ -740,8 +748,8 @@ export function Target({
+             <small>
+               {bin.alerts
+                 ? bin.alerts === 1
+-                  ? 'שעה אחת בסף או מעליו'
+-                  : bin.alerts + ' שעות בסף או מעליו'
++                  ? 'שעה אחת עם התרעה'
++                  : bin.alerts + ' שעות עם התרעה'
+                 : bin.count
+                   ? 'כל השעות מתחת לסף'
+                   : 'אין מדידות בטווח הזה'}
+@@ -768,18 +776,19 @@ export function Target({
+                 {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
+               </small>
+               <small>
+-                {delta === 0 ? (
+-                  'בדיוק בסף'
++                {combined ? (
++                  <>
++                    סף התרעה <bdi dir="ltr">{display(item.def.limits[0], item.def.unit)}</bdi>
++                  </>
+                 ) : (
+                   <>
+-                    <bdi dir="ltr">{display(Math.abs(delta), '%')}</bdi>{' '}
+-                    {delta > 0 ? 'מעל הסף' : 'מתחת לסף'}
++                    <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה
+                   </>
+                 )}
+               </small>
+               {extended && change !== undefined && (
+                 <small>
+-                  שינוי מהשעה הקודמת{' '}
++                  {combined ? 'שינוי בשיא היחסי' : 'לעומת השעה הקודמת'}{' '}
+                   <bdi dir="ltr">
+                     {change > 0 ? '+' : ''}
+                     {display(change, combined ? '' : unit)}
+diff --git a/src/system/plot/Navigator.tsx b/src/system/plot/Navigator.tsx
+index 11e9ed9b0de4331f14a0410d022269bb04274b6a..54c3ac8cbc437266d78eeb84f9536a8a97237884 100644
+--- a/src/system/plot/Navigator.tsx
++++ b/src/system/plot/Navigator.tsx
+@@ -124,10 +124,10 @@ export function Navigator({
+         <Undo2 />
+       </button>
+       <button
+-        title={span === count && nextLabel ? 'הרחבת טווח השעון · ' + nextLabel : 'הקטנה'}
++        title={span === count && nextLabel ? 'הרחבת טווח הזמן · ' + nextLabel : 'הקטנה'}
+         aria-label="הקטנה"
+         aria-description={
+-          span === count && nextLabel ? 'הרחבת טווח השעון · ' + nextLabel : undefined
++          span === count && nextLabel ? 'הרחבת טווח הזמן · ' + nextLabel : undefined
+         }
+         disabled={span === count && !nextLabel}
+         onClick={expand}
+diff --git a/src/system/plot/StudyTools.tsx b/src/system/plot/StudyTools.tsx
+index 4b03f369367bb5198dfef9ab1400f5bae8aca555..ae631dff72918407508ade69d21a55876a002eb1 100644
+--- a/src/system/plot/StudyTools.tsx
++++ b/src/system/plot/StudyTools.tsx
+@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight, Download, Focus, Table2 } from 'lucide-react
+ import { display } from '../../config/catalog'
+ import { DAY, HOUR, MAX_MINUTES, monthToken, stamp, duration } from '../../insights/time'
+ import { Modal, download } from '../../ui/common'
+-import type { Sample } from '../series'
++import { relative, type Sample } from '../series'
+ import type { Summary } from '../contract'
+ import { byHour, lengthOf, type WindowHours } from './model'
+ import { describe, type ReferenceMap } from './analysis'
+@@ -33,12 +33,12 @@ export function RangeBar({
+ }) {
+   return (
+     <div className="rangeBar">
+-      <div className="studyTimes" role="group" aria-label="טווח השעון">
++      <div className="studyTimes" role="group" aria-label="טווח הזמן">
+         {presets.map(([n, text]) => (
+           <button
+             key={n}
+             type="button"
+-            title={'שינוי טווח השעון · ' + duration(n)}
++            title={'שינוי טווח הזמן · ' + duration(n)}
+             aria-pressed={n === minutes}
+             onClick={() => change(n)}
+             data-lookback={n}
+@@ -101,7 +101,7 @@ export function Statistics({
+             שיא <bdi dir="ltr">{display(stats.peak.value, unit)}</bdi>
+           </button>
+           <span className="aboveLimit" data-alert={stats.alerts > 0}>
+-            שעות בסף ומעלה <bdi dir="ltr">{stats.alerts}</bdi>
++            שעות עם התרעה <bdi dir="ltr">{stats.alerts}</bdi>
+           </span>
+         </>
+       )}
+@@ -113,7 +113,7 @@ export function Statistics({
+       )}
+       {fitAvailable && (
+         <button className="fitData" onClick={fitData}>
+-          התאמה לנתונים
++          מיקוד בשעות שנמדדו
+         </button>
+       )}
+     </div>
+@@ -186,7 +186,7 @@ export function ReadingTable({
+             r ? r.total / r.checks : undefined,
+             r?.checks,
+             r?.def.limits[0],
+-            r ? (100 * r.peak) / r.def.limits[0] : undefined,
++            r ? relative(r) : undefined,
+             b?.lo,
+             b?.hi,
+             r ? (r.severity ? 'alert' : 'ok') : 'missing',
+@@ -206,7 +206,10 @@ export function ReadingTable({
+       <div className="readingSheet">
+         <div className="sheetTools">
+           <span>
+-            {data.length} שעות עם מדידות מתוך {count}
++            שעות עם מדידות ·{' '}
++            <bdi dir="ltr">
++              {data.length} / {count}
++            </bdi>
+           </span>
+           <button type="button" className="tool" onClick={save}>
+             <Download />
+@@ -216,7 +219,7 @@ export function ReadingTable({
+         <p>
+           {combined
+             ? 'מוצגת הקטגוריה עם השיא הגבוה ביותר ביחס לסף בכל שעה. לחיצה על שעה תציג את שאר המדידות. קובץ ה־CSV כולל את כל הקטגוריות שנמדדו.'
+-            : 'הטווח האופייני מבוסס על אחוזונים 10 ו־90 של השיא באותה שעה ב־28 הימים הקודמים. נדרשים לפחות 7 ימי מדידה.'}
++            : 'הטווח האופייני מחושב לפי השיאים באותה שעה ב־28 הימים הקודמים, בין אחוזון 10 לאחוזון 90. נדרשים לפחות 7 ימי מדידה.'}
+         </p>
+         <div className="tableScroll" key={current}>
+           <table>
+@@ -224,10 +227,10 @@ export function ReadingTable({
+               <tr>
+                 <th>מועד</th>
+                 {combined && <th>קטגוריה</th>}
+-                <th>שיא</th>
++                <th>שיא שעתי</th>
+                 <th>ממוצע</th>
+                 <th>בדיקות</th>
+-                <th>יחס לסף</th>
++                <th>אחוז מסף ההתרעה</th>
+                 {!combined && <th>טווח אופייני</th>}
+               </tr>
+             </thead>
+@@ -241,7 +244,7 @@ export function ReadingTable({
+                   return (
+                     <tr key={h} data-gap="true">
+                       <td dir="ltr">{stamp(h)}</td>
+-                      <td colSpan={5}>אין מדידה</td>
++                      <td colSpan={6}>אין מדידה</td>
+                     </tr>
+                   )
+                 return (
+@@ -256,7 +259,7 @@ export function ReadingTable({
+                     <td dir="ltr">{display(r.total / r.checks, r.def.unit)}</td>
+                     <td>{r.checks}</td>
+                     <td dir="ltr" className="tableRatio">
+-                      {display((100 * r.peak) / r.def.limits[0], '%')}
++                      {display(relative(r), '%')}
+                     </td>
+                     {!combined && <td dir="ltr">{b ? labelRange(b.lo, b.hi, unit) : '—'}</td>}
+                   </tr>
+@@ -269,13 +272,13 @@ export function ReadingTable({
+           <div className="sheetPaging">
+             <button disabled={!current} onClick={() => turn(current - 1)}>
+               <ChevronRight />
+-              חדשות יותר
++              שעות מאוחרות יותר
+             </button>
+             <bdi dir="ltr">
+               {current + 1} / {pages}
+             </bdi>
+             <button disabled={current === pages - 1} onClick={() => turn(current + 1)}>
+-              קודמות
++              שעות מוקדמות יותר
+               <ChevronLeft />
+             </button>
+           </div>
+diff --git a/src/system/plot/ValueControls.tsx b/src/system/plot/ValueControls.tsx
+index e84e5d456e2d9b6731f7dbcd39b96b5469a3dc17..98f1471f503c064f8a71c40e9fce93de64732ba8 100644
+--- a/src/system/plot/ValueControls.tsx
++++ b/src/system/plot/ValueControls.tsx
+@@ -13,6 +13,7 @@ import { display } from '../../config/catalog'
+ import { axisNumber, clamp, trace, peakIndex, lengthOf, type Frame } from './model'
+ import {
+   clean,
++  boundLabel,
+   moveBound,
+   normalBounds,
+   spanOf,
+@@ -50,7 +51,6 @@ const coord = (e: PointerEvent<SVGSVGElement>) => {
+   return ((e.clientY - r.top) * size) / Math.max(1, r.height)
+ }
+ type Gesture = { pointer: number; at: number; w: Window; handle: Handle | 'select'; moved: boolean }
+-const short = (v: number) => String(Number(v.toPrecision(6)))
+ 
+ function overviewPath(samples: Sample[], x: Frame['x'], full: number, ink: string) {
+   return { ...trace(samples, x, (v) => project(v, full), baseline), ink }
+@@ -75,6 +75,7 @@ export function VerticalOverview({
+   const id = 'vertical' + useId().replace(/\W/g, '')
+   const drag = useRef<Gesture | undefined>(undefined)
+   const { bounds, full } = scope
++  const short = (v: number) => boundLabel(v, spanOf(bounds))
+   const { width, left, right } = p
+   const upper = project(bounds.high, full),
+     lower = project(bounds.low, full)
+@@ -159,7 +160,7 @@ export function VerticalOverview({
+   const cy = clamp(dotY - 11, 2, baseline - 23)
+   const dotColor = active.item.severity ? '#ffad74' : accent
+ 
+-  const tag = (name: string, v: number) => name + ' · ' + display(v, unit)
++  const tag = (name: string, v: number) => name + ' · ' + short(v) + ' ' + unit
+   return (
+     <div className="verticalStudy">
+       <div className="verticalTools">
+@@ -167,10 +168,10 @@ export function VerticalOverview({
+           <button
+             type="button"
+             aria-pressed={request === 'center'}
+-            title="מיקוד ברוב השיאים השעתיים במקטע הנוכחי"
++            title="התאמת הציר לרוב השיאים בטווח הזמן המוצג. חצים מסמנים שיאים מחוץ לתצוגה"
+             onClick={() => set('center')}
+           >
+-            מרכז הנתונים
++            מיקוד אוטומטי
+           </button>
+           <button
+             type="button"
+@@ -184,14 +185,27 @@ export function VerticalOverview({
+         <bdi className="focusValues" dir="ltr" aria-label="טווח הערכים המוגדל">
+           {short(bounds.low)} – {short(bounds.high)} {unit}
+         </bdi>
+-        <div className="offCounts" title="שעות ששיאן מחוץ לטווח המוגדל">
++        <div className="offCounts" title="מספר השעות שבהן השיא גבוה או נמוך מהטווח המוצג">
++          {(above > 0 || below > 0) && (
++            <span>{above + below === data.length ? 'כל השיאים מחוץ לטווח' : 'מחוץ לטווח'}</span>
++          )}
+           {above > 0 && (
+-            <bdi dir="ltr" aria-label={above + ' שעות מעל הטווח'}>
++            <bdi
++              dir="ltr"
++              aria-label={
++                above === 1 ? 'שעה אחת עם שיא מעל הטווח' : above + ' שעות עם שיא מעל הטווח'
++              }
++            >
+               ↑ {above}
+             </bdi>
+           )}
+           {below > 0 && (
+-            <bdi dir="ltr" aria-label={below + ' שעות מתחת לטווח'}>
++            <bdi
++              dir="ltr"
++              aria-label={
++                below === 1 ? 'שעה אחת עם שיא מתחת לטווח' : below + ' שעות עם שיא מתחת לטווח'
++              }
++            >
+               ↓ {below}
+             </bdi>
+           )}
+@@ -308,7 +322,7 @@ export function VerticalOverview({
+           aria-valuemin={0}
+           aria-valuemax={clean(full - spanOf(bounds))}
+           aria-valuenow={bounds.low}
+-          aria-valuetext={short(bounds.low) + ' – ' + display(bounds.high, unit)}
++          aria-valuetext={short(bounds.low) + ' – ' + short(bounds.high) + ' ' + unit}
+           tabIndex={0}
+           onKeyDown={(e) => keys(e, 'pan')}
+         >
+@@ -397,7 +411,7 @@ export function VerticalOverview({
+               aria-valuemin={high ? clean(bounds.low + full / 1_000_000) : 0}
+               aria-valuemax={high ? full : clean(bounds.high - full / 1_000_000)}
+               aria-valuenow={bounds[k]}
+-              aria-valuetext={display(bounds[k], unit)}
++              aria-valuetext={short(bounds[k]) + ' ' + unit}
+               onKeyDown={(e) => keys(e, k)}
+             >
+               <title>{tag(label, bounds[k])}</title>
+@@ -463,7 +477,11 @@ export function ValueAxis({ p, set, full, unit }: AxisProps) {
+       show(undefined)
+       return
+     }
+-    if (end) set({ bounds: normalBounds(p.tickValue(1 - b), p.tickValue(1 - a), full), full })
++    if (end)
++      set({
++        bounds: normalBounds(p.tickValue(1 - b), p.tickValue(1 - a), full),
++        full,
++      })
+     else show({ a, b })
+   }
+   const clear = () => {
+@@ -505,7 +523,16 @@ export function ValueAxis({ p, set, full, unit }: AxisProps) {
+           }}
+         >
+           <bdi dir="ltr">
+-            {short(p.tickValue(1 - preview.b))} – {short(p.tickValue(1 - preview.a))} {unit}
++            {boundLabel(
++              p.tickValue(1 - preview.b),
++              p.tickValue(1 - preview.a) - p.tickValue(1 - preview.b),
++            )}{' '}
++            –{' '}
++            {boundLabel(
++              p.tickValue(1 - preview.a),
++              p.tickValue(1 - preview.a) - p.tickValue(1 - preview.b),
++            )}{' '}
++            {unit}
+           </bdi>
+         </div>
+       )}
+diff --git a/src/system/plot/useZoomMotion.ts b/src/system/plot/useZoomMotion.ts
+index f2334c8a900cfffe490f64170fa064e8f1d68965..845f533a739591f27bb8b140815a345c4b13beab 100644
+--- a/src/system/plot/useZoomMotion.ts
++++ b/src/system/plot/useZoomMotion.ts
+@@ -1,60 +1,69 @@
+ import { listenMotion } from '../../ui/preference'
+ import { localReveal, noteZoom, reducedMotion } from '../../ui/motion'
+ import { useLayoutEffect, useRef, type RefObject } from 'react'
+-import { clamp, lengthOf, type WindowHours } from './model'
++import type { WindowHours } from './model'
++import type { VerticalRequest } from './vertical'
+ 
+-// Zoom has its own short animation. It does not snapshot the entire page,
+-// restart the long pen animation or interpolate values between observations.
+-export function useZoomMotion(plot: RefObject<HTMLDivElement | null>, view: WindowHours) {
+-  const queued = useRef<{ from: WindowHours; to: WindowHours } | undefined>(undefined)
++type Plot = RefObject<HTMLDivElement | null>
++// Reveal the new scale without moving any reading off its time coordinate.
++// The crosshair, marks, histogram and both axes use the new frame immediately.
++function reveal(plot: Plot) {
++  const layer = plot.current?.querySelector<SVGGElement>('.plotData')
++  if (!layer || document.hidden || reducedMotion()) return
++  let cancel: () => void
++  try {
++    const animation = layer.animate([{ opacity: 0.48 }, { opacity: 1 }], {
++      duration: 240,
++      easing: 'cubic-bezier(.18,.76,.3,1)',
++    })
++    cancel = () => animation.cancel()
++    noteZoom('הנפשת SVG')
++  } catch {
++    cancel = localReveal(layer, 'zoom')
++  }
++  const off = listenMotion(() => {
++    if (reducedMotion()) cancel()
++  })
++  return () => {
++    off()
++    cancel()
++  }
++}
++
++export function useZoomMotion(plot: Plot, view: WindowHours) {
++  const queued = useRef<WindowHours | undefined>(undefined)
+   useLayoutEffect(() => {
+-    const job = queued.current
++    const target = queued.current
+     queued.current = undefined
+-    const layer = plot.current?.querySelector<SVGGElement>('.plotData')
+-    if (
+-      !job ||
+-      !layer ||
+-      document.hidden ||
+-      reducedMotion() ||
+-      view.from !== job.to.from ||
+-      view.to !== job.to.to
+-    )
+-      return
+-    const inward = lengthOf(job.to) < lengthOf(job.from)
+-    const small = inward ? job.to : job.from
+-    const large = inward ? job.from : job.to
+-    const pos = ((small.from + small.to) * 0.5 - large.from) / Math.max(1, large.to - large.from)
+-    const origin = clamp(pos, 0, 1) * 100 + '% 50%'
+-    const scale = inward ? 0.91 : 1.06
+-    try {
+-      const animation = layer.animate(
+-        [
+-          { transformOrigin: origin, transform: 'scaleX(' + scale + ')', opacity: 0.32 },
+-          { transformOrigin: origin, transform: 'scaleX(1)', opacity: 1 },
+-        ],
+-        { duration: 310, easing: 'cubic-bezier(.16,.78,.22,1)' },
+-      )
+-      noteZoom('הנפשת SVG')
+-      const off = listenMotion(() => {
+-        if (reducedMotion()) animation.cancel()
+-      })
+-      return () => {
+-        off()
+-        animation.cancel()
+-      }
+-    } catch {
+-      // SVG animation support may be partial even when animate is exposed.
+-      layer.style.setProperty('--zoom-origin', origin)
+-      layer.style.setProperty('--zoom-scale', String(scale))
+-      const clear = localReveal(layer, 'zoom')
+-      return () => {
+-        clear()
+-        layer.style.removeProperty('--zoom-origin')
+-        layer.style.removeProperty('--zoom-scale')
+-      }
+-    }
++    if (target && target.from === view.from && target.to === view.to) return reveal(plot)
+   }, [view, plot])
+   return (to: WindowHours, tracking: boolean) => {
+-    queued.current = tracking ? undefined : { from: view, to }
++    queued.current = tracking ? undefined : to
+   }
+ }
++
++// A preset changes the scale once. Scrubbing the handles is direct manipulation
++// and never starts an animation. Data refreshes leave the chosen mode alone.
++export function useValueMotion(
++  plot: Plot,
++  request: VerticalRequest | null,
++  sqrt: boolean,
++  hist: boolean,
++) {
++  const mode = hist
++    ? 'histogram'
++    : request === null
++      ? sqrt
++        ? 'root'
++        : 'linear'
++      : typeof request === 'object'
++        ? 'manual'
++        : request
++  const last = useRef(mode)
++  useLayoutEffect(() => {
++    const from = last.current
++    last.current = mode
++    if (from !== mode && from !== 'histogram' && mode !== 'histogram' && mode !== 'manual')
++      return reveal(plot)
++  }, [mode, plot])
++}
+diff --git a/src/system/plot/vertical.ts b/src/system/plot/vertical.ts
+index 4202a2f92bd2d4d3d64d4f383b92690b1653e40a..3cfb832c76fbdc2d844143c8dd077aa14cf7c524 100644
+--- a/src/system/plot/vertical.ts
++++ b/src/system/plot/vertical.ts
+@@ -6,6 +6,12 @@ export type VerticalRequest = 'center' | 'limit' | { bounds: Bounds; full: numbe
+ export type Handle = 'low' | 'high' | 'pan'
+ export const clean = (x: number) => Number(x.toPrecision(10))
+ export const spanOf = (a: Bounds) => a.high - a.low
++// Only labels are rounded. The axis, off-screen counts, hit testing and
++// keyboard controls always use the actual bounds, including on a square-root axis.
++export function boundLabel(value: number, span: number) {
++  const digits = span > 0 ? clamp(2 - Math.floor(Math.log10(span)), 2, 10) : 2
++  return String(Number(value.toFixed(digits)))
++}
+ export function normalBounds(low: number, high: number, full: number): Bounds {
+   const min = full / 1_000_000
+   if (!Number.isFinite(low) || !Number.isFinite(high)) return { low: 0, high: full }
+diff --git a/src/ui/motion.ts b/src/ui/motion.ts
+index e06073a811a7e41c069c3570a907503c7050c6bb..a4c5db628de34cbbc9bc8c2642b8a864200a86ab 100644
+--- a/src/ui/motion.ts
++++ b/src/ui/motion.ts
+@@ -42,7 +42,7 @@ export function motionReport() {
+   const css = (selector: string, key: string) => {
+     const el = document.querySelector(selector)
+     if (!el) return 'המסך סגור'
+-    return getComputedStyle(el).getPropertyValue(key).trim() === '20' ? 'נטען' : 'חסר או מגרסה אחרת'
++    return getComputedStyle(el).getPropertyValue(key).trim() === '21' ? 'נטען' : 'חסר או מגרסה אחרת'
+   }
+   const fonts: FontFace[] = []
+   document.fonts?.forEach?.((font) => {
+@@ -147,17 +147,11 @@ export function localReveal(el: HTMLElement | SVGElement, kind: 'scene' | 'plot'
+       reset()
+     }
+   } else {
+-    const scale = parseFloat(el.style.getPropertyValue('--zoom-scale')) || 0.92
+-    if (kind === 'zoom')
+-      el.style.transformOrigin = el.style.getPropertyValue('--zoom-origin') || 'center'
+     cleanup = tween(
+-      kind === 'scene' ? 335 : kind === 'plot' ? 275 : 310,
++      kind === 'scene' ? 335 : kind === 'plot' ? 275 : 240,
+       (p) => {
+         el.style.opacity = String(0.47 + 0.53 * p)
+-        el.style.transform =
+-          kind === 'zoom'
+-            ? 'scaleX(' + (scale + (1 - scale) * p) + ')'
+-            : 'translateY(' + 7 * (1 - p) + 'px)'
++        if (kind !== 'zoom') el.style.transform = 'translateY(' + 7 * (1 - p) + 'px)'
+       },
+       reset,
+     )
+diff --git a/tests/analyst.browser.mjs b/tests/analyst.browser.mjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..9ed0d920cedeaba70f58fd9cbac3656a31dfd685
+--- /dev/null
++++ b/tests/analyst.browser.mjs
+@@ -0,0 +1,427 @@
++// Interactive checks on the deterministic review file, isolated from the live site.
++// Run after npm run review. Playwright is optional and is never shipped to clients.
++import { strict as assert } from 'node:assert'
++import { createRequire } from 'node:module'
++import { readFile } from 'node:fs/promises'
++const { chromium } = createRequire(import.meta.url)('playwright')
++const browser = await chromium.launch({
++  headless: true,
++  executablePath: process.env.CHROMIUM_PATH || undefined,
++})
++const errors = []
++const viewports = [
++  [1366, 768],
++  [1280, 640],
++  [1440, 900],
++  [390, 844],
++  [360, 690],
++]
++const url = new URL('../artifacts/Graph-Review.html', import.meta.url).href
++const textNum = (x) => Number(Number(x).toFixed(2)).toString()
++const sizes = []
++const results = []
++function pass(label) {
++  results.push(label)
++  console.log('PASS', label)
++}
++try {
++  console.log('Chromium', browser.version())
++  const page = await browser.newPage({
++    locale: 'he-IL',
++    timezoneId: 'Asia/Jerusalem',
++    offline: true,
++    reducedMotion: 'no-preference',
++    acceptDownloads: true,
++  })
++  page.setDefaultTimeout(10000)
++  page.on('pageerror', (e) => errors.push(e.message))
++  page.on('console', (m) => {
++    if (m.type() === 'error') errors.push(m.text().slice(0, 200))
++  })
++  const el = (s) => page.locator(s)
++  const contents = async (s) => (await el(s).innerText()).trim()
++  const value = async (s, k) => Number(await el(s).getAttribute(k))
++  const click = async (s) => el(s).click()
++  const plot = el('.plotSVG')
++  const coverage = () => contents('.coverage bdi')
++  const axis = async () => [
++    await value('.plotGrid', 'data-axis-low'),
++    await value('.plotGrid', 'data-axis-high'),
++  ]
++  const settle = async () => {
++    await page.waitForFunction(() => !document.documentElement.dataset.motion)
++    await page.evaluate(
++      () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(true)))),
++    )
++  }
++  const escape = async () => {
++    await page.keyboard.press('Escape')
++    await el('dialog[open]').waitFor({ state: 'detached' })
++    await settle()
++  }
++  const pos = async (s, fx = 0.5, fy = 0.5) => {
++    const b = await el(s).boundingBox()
++    assert(b, s)
++    return [b.x + b.width * fx, b.y + b.height * fy]
++  }
++  const drag = async (s, dx, dy, fx = 0.5, fy = 0.5) => {
++    const [x, y] = await pos(s, fx, fy)
++    await page.mouse.move(x, y)
++    await page.mouse.down()
++    await page.mouse.move(x + dx, y + dy, { steps: 9 })
++    await page.mouse.up()
++    await settle()
++  }
++  const csv = async () => {
++    const [d] = await Promise.all([page.waitForEvent('download'), click('.sheetTools button')])
++    const body = await readFile(await d.path(), 'utf8')
++    const split = (line) =>
++      line
++        .slice(1, -1)
++        .split('","')
++        .map((v) => v.replaceAll('""', '"'))
++    const [keys, ...data] = body.trim().split(/\r?\n/).map(split)
++    return data.map((row) => {
++      assert.equal(row.length, keys.length)
++      return Object.fromEntries(keys.map((k, i) => [k, row[i]]))
++    })
++  }
++  const goto = async () => {
++    await page.goto(url)
++    await plot.waitFor()
++    await page.evaluate(() => document.fonts.ready)
++    await settle()
++  }
++  await goto()
++  for (const [width, height] of viewports) {
++    await page.setViewportSize({ width, height })
++    await settle()
++    await page.waitForFunction(() => {
++      const a = document.querySelector('.analysis'),
++        p = document.querySelector('.plot'),
++        svg = document.querySelector('.plotSVG')
++      return (
++        Math.abs(p.clientWidth - Number(svg.getAttribute('width'))) < 2 &&
++        a.scrollHeight <= a.clientHeight + 1
++      )
++    })
++    const layout = await page.evaluate(() => {
++      const box = (s) => document.querySelector(s).getBoundingClientRect()
++      const p = box('.plot'),
++        o = box('.valueOverview'),
++        n = box('.navigator'),
++        a = box('.analysis')
++      return [
++        o.bottom - p.top,
++        p.bottom - n.top,
++        n.bottom - a.bottom,
++        a.bottom - innerHeight,
++        document.documentElement.scrollWidth - innerWidth,
++      ]
++    })
++    assert(
++      layout.every((n) => n <= 1),
++      [width, height, layout].join(','),
++    )
++    sizes.push(width + '×' + height)
++  }
++  pass('Visible axes, overview, navigator and reset at ' + sizes.join(', '))
++  await page.setViewportSize({ width: 1366, height: 768 })
++  await settle()
++  assert.deepEqual(await axis(), [0, 360])
++  assert.equal(await coverage(), '24 / 24')
++  await click('.studyTable')
++  const rows = await csv()
++  const table = await el('tbody tr').evaluateAll((trs) =>
++    trs.map((r) => Array.from(r.cells, (c) => c.innerText.trim())),
++  )
++  assert.equal(rows.length, 24)
++  assert.equal(table.length, 24)
++  const alerts = rows.filter((r) => r.status === 'alert')
++  assert.equal(alerts.length, 3)
++  assert.deepEqual(
++    alerts.map((r) => r.local_hour.slice(-5)),
++    ['18:00', '13:00', '00:00'],
++  )
++  const byTime = [...rows].reverse()
++  for (const [i, r] of rows.entries()) {
++    assert.equal(r.category, 'database')
++    assert.equal(r.threshold, '250')
++    assert.equal(+r.checks, i ? 60 : 39)
++    assert.equal(r.status, +r.peak >= 250 ? 'alert' : 'ok')
++    assert(Math.abs(+r.peak_percent_of_limit - (100 * r.peak) / 250) < 1e-8)
++    assert.deepEqual(table[i].slice(0, 5), [
++      r.local_hour,
++      textNum(r.peak) + ' ms',
++      textNum(r.mean) + ' ms',
++      r.checks,
++      textNum(r.peak_percent_of_limit) + '%',
++    ])
++    assert(
++      table[i][5].includes(textNum(r.typical_low)) && table[i][5].includes(textNum(r.typical_high)),
++    )
++  }
++  const ordered = rows.map((r) => Number(r.peak)).sort((a, b) => a - b)
++  const summary = await el('.statistics').textContent()
++  for (const n of [(ordered[11] + ordered[12]) / 2, ordered[22], ordered[23]])
++    assert(summary.includes(textNum(n)))
++  assert.equal(await contents('.aboveLimit bdi'), '3')
++  pass('All 24 rows, 3 alerts, partial hour, median, P95 and peak agree with CSV')
++  await escape()
++  await page.mouse.move(0, 0)
++  await plot.focus()
++  for (const [i, r] of byTime.entries()) {
++    await plot.press(i ? 'ArrowRight' : 'Home')
++    const tip = await contents('.traceTip')
++    assert(
++      tip.includes(r.local_hour) &&
++        tip.includes(textNum(r.peak) + ' ms') &&
++        tip.includes(textNum(r.mean) + ' ms'),
++      [r.local_hour, tip].join(' '),
++    )
++    if (i) assert(tip.includes(textNum(r.peak - byTime[i - 1].peak) + ' ms'), tip)
++    else assert(!tip.includes('הקודמת'))
++    const popup = await el('.traceTip').boundingBox(),
++      b = await plot.boundingBox()
++    assert(popup.y >= b.y - 1 && popup.y + popup.height <= b.y + b.height + 1, tip)
++    if (r.local_hour.endsWith('06:00')) {
++      assert(+r.peak > +r.typical_high && +r.peak < 250)
++      assert(tip.includes('תקין') && tip.includes('מעל הטווח'), tip)
++    }
++  }
++  pass(
++    'Keyboard inspection of 24 peaks and 23 consecutive changes, including a high but non-alerting hour',
++  )
++  const marker = await pos('.edgeMarks path')
++  await page.mouse.move(...marker)
++  const peak = await contents('.traceTip')
++  assert(
++    peak.includes('908.87 ms') &&
++      peak.includes('13:00') &&
++      peak.includes('209.19 ms') &&
++      peak.includes('363.55% מסף ההתרעה'),
++    peak,
++  )
++  await page.mouse.click(...marker)
++  await el('dialog .exception').waitFor()
++  const detail = await contents('.exception')
++  for (const v of ['908.87 ms', '250 ms', '700 ms', '209.19 ms', '60'])
++    assert(detail.includes(v), detail)
++  await escape()
++  await click('.verticalModes button:nth-child(2)')
++  assert.deepEqual(await axis(), [187.5, 312.5])
++  assert.equal(await el('.traceTip').getAttribute('data-pinned'), 'true')
++  assert((await el('.traceTip').boundingBox()).height <= 65)
++  assert.match(await contents('.event.picked'), /250 ms[\s\S]*700 ms/)
++  pass('Off-scale click, sidebar, alert threshold and severity threshold, compact selected reading')
++  const low = '[data-handle="low"]',
++    high = '[data-handle="high"]'
++  await drag(high + ' .valueGrip', 0, -24)
++  const [, h] = await axis()
++  assert(h > 312.5)
++  await drag(low + ' .valueGrip', 0, 8)
++  const [l] = await axis()
++  assert(l < 187.5)
++  await drag('.bandSurface', 0, -9)
++  const [a, b] = await axis()
++  assert(a > l && Math.abs(b - a - (h - l)) < 0.00001)
++  await drag('.valueAxis', 0, -48, 0.55, 0.75)
++  const [aa, bb] = await axis()
++  assert(aa > a && bb < b)
++  assert.equal(await coverage(), '24 / 24')
++  await el(high).press('ArrowUp')
++  assert((await axis())[1] > bb)
++  await el(high).press('Escape')
++  assert((await axis())[1] >= 908.87)
++  assert.equal(await el('.valueOverview').count(), 0)
++  pass('Both Y handles, band panning, drag on Y axis, keyboard adjustment and reset preserve time')
++  await plot.press('v')
++  await drag('.plotSVG', (await plot.boundingBox()).width * 0.38, 0, 0.2, 0.48)
++  assert.notEqual(await coverage(), '24 / 24')
++  assert.equal(await contents('.feedToggle button:first-child bdi'), '3')
++  const crop = await coverage()
++  await click('.exitVertical')
++  assert.equal(await coverage(), crop)
++  await click('.resetView')
++  assert.equal(await coverage(), '24 / 24')
++  await click('.navigator [aria-label="הגדלה"]')
++  assert.equal(await coverage(), '12 / 12')
++  assert.equal(await el('.plotData').evaluate((n) => getComputedStyle(n).transform), 'none')
++  await click('.navigator [aria-label="הקטנה"]')
++  assert.equal(await coverage(), '24 / 24')
++  pass('Time selection, independent vertical reset, anchored marks and full time reset')
++  await click('.switch button:last-child')
++  await el('[data-bin="9"]').waitFor({ state: 'attached' })
++  await settle()
++  const bins = await el('[data-bin]').evaluateAll((ns) =>
++    ns.map((n) => [Number(n.dataset.share), Number(n.dataset.alertHours)]),
++  )
++  assert.equal(bins.length, 10)
++  assert(Math.abs(bins.reduce((s, [v]) => s + v, 0) - 1) < 1e-9)
++  assert.equal(
++    bins.reduce((s, [, v]) => s + v, 0),
++    3,
++  )
++  await page.mouse.click(...(await pos('[data-bin="3"] .barLift rect')))
++  await el('.binHours').waitFor()
++  assert.equal(await el('.binHours button').count(), 2)
++  await click('.binHours button:first-child')
++  await el('.exception').waitFor()
++  assert((await contents('.exception')).includes('335 ms'))
++  await escape()
++  pass('Histogram shares add to 100%, alert totals and drill-down hours match the trend')
++  await click('[data-lookback="259200"]')
++  await el('.unmeasured').waitFor()
++  assert.equal(await coverage(), '4240 / 4394')
++  assert.deepEqual(
++    await el('[data-missing-hours]').evaluateAll((ns) =>
++      ns.map((n) => +n.dataset.missingHours).sort((a, b) => a - b),
++    ),
++    [2, 44, 108],
++  )
++  await click('.studyTable')
++  const all = await csv()
++  assert.equal(all.length, 4394)
++  const missing = all.filter((r) => r.status === 'missing')
++  assert.equal(missing.length, 154)
++  assert(missing.every((r) => r.mean === '' && r.peak === '' && r.checks === ''))
++  assert.equal(all[154].peak, '0')
++  assert.equal(all[154].status, 'ok')
++  assert.equal(new Set(all.map((r) => r.hour_utc)).size, all.length)
++  assert.equal(new Set(all.map((r) => r.local_hour)).size, all.length)
++  assert.equal(all.filter((r) => r.status === 'alert').length, 339)
++  await escape()
++  await click('.jumpPeak')
++  assert.equal(await coverage(), '24 / 24')
++  assert.match(await contents('.traceTip'), /908.87/)
++  await plot.press('0')
++  assert.equal(await coverage(), '4240 / 4394')
++  pass(
++    'Six calendar months, repeated clock hour, 154 gaps, measured zero, peak jump and keyboard reset',
++  )
++  // Match the normalized lines to the raw category export, including hours
++  // when a different category takes the lead. One table row can represent four observations.
++  await goto()
++  await el('.plotTitle select').selectOption('')
++  await el('.compareToggle').waitFor()
++  await settle()
++  await click('.studyTable')
++  const combined = await csv()
++  assert.equal(combined.length, 96)
++  const lead = await el('tbody tr td:nth-child(2)').allInnerTexts()
++  assert.equal(lead.length, 24)
++  await escape()
++  await click('.compareToggle')
++  await el('.trackLegend').waitFor()
++  await settle()
++  const ids = await el('.plotTitle option').evaluateAll((ns) =>
++    ns.slice(1).map((n) => [n.value, n.textContent]),
++  )
++  const labels = await el('.trackLegend button span').allTextContents()
++  const idByName = new Map(ids.map(([id, name]) => [name, id]))
++  assert.equal(labels.length, 4)
++  await page.mouse.move(0, 0)
++  for (const [i, r] of byTime.entries()) {
++    await plot.press(i ? 'ArrowRight' : 'Home')
++    const at = combined.filter((t) => t.hour_utc === r.hour_utc)
++    assert.equal(at.length, 4)
++    const peakRow = at.reduce((best, t) =>
++      Number(t.peak_percent_of_limit) > Number(best.peak_percent_of_limit) ? t : best,
++    )
++    assert.equal(peakRow.category, idByName.get(lead[23 - i]))
++    const ratios = await el('.trackLegend bdi').allTextContents()
++    assert.deepEqual(
++      ratios,
++      labels.map((name) => {
++        const row = at.find((t) => t.category === idByName.get(name))
++        return textNum((row.peak / row.threshold) * 100) + '%'
++      }),
++    )
++  }
++  await plot.press('Enter')
++  await el('.hourInspector').waitFor()
++  assert.equal(await el('.hourInspector section').count(), 4)
++  await escape()
++  pass('All 96 category percentages and 24 hourly leaders agree with raw readings and thresholds')
++  // Check both the browser's native transition and the local fallback with a slow CPU.
++  // CPU throttling is a stress scenario, not a measurement of hardware performance.
++  const session = await page.context().newCDPSession(page)
++  await session.send('Emulation.setCPUThrottlingRate', { rate: 4 })
++  try {
++    await goto()
++    await page.evaluate(() => {
++      window.takes = []
++      document.addEventListener('animationstart', (e) => window.takes.push(e.animationName), true)
++    })
++    await click('.switch button:last-child')
++    await el('[data-bin="9"]').waitFor({ state: 'attached' })
++    await settle()
++    assert.equal(await coverage(), '24 / 24')
++    await page.evaluate(() =>
++      Object.defineProperty(document, 'startViewTransition', {
++        value: undefined,
++        configurable: true,
++      }),
++    )
++    await click('.switch button:first-child')
++    await el('[data-layer="trend"]').waitFor({ state: 'attached' })
++    await settle()
++    await page.waitForFunction(() => window.takes.includes('lapidEntrance'))
++    await page.evaluate(() =>
++      Object.defineProperty(SVGElement.prototype, 'animate', {
++        value: undefined,
++        configurable: true,
++      }),
++    )
++    await click('.verticalModes button:nth-child(2)')
++    await page.waitForFunction(() => window.takes.includes('lapidZoom'))
++    assert.deepEqual(await axis(), [187.5, 312.5])
++    await click('.navigator [aria-label="הגדלה"]')
++    await plot.press('0')
++    assert.equal(await coverage(), '24 / 24')
++    await page.waitForFunction(
++      () =>
++        !document.querySelector('[data-lapid-reveal]') && !document.documentElement.dataset.motion,
++    )
++    const took = await page.evaluate(() => window.takes)
++    assert(took.includes('binsIn') && took.includes('drawHours'))
++    console.log(
++      'Animation paths at 4x CPU slowdown:',
++      [
++        ...new Set(
++          took.filter((s) =>
++            ['plotIn', 'binsIn', 'lapidEntrance', 'lapidZoom', 'drawHours'].includes(s),
++          ),
++        ),
++      ].join(', '),
++    )
++    pass('4x CPU slowdown, missing page transitions and missing SVG animation API')
++  } finally {
++    await session.send('Emulation.setCPUThrottlingRate', { rate: 1 })
++    await session.detach()
++  }
++
++  await page.emulateMedia({ reducedMotion: 'reduce' })
++  await goto()
++  await click('.switch button:last-child')
++  await el('[data-bin="9"]').waitFor({ state: 'attached' })
++  await click('.switch button:first-child')
++  await click('.verticalModes button:nth-child(2)')
++  assert.deepEqual(await axis(), [187.5, 312.5])
++  await settle()
++  assert.equal(
++    await el('.plotData').evaluate(
++      (n) =>
++        n
++          .getAnimations({ subtree: true })
++          .filter((a) => a.playState === 'running' && a.effect.getComputedTiming().endTime > 50)
++          .length,
++    ),
++    0,
++  )
++  pass('Reduced motion preserves interactions')
++  assert.deepEqual(errors, [])
++  console.log(results.length, 'scenarios passed, no page or console errors')
++} finally {
++  await browser.close()
++}
+diff --git a/tests/clock.test.mjs b/tests/clock.test.mjs
+index 80aee739f5c954536faa04364bf1725fdea84ccb..cf313c300ed04535a3e69cbf820079accbd7a895 100644
+--- a/tests/clock.test.mjs
++++ b/tests/clock.test.mjs
+@@ -12,6 +12,7 @@ import {
+   DAY,
+   hour,
+   duration,
++  recentPeriod,
+   dialIndex,
+ } from '../src/insights/time.ts'
+ const iso = (date) => new Date(date).toISOString()
+@@ -49,3 +50,25 @@ test('dial round-trips every detent, including keyboard bounds and preset positi
+     assert.equal(dialIndex(Math.sin(a), -Math.cos(a)), i)
+   })
+ })
++
++test('Hebrew lookback copy covers singular, dual and full calendar ranges', () => {
++  assert.deepEqual(
++    [60, 120, 180, DAY, 2 * DAY, 7 * DAY, 14 * DAY, 20 * DAY, 30 * DAY, 60 * DAY, MAX_MINUTES].map(
++      recentPeriod,
++    ),
++    [
++      'בשעה האחרונה',
++      'בשעתיים האחרונות',
++      'ב־3 השעות האחרונות',
++      'ביממה האחרונה',
++      'ביומיים האחרונים',
++      'בשבוע האחרון',
++      'בשבועיים האחרונים',
++      'ב־20 הימים האחרונים',
++      'בחודש האחרון',
++      'בחודשיים האחרונים',
++      'ב־6 החודשים האחרונים',
++    ],
++  )
++  for (const n of stops) assert(!/undefined|NaN/.test(recentPeriod(n)))
++})
+diff --git a/tests/ui.integration.mjs b/tests/ui.integration.mjs
+index 229710ea88f9a121d6de8f3ab20406bc21a4e18a..79746963ec701615739c82dcab3c427adc401fe0 100644
+--- a/tests/ui.integration.mjs
++++ b/tests/ui.integration.mjs
+@@ -193,6 +193,11 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
+   await tick()
+   await waitFor('dialog .exception[data-level="3"]')
+   assert.equal(one('dialog .exception dd').textContent, display(def.limits[2], def.unit))
++  assert.equal(
++    one('dialog .exception dl div:nth-child(2) dd').textContent,
++    display(def.limits[0], def.unit),
++  )
++  assert(one('dialog .severityThreshold').textContent.includes(display(def.limits[2], def.unit)))
+   assert(one('.picked[data-level="3"]'))
+   assert(state.calls.includes('/api/v1/snapshot?since=' + end))
+   state.failed = true
+@@ -203,7 +208,9 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
+   state.failed = false
+   state.snapshot = { ...state.snapshot, asOf: end + 5 * HOUR, rows: [] }
+   await tick()
+-  await waitFor('dialog [role=status]', (el) => el.textContent.includes('חלון הזמן'))
++  await waitFor('dialog [role=status]', (el) =>
++    el.textContent.includes('השעה שנבחרה מחוץ לטווח המוצג'),
++  )
+   assert(!one('dialog .exception'))
+   await click('dialog .square')
+   assert(!one('.eventLine'))
+@@ -637,8 +644,9 @@ test('zoom motion is local without page transitions, survives a refresh and resp
+   }
+   await click('.navigator [aria-label="הגדלה"]')
+   assert.equal(animations.length, 1)
+-  assert.equal(animations[0].options.duration, 310)
+-  assert.equal(animations[0].frames.at(-1).transform, 'scaleX(1)')
++  assert.equal(animations[0].options.duration, 240)
++  assert(animations[0].frames.every((f) => !f.transform))
++  assert.equal(animations[0].frames.at(-1).opacity, 1)
+   assert.equal(one('.overview').getAttribute('aria-valuemax'), '12')
+   await tick()
+   assert.equal(animations.length, 1)
+@@ -907,8 +915,8 @@ test('with reduced motion both navigation and zoom still commit and no fallback
+ test('the production stylesheet contains both version sentinels, local motion and accessibility rules', () => {
+   const css = readFileSync(root + 'app.css', 'utf8').replace(/:\s+/g, ':')
+   for (const part of [
+-    '--lapid-workspace:20',
+-    '--lapid-plot:20',
++    '--lapid-workspace:21',
++    '--lapid-plot:21',
+     'data-lapid-reveal',
+     'prefers-reduced-motion',
+     'lapidEntrance',
+diff --git a/tests/vertical.test.mjs b/tests/vertical.test.mjs
+index 9248c28966a9337d891222624952d58d2ee61ef6..bcd6b457c05185b6ba894b523ce1d21eba21c99c 100644
+--- a/tests/vertical.test.mjs
++++ b/tests/vertical.test.mjs
+@@ -4,6 +4,7 @@ import { HOUR } from '../src/insights/time.ts'
+ import { frame, pick, peakLabel } from '../src/system/plot/model.ts'
+ import {
+   normalBounds,
++  boundLabel,
+   moveBound,
+   centerBounds,
+   verticalDomain,
+@@ -78,3 +79,15 @@ test('edge marks aggregate pixels without losing the true number of hours, inclu
+   const r = edges(rows([3, 2, 1, 0, 51, 79, 79, 63, 50, 10]), { low: 10, high: 50 }, () => 1)
+   assert.deepEqual(r, { above: 4, below: 4, indices: [6, 3] })
+ })
++
++test('format physical bounds only for display without collapsing tiny spans', () => {
++  assert.equal(boundLabel(701.13587, 1000), '701.14')
++  assert.equal(boundLabel(6.25, 100), '6.25')
++  assert.equal(boundLabel(0.012347, 0.05), '0.0123')
++  assert.equal(boundLabel(0, 0), '0')
++  for (const span of [0.000001, 0.01, 1, 250, 1000, 1e9]) {
++    const first = Number(boundLabel(0.35 * span, span)),
++      last = Number(boundLabel(0.36 * span, span))
++    assert(first < last)
++  }
++})
