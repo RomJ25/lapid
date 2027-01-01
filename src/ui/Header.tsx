@@ -9,7 +9,7 @@ import {
   RefreshCw,
   RadioTower,
 } from 'lucide-react'
-import { asset } from '../scene/style'
+import { Torch } from './Torch'
 import { MotionOptions } from './MotionOptions'
 import { HistoryClock } from './HistoryClock'
 import { clock, day, duration } from '../insights/time'
@@ -69,10 +69,21 @@ export function Header({
     <>
       <header className="topbar">
         <div className="brand">
-          <div className="emblem">
-            <img src={asset('mark.svg')} alt="" />
-          </div>
-          <h1>הלפיד</h1>
+          <h1>
+            <button
+              className="home"
+              title="מפה"
+              onClick={() => {
+                set(null)
+                go('map')
+              }}
+            >
+              <span className="emblem">
+                <Torch state={ready ? 'lit' : 'ember'} />
+              </span>
+              הלפיד
+            </button>
+          </h1>
           <div className="brandText">
             <span>{top ? 'רצועת עזה' : 'תקינות המערכת'}</span>
             <small
@@ -172,7 +183,7 @@ export function Header({
         </div>
       )}
       {menu === 'info' && (
-        <Modal title="הלפיד" close={() => set(null)}>
+        <Modal title="הלפיד" mark={<Torch state={failed ? 'ember' : 'lit'} />} close={() => set(null)}>
           <MotionOptions />
           <h3>בדיקות מערכת</h3>
           <p>

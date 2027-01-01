@@ -13,6 +13,49 @@ const appColors = [
 const categoryPalette = (i) =>
   i < 0 ? ['#f6ffff', '#d6eeed', '#9bbcd2'] : appColors[i % appColors.length]
 const categoryTint = (i) => categoryPalette(i)[0]
+// The torch of public/assets/mark.svg, drawn inline so that its flame, coal and
+// base can move on their own. Nothing is fetched, so it also works offline.
+function torchParts(prefix) {
+  const ink = (k) => 'url(#' + prefix + k + ')'
+  const stops = (list) =>
+    list.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')
+  const defs =
+    `<linearGradient id="${prefix}flame" x1=".54" y1="0" x2=".34" y2="1">${stops([
+      [0, '#fff6c6'],
+      [0.29, '#ffc66b'],
+      [0.64, '#ff8338'],
+      [1, '#dd3c1c'],
+    ])}</linearGradient>` +
+    `<linearGradient id="${prefix}tongue" x1="0" y1=".2" x2=".8" y2="1">${stops([
+      [0, '#ff5840'],
+      [0.61, '#ffc74d'],
+      [1, '#fff7ba'],
+    ])}</linearGradient>` +
+    `<linearGradient id="${prefix}metal">${stops([
+      [0, '#508e9d'],
+      [0.38, '#f2fff5'],
+      [0.65, '#cdf2e9'],
+      [1, '#58919b'],
+    ])}</linearGradient>` +
+    `<linearGradient id="${prefix}coal">${stops([
+      [0, '#7d2a1c'],
+      [0.35, '#ff8a45'],
+      [0.6, '#ffb765'],
+      [1, '#8a2f1d'],
+    ])}</linearGradient>`
+  const flame = `<g class="torchFlame">
+    <path fill="${ink('flame')}" d="M29 1c2 10-11 16-10 27-4-3-4-8-3-12C0 27 3 46 19 50c-4-5-4-10-1-15 0 4 3 6 6 7-3-12 10-14 10-27 5 10 12 12 10 23 5-4 6-9 5-13 10 16-2 25-13 25 5-9 1-15-4-20C41 14 35 8 29 1Z"/>
+    <path fill="#fff5ca" opacity=".72" d="M30 10c-1 10-14 19-8 29 0-11 12-14 12-24l-4-5Z"/>
+    <g class="torchTongue"><path fill="${ink('tongue')}" d="M32 25c2 9-10 12-10 21a8 8 0 0 0 16 0c0-8-7-10-6-21Z"/>
+    <path fill="#fff9e0" d="M30 39c-1 5-5 7-4 10 2 6 11 2 7-4l-3-6Z"/></g></g>`
+  const coal = `<path class="torchCoal" fill="${ink('coal')}" d="M17 52.4c2-4 6-3.2 8-5.2 2 1.6 3-1.4 5.4-.4 2 .8 2.4 2.4 5 2.2 2.2 0 4.6 1.2 5.6 3.4Z"/>`
+  const base = `<path class="torchBase" fill="${ink('metal')}" d="M11 53c9 2 27 2 36 0l-5 6H16l-5-6Zm7 8h22l-4 5H22l-4-5Zm6 7h10l-5 7-5-7Z"/>`
+  return { defs, flame, coal, base }
+}
+function torchMark(id) {
+  const { defs, flame, coal, base } = torchParts(id + '-')
+  return `<svg viewBox="0 0 58 76" fill="none" aria-hidden="true"><defs>${defs}</defs>${coal}${flame}${base}</svg>`
+}
 // A family of solid glass marks for categories. Compact instances omit
 // fine engraving and the backing plate so the silhouettes stay legible.
 function appTile(i, id, compact = false) {
@@ -35,16 +78,10 @@ function appTile(i, id, compact = false) {
     blend('gloss', ['#ffffff', light, mid, deep], 'x1="0" y1=".4" x2="1" y2=".6"')
   let content = ''
   if (i < 0) {
-    // Four interlocking planes in the colour of each first-level category.
-    for (let j = 0; j < 4; j++) {
-      const [l, m, d] = categoryPalette(j)
-      defs += blend('petal' + j, [l, m, d])
-      content += `<g transform="rotate(${90 * j} 60 60)">
-        ${plane('M60 17L84 41 65 60 59 54 43 38Q40 35 43 32Z', ink('petal' + j))}
-        ${plane('M60 17L59 54 43 38Q40 35 43 32Z', l, 0.69)}
-        ${line('M42 34L60 17 82 39', l, 1.4)}</g>`
-    }
-    content += plane('M60 49L71 60 60 71 49 60Z', '#142933')
+    // One torch stands for the whole system.
+    const torch = torchParts(prefix)
+    defs += torch.defs
+    content = `<g transform="translate(25.8 15) scale(1.18)">${torch.flame}${torch.base}</g>`
   } else if (i % 4 === 0) {
     for (let n = 2; n >= 0; n--) {
       const top = 'M21 45Q17 43 21 40L55 22Q60 19 65 22L99 40Q103 43 99 45L65 63Q60 66 55 63Z'
@@ -97,4 +134,4 @@ function appTile(i, id, compact = false) {
     <g transform="${compact ? 'translate(-16.8 -16.8) scale(1.28)' : 'translate(0 0)'}">${content}</g></svg>`
 }
 
-export { appTile, categoryTint, categoryPalette }
+export { appTile, torchMark, categoryTint, categoryPalette }

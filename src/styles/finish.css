@@ -15,7 +15,7 @@
   background: linear-gradient(178deg, #152833, #101e27 80%);
   box-shadow: 0 4px 22px #020c1326;
 }
-.brand img {
+.brand .torch {
   filter: drop-shadow(0 3px 8px #ffad6217);
 }
 .brand h1 {

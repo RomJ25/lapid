@@ -15,6 +15,7 @@ import '../src/styles/finish.css'
 import '../src/styles/service.css'
 import '../src/styles/workspace.css'
 import '../src/styles/plot.css'
+import '../src/styles/torch.css'
 
 const asOf = Date.parse('2026-12-21T18:38:00+02:00')
 const rows: Row[] = []

@@ -20,10 +20,12 @@ export const Glyph = memo(function Glyph({
 })
 export function Modal({
   title,
+  mark,
   children,
   close,
 }: {
   title: string
+  mark?: ReactNode
   children: ReactNode
   close: () => void
 }) {
@@ -48,7 +50,10 @@ export function Modal({
     >
       <article>
         <header>
-          <h2 id={id}>{title}</h2>
+          <h2 id={id}>
+            {mark}
+            {title}
+          </h2>
           <button className="square" aria-label="סגירה" onClick={close}>
             <X />
           </button>

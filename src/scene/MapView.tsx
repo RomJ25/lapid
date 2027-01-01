@@ -22,6 +22,7 @@ import { Director } from './director'
 import { defaultSettings, none, type Frame, type Target } from './overlay'
 import type { XY } from '../atlas/boundaries'
 import { download } from '../ui/common'
+import { Torch, useArrival } from '../ui/Torch'
 type Props = {
   frame: Frame
   hover: number
@@ -33,6 +34,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
   const host = useRef<HTMLDivElement>(null),
     view = useRef<Director | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  useArrival('map', state === 'ready')
   const [attempt, retry] = useState(0)
   const [touring, setTouring] = useState(false)
   const [open, setOpen] = useState(false),
@@ -304,7 +306,7 @@ export function MapView({ frame, hover, select, point, source }: Props) {
           <div className="loading mapMode glass" role="status">
             {state === 'loading' ? (
               <>
-                <i />
+                <Torch state="kindling" waiting="map" />
                 טוען תבליט…
               </>
             ) : (

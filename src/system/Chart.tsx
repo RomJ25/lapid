@@ -21,6 +21,7 @@ import {
 } from 'lucide-react'
 import { sharedIcon, transition } from '../ui/transition'
 import { Glyph } from '../ui/common'
+import { Torch, useArrival, type Flame } from '../ui/Torch'
 import { categoryTint } from '../ui/art.js'
 import { catalog, exact, reading, type Category } from '../config/catalog'
 import { hour, HOUR, stamp, duration } from '../insights/time'
@@ -63,6 +64,7 @@ type Props = {
   back: () => void
   details: (p: Incident) => void
   status: string
+  flame?: Flame
   minutes: number
   inspect: (h: number) => void
   preview?: Incident
@@ -99,6 +101,7 @@ export function Chart({
   back,
   details,
   status,
+  flame,
   inspect,
   preview,
   link,
@@ -141,6 +144,7 @@ export function Chart({
   )
   // Before the first reading there is nothing to measure, click or drag.
   const idle = !all.length
+  useArrival('chart', !idle)
   const observed = useMemo(() => observedWindow(all, full), [all, full])
   const fitAvailable =
     !!all.length && lengthOf(observed) < lengthOf(full) && lengthOf(observed) < lengthOf(view)
@@ -857,7 +861,11 @@ export function Chart({
             </>
           ) : (
             <div dir="rtl" className="empty">
-              <ChartNoAxesCombined />
+              {flame && !zoomed ? (
+                <Torch state={flame} waiting="chart" />
+              ) : (
+                <ChartNoAxesCombined />
+              )}
               <strong>{zoomed ? 'אין מדידות במקטע הזה' : status}</strong>
               {zoomed && (
                 <button className="tool" onClick={() => changeView(full)}>

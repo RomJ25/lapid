@@ -1,0 +1,172 @@
+/* The torch is one drawing with three states. Transforms and opacity carry every
+   change, so a flame costs no layout and no repaint of its surroundings. */
+.torch {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  flex: none;
+  width: 44px;
+  aspect-ratio: 58 / 76;
+}
+.torch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.torch:before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -26% -48% 12%;
+  background: radial-gradient(closest-side, #ff8c383d, transparent);
+  pointer-events: none;
+  transition:
+    transform 0.6s var(--ease),
+    opacity 0.6s ease;
+}
+.torchFlame,
+.torchTongue {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.62s var(--ease),
+    opacity 0.42s ease;
+}
+.torchCoal {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.torch[data-flame='ember'] .torchFlame {
+  transform: translateY(2px) scale(0.34, 0.12);
+  opacity: 0;
+}
+.torch[data-flame='ember'] .torchCoal {
+  opacity: 1;
+}
+.torch[data-flame='ember']:before {
+  opacity: 0.7;
+  transform: translateY(37%) scale(0.5, 0.34);
+}
+.torch[data-flame='kindling'] .torchFlame {
+  animation:
+    torchCatch 0.7s var(--ease) backwards,
+    torchSway 1.7s 0.7s ease-in-out infinite;
+}
+.torch[data-flame='kindling'] .torchTongue {
+  animation: torchLick 1.1s 0.5s ease-in-out infinite;
+}
+.torch[data-flame='kindling'] .torchCoal {
+  opacity: 0.85;
+}
+.torch[data-flame='kindling']:before {
+  animation: torchGlow 1.7s 0.7s ease-in-out infinite;
+}
+.torch[data-flare] .torchFlame {
+  animation: torchFlare 0.66s var(--ease);
+}
+.torchSpark .torchBase,
+.torchSpark .torchCoal {
+  display: none;
+}
+@keyframes torchCatch {
+  from {
+    transform: translateY(2px) scale(0.34, 0.12);
+    opacity: 0;
+  }
+}
+@keyframes torchSway {
+  0%,
+  100% {
+    transform: none;
+  }
+  28% {
+    transform: scale(0.95, 1.05) skewX(2.4deg);
+  }
+  55% {
+    transform: scale(1.03, 0.92) skewX(-1.8deg);
+  }
+  78% {
+    transform: scale(0.98, 1.03) skewX(-3deg);
+  }
+}
+@keyframes torchLick {
+  0%,
+  100% {
+    transform: none;
+  }
+  45% {
+    transform: scale(0.88, 1.12) skewX(-4deg);
+  }
+  72% {
+    transform: scale(1.06, 0.9) skewX(3deg);
+  }
+}
+@keyframes torchGlow {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes torchFlare {
+  34% {
+    transform: scale(1.1, 1.17);
+  }
+}
+
+/* Header: the mark and the name lead back to the map. */
+.brand h1 .home {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border-radius: 12px;
+  outline-offset: 5px;
+}
+.brand .emblem:before {
+  display: none;
+}
+@media (hover: hover) {
+  .brand .home:hover .torch[data-flame='lit'] .torchFlame {
+    transform: scale(1.05, 1.1);
+  }
+  .brand .home:hover .torch[data-flame='lit'] .torchTongue {
+    transform: scale(0.94, 1.1);
+  }
+}
+.brand .home:active .torch .torchFlame {
+  transform: scale(1.02, 0.94);
+  transition-duration: 0.1s;
+}
+@media (max-width: 1030px) {
+  .brand h1 .home {
+    gap: 6px;
+  }
+}
+
+/* Waiting, offline and calm states */
+.empty .torch {
+  width: 52px;
+  margin-bottom: 4px;
+}
+.feedItems .empty .torch {
+  width: 36px;
+}
+.feedItems .empty.quiet .torch {
+  width: 17px;
+  margin: 0;
+}
+.desk .mapMode .torch {
+  width: 19px;
+}
+dialog article > header h2:has(.torch) {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+dialog article > header .torch {
+  width: 27px;
+}

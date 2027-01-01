@@ -1094,10 +1094,6 @@ dialog.motionCheck[open] {
   border-radius: 13px;
   background: #0c2331eb;
 }
-.desk .mapMode i {
-  width: 14px;
-  height: 14px;
-}
 .desk .mapMode .tool,
 .desk .vectorReset,
 .desk .vectorTour {

@@ -59,7 +59,7 @@
   .brand h1 {
     font-size: 1.82rem;
   }
-  .brand img {
+  .brand .torch {
     width: 31px;
   }
   .clock {
@@ -144,7 +144,7 @@
   .brand h1 {
     font-size: 1.6rem;
   }
-  .brand img {
+  .brand .torch {
     width: 28px;
     height: 35px;
   }
@@ -408,7 +408,7 @@
   .brand h1 {
     font-size: 1.39rem;
   }
-  .brand img {
+  .brand .torch {
     width: 23px;
   }
   .atlasPanel .sideTop h2 {
@@ -424,7 +424,7 @@
   .brand h1 {
     font-size: 1.25rem;
   }
-  .brand img {
+  .brand .torch {
     width: 19px;
   }
   .tabs button {

@@ -1,5 +1,13 @@
 import { flushSync } from 'react-dom'
-import { localOnly, localReveal, noteRoute, reducedMotion, iconBox, carryLocal } from './motion'
+import {
+  localOnly,
+  localReveal,
+  noteRoute,
+  reducedMotion,
+  iconBox,
+  carryLocal,
+  landFlame,
+} from './motion'
 import { listenMotion } from './preference'
 
 type Motion = { scope?: 'scene' | 'plot'; carry?: string }
@@ -13,6 +21,7 @@ export function sharedIcon(id: string) {
 // before ready, or omit the callback. Each action can commit only once.
 export function transition(update: () => void, { scope = 'scene', carry }: Motion = {}) {
   cancelCurrent?.()
+  landFlame()
   const root = document.documentElement
   root.dataset.navigated = 'true'
   let ended = false,

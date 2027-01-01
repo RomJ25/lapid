@@ -115,6 +115,7 @@ function mount(t, motion = false, beforeLaunch = () => {}) {
     state.calls.push(path)
     assert.equal(opts.cache, 'no-store')
     if (path === '/api/v1/communications') return Response.json(state.guide)
+    if (state.hold) await state.hold
     if (state.failed) return Response.json({ error: 'service_unavailable' }, { status: 503 })
     assert(path.startsWith('/api/v1/snapshot'))
     return Response.json(state.snapshot)
@@ -1419,4 +1420,42 @@ test('vertical comparison keeps normalized data, shares a cursor and restores ac
   assert.equal(one('.fold').getAttribute('aria-expanded'), 'true')
   assert(!one('.valueOverview'))
   assert.equal(state.calls.length, 1)
+})
+test('the torch kindles while waiting, follows the connection and leads back to the map', async (t) => {
+  let release
+  const { state, one, all, click, waitFor, tick } = mount(t, false, (w, state) => {
+    state.hold = new Promise((resolve) => {
+      release = resolve
+    })
+  })
+  const flame = (where) => one(where + ' .torch')?.dataset.flame
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  assert.equal(flame('.plot'), 'kindling')
+  assert.equal(flame('.home'), 'ember')
+  // Nothing has arrived, so no hour may be reported as missing.
+  assert.equal(one('.analysis').dataset.idle, 'true')
+  assert(!one('.unmeasured,.coverage'))
+  state.snapshot.rows = [row(end, 20)]
+  release()
+  await waitFor('.home .torch[data-flame="lit"]')
+  assert(!one('.plot .torch') && !one('.torchSpark'))
+  assert.equal(one('.analysis').dataset.idle, 'false')
+  assert.equal(one('.unmeasured bdi').textContent, '2')
+  // One reading cannot be magnified.
+  assert(!one('.verticalToggle') && !one('.valueAxis'))
+  // A quiet period is a steady flame.
+  assert.equal(flame('.quiet'), 'lit')
+  const ids = all('linearGradient').map((g) => g.id)
+  assert.equal(new Set(ids).size, ids.length)
+  state.failed = true
+  await tick()
+  await waitFor('.home .torch[data-flame="ember"]')
+  assert(one('.plotSVG'))
+  state.failed = false
+  await click('.offline button')
+  await waitFor('.home .torch[data-flame="lit"]')
+  await click('.home')
+  assert.equal(one('main').dataset.page, 'map')
+  assert.equal(state.errors.length, 0)
 })

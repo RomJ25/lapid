@@ -1,18 +1,17 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import {
   BellRing,
-  CheckCheck,
   TriangleAlert,
   OctagonAlert,
   RadioTower,
   FileText,
-  RefreshCw,
   ChartSpline,
   ChevronsUp,
 } from 'lucide-react'
 import { feedMode, navigateRows, type FeedMode } from '../ui/sidebar'
 import { sharedIcon } from '../ui/transition'
 import { Glyph } from '../ui/common'
+import { Torch } from '../ui/Torch'
 import { catalog, levelText, reading, exact, type Category, type Level } from '../config/catalog'
 import type { Incident, Summary } from './contract'
 import { hourlyClock, dateKey, dayTitle, recentPeriod } from '../insights/time'
@@ -181,7 +180,7 @@ export function Feed({
       >
         {browse && available && !alerts.length && (
           <div className="empty quiet">
-            <CheckCheck />
+            <Torch />
             <strong>אין חריגות בטווח הנבחר</strong>
           </div>
         )}
@@ -302,7 +301,7 @@ export function Feed({
         )}
         {!items.length && (
           <div className="empty">
-            {available ? <CheckCheck /> : <RefreshCw />}
+            {available && <Torch />}
             <strong>{available ? 'אין חריגות בטווח הנבחר' : emptyReason}</strong>
             <span>
               {available

@@ -174,17 +174,26 @@ export function iconBox(id: string) {
   const rect = el.getBoundingClientRect()
   if (rect.width > 0 && rect.height > 0) return { el, rect }
 }
-export function carryLocal(id: string, from: ReturnType<typeof iconBox>) {
-  const dest = iconBox(id)
-  if (!from || !dest || dest.el === from.el || reducedMotion()) return
-  const svg = from.el.querySelector('svg')
-  if (!svg || from.el.isConnected) return
-  // The old SVG is detached. Its copy can reuse the gradient IDs for
-  // the short flight without changing the React-managed element.
+type Flight = {
+  duration: number
+  lift: number
+  // Progress at which the copy starts to fade. Eased motion is almost home by then.
+  fade: number
+  className?: string
+  paint?: (p: number) => void
+}
+// Moves a copy of an icon between two places on the screen. The copy reuses the
+// gradient IDs of its source, which must already be detached from the page.
+function fly(
+  svg: Element,
+  a: DOMRect,
+  b: DOMRect,
+  { duration, lift, fade, className = '', paint }: Flight,
+  done: () => void,
+) {
   const sprite = document.createElement('div')
   sprite.setAttribute('aria-hidden', 'true')
-  const a = from.rect,
-    b = dest.rect
+  sprite.className = className
   Object.assign(sprite.style, {
     position: 'fixed',
     zIndex: '1200',
@@ -199,13 +208,11 @@ export function carryLocal(id: string, from: ReturnType<typeof iconBox>) {
   copy.style.cssText = 'display:block;width:100%;height:100%'
   sprite.appendChild(copy)
   document.body.appendChild(sprite)
-  const previous = dest.el.style.opacity
-  dest.el.style.opacity = '0'
   return tween(
-    410,
+    duration,
     (p) => {
       const x = a.left + (b.left - a.left) * p,
-        y = a.top + (b.top - a.top) * p - 11 * Math.sin(Math.PI * p)
+        y = a.top + (b.top - a.top) * p - lift * Math.sin(Math.PI * p)
       sprite.style.transform =
         'translate(' +
         x +
@@ -216,14 +223,66 @@ export function carryLocal(id: string, from: ReturnType<typeof iconBox>) {
         ',' +
         (1 + p * (b.height / a.height - 1)) +
         ')'
-      if (p > 0.88) {
-        dest.el.style.opacity = String((p - 0.88) / 0.12)
-        sprite.style.opacity = String((1 - p) / 0.12)
-      }
+      if (p > fade) sprite.style.opacity = String((1 - p) / (1 - fade))
+      paint?.(p)
     },
     () => {
-      dest.el.style.opacity = previous
       sprite.remove()
+      done()
+    },
+  )
+}
+export function carryLocal(id: string, from: ReturnType<typeof iconBox>) {
+  const dest = iconBox(id)
+  if (!from || !dest || dest.el === from.el || reducedMotion()) return
+  const svg = from.el.querySelector('svg')
+  if (!svg || from.el.isConnected) return
+  const previous = dest.el.style.opacity
+  dest.el.style.opacity = '0'
+  const paint = (p: number) => {
+    if (p > 0.88) dest.el.style.opacity = String((p - 0.88) / 0.12)
+  }
+  return fly(svg, from.rect, dest.rect, { duration: 410, lift: 11, fade: 0.88, paint }, () => {
+    dest.el.style.opacity = previous
+  })
+}
+
+// A torch that waited for data leaves its flame behind. If the data arrived in the
+// same update, the flame crosses the screen and flares the torch in the header.
+let spark: { name: string; svg: Element; rect: DOMRect; at: number } | undefined
+let endFlight: (() => void) | undefined
+export function keepFlame(name: string, el: Element) {
+  const svg = el.querySelector('svg'),
+    rect = el.getBoundingClientRect()
+  if (svg && rect.width > 0) spark = { name, svg, rect, at: performance.now() }
+}
+export const landFlame = () => endFlight?.()
+export function lightHome(name: string) {
+  const from = spark
+  spark = undefined
+  const home = document.querySelector<HTMLElement>('.brand .torch')
+  const travelling = document.documentElement.dataset.motion
+  if (!from || from.name !== name || performance.now() - from.at > 120) return
+  if (!home || home.dataset.flame !== 'lit' || travelling || document.hidden || reducedMotion())
+    return
+  const to = home.getBoundingClientRect()
+  if (!to.width) return
+  landFlame()
+  endFlight = fly(
+    from.svg,
+    from.rect,
+    to,
+    {
+      duration: 640,
+      lift: Math.min(70, from.rect.top / 4),
+      fade: 0.985,
+      className: 'torchSpark',
+    },
+    () => {
+      endFlight = undefined
+      if (reducedMotion()) return
+      home.dataset.flare = 'true'
+      window.setTimeout(() => delete home.dataset.flare, 700)
     },
   )
 }

@@ -12,6 +12,7 @@ import { Chart } from './system/Chart'
 import { transition } from './ui/transition'
 import { HourInspector } from './system/plot/Inspector'
 import { Guide } from './system/Guide'
+import type { Flame } from './ui/Torch'
 export default function App() {
   const status = useService()
   return <Workspace status={status} />
@@ -117,6 +118,11 @@ export function Workspace({ status, initial }: WorkspaceProps) {
     : status.updating
       ? 'מתחבר לשירות…'
       : 'טרם התקבלו בדיקות בטווח הנבחר'
+  const flame: Flame | undefined = status.failed
+    ? 'ember'
+    : status.snapshot
+      ? undefined
+      : 'kindling'
   return (
     <div className="shell">
       <MotionCheck />
@@ -156,6 +162,7 @@ export function Workspace({ status, initial }: WorkspaceProps) {
               changeTime={setTime}
               history={status.snapshot?.rows}
               status={reason}
+              flame={flame}
               minutes={minutes}
               preview={preview}
               link={highlight}

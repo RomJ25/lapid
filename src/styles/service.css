@@ -27,7 +27,7 @@
   position: relative;
   isolation: isolate;
 }
-.brand .emblem img {
+.brand .emblem .torch {
   width: 47px;
   height: 59px;
   filter: drop-shadow(0 0 8px #ff803a30);
@@ -356,7 +356,7 @@
   white-space: normal;
 }
 @media (max-width: 1030px) {
-  .brand .emblem img {
+  .brand .emblem .torch {
     width: 36px;
     height: 46px;
   }
@@ -369,7 +369,7 @@
   }
 }
 @media (max-width: 740px) {
-  .brand .emblem img {
+  .brand .emblem .torch {
     width: 29px;
     height: 40px;
   }
@@ -436,7 +436,7 @@
   }
 }
 @media (max-width: 410px) {
-  .brand .emblem img {
+  .brand .emblem .torch {
     width: 22px;
     height: 34px;
   }
