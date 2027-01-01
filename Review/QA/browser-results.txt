@@ -1,14 +1,15 @@
-Chromium 143.0.7499.0
+Chromium 159.0.8154.112
 PASS Visible axes, overview, navigator and reset at 1366×768, 1280×640, 1440×900, 390×844, 360×690
 PASS All 24 rows, 3 alerts, partial hour, median, P95 and peak agree with CSV
 PASS Keyboard inspection of 24 peaks and 23 consecutive changes, including a high but non-alerting hour
-PASS Off-scale click, sidebar, alert threshold and severity threshold, compact selected reading
+PASS Off-scale click, sidebar, alert threshold, clean values and compact selected reading
 PASS Both Y handles, band panning, drag on Y axis, keyboard adjustment and reset preserve time
 PASS Time selection, independent vertical reset, anchored marks and full time reset
 PASS Histogram shares add to 100%, alert totals and drill-down hours match the trend
 PASS Six calendar months, repeated clock hour, 154 gaps, measured zero, peak jump and keyboard reset
 PASS All 96 category percentages and 24 hourly leaders agree with raw readings and thresholds
-Animation paths at 4x CPU slowdown: binsIn, plotIn, lapidEntrance, drawHours, lapidZoom
+Animation paths at 4x CPU slowdown: binsIn, plotIn, drawHours, lapidEntrance, lapidZoom
 PASS 4x CPU slowdown, missing page transitions and missing SVG animation API
+PASS Phones cut no figure or button, touch areas reach 36px, table hours stay pinned
 PASS Reduced motion preserves interactions
-11 scenarios passed, no page or console errors
+12 scenarios passed, no page or console errors
