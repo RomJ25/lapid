@@ -3,7 +3,7 @@ import { Play, Square } from 'lucide-react'
 import { atlasPalette, extent, type XY } from '../atlas/boundaries'
 import { topology } from './topology.js'
 import type { Frame, Target } from './overlay'
-import { placeName, type Slot } from './callouts'
+import { placeName, type Box, type Slot } from './callouts'
 import { reducedMotion, listenMotion } from '../ui/preference'
 import { observeSize, nextPaint } from '../ui/playback'
 import { flightClock } from './pacing.js'
@@ -86,6 +86,8 @@ export function VectorMap({
   const callouts = useMemo(() => {
     const font = compact ? 14 : Math.min(21, Math.max(16, w * 0.019))
     const slots: Slot[] = []
+    const controls: Box[] = [{ x: 0, y: 0, w: failed ? 262 : 158, h: 62 }]
+    if (failed) controls.push({ x: 0, y: h - 62, w: 116, h: 62 })
     const items = atlas.places
       .map((p, i) => ({ name: p.name, anchor: project(p.anchor, camera), index: i, size: p.size }))
       .filter((p) => selected < 0 || p.index === selected)
@@ -96,7 +98,18 @@ export function VectorMap({
     return items.map(({ name, anchor, index }, rank) => {
       const [x, y] = anchor
       const width = Math.min(w * 0.41, name.length * font * 0.65 + 15)
-      const box = placeName(w, h, anchor, anchors, rank, width, font * 1.6, slots, () => -1)
+      const box = placeName(
+        w,
+        h,
+        anchor,
+        anchors,
+        rank,
+        width,
+        font * 1.6,
+        slots,
+        () => -1,
+        controls,
+      )
       if (!box) return null
       slots.push({ ...box, index })
       const tx = box.x + box.w / 2,
@@ -145,7 +158,7 @@ export function VectorMap({
         </g>
       )
     })
-  }, [camera, w, h, atlas, selected, compact, point, select])
+  }, [camera, w, h, atlas, selected, compact, point, select, failed])
   useLayoutEffect(() => {
     setTour(false)
   }, [selected])

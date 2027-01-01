@@ -4,7 +4,7 @@ import { Relief } from '../src/scene/relief.js'
 import { topology } from '../src/scene/topology.js'
 import { halfTexture, edgeTones, lightTerrain } from '../src/scene/materials.js'
 import { tourFrame } from '../src/scene/flight.ts'
-import { placeName, overlaps } from '../src/scene/callouts.ts'
+import { placeName, overlaps, clearOf } from '../src/scene/callouts.ts'
 
 const home = { zoom: 1, pitch: 0.717, rotation: 0, shift: [0, 0] }
 function terrain() {
@@ -76,15 +76,49 @@ test('overview leaders reserve the map controls and do not cover other Hebrew la
     [340, 395],
     [235, 475],
   ]
+  const controls = [
+    { x: 0, y: 0, w: 183, h: 68 },
+    { x: 24, y: h - 64, w: 324, h: 50 },
+    { x: w - 230, y: h - 30, w: 220, h: 20 },
+  ]
   const slots = []
   for (const [rank, anchor] of anchors.entries()) {
-    const box = placeName(w, h, anchor, anchors, rank, 124, 38, slots, () => -1)
+    const box = placeName(w, h, anchor, anchors, rank, 124, 38, slots, () => -1, controls)
     assert(box)
     assert(box.x > 0 && box.x + box.w < w && box.y > 0 && box.y + box.h < h)
     assert(!slots.some((prev) => overlaps(prev, box)))
-    assert(!overlaps(box, { x: 0, y: 0, w: 183, h: 68 }))
+    assert(controls.every((o) => !overlaps(box, o)))
     slots.push(box)
   }
+})
+test('labels follow the toolbar when a phone turns it from a column into a row', () => {
+  const row = (h) => [
+    { x: 11, y: 11, w: 127, h: 34 },
+    { x: 12, y: h - 48, w: 234, h: 38 },
+    { x: 12, y: h - 76, w: 226, h: 18 },
+  ]
+  for (const [w, h] of [
+    [525, 324],
+    [348, 309],
+    [470, 340],
+  ]) {
+    const controls = row(h)
+    const anchors = [0.16, 0.34, 0.5, 0.68, 0.84].map((t) => [w * (0.72 - 0.42 * t), h * t])
+    const slots = []
+    for (const [rank, anchor] of anchors.entries()) {
+      const box = placeName(w, h, anchor, anchors, rank, 88, 30, slots, () => -1, controls)
+      if (!box) continue
+      assert(controls.every((o) => !overlaps(box, o)))
+      slots.push(box)
+    }
+    assert(slots.length >= 3)
+    for (const o of controls) {
+      const near = clearOf({ x: o.x + 4, y: o.y, w: 80, h: 30 }, controls, w)
+      assert(!near || (controls.every((c) => !overlaps(near, c)) && near.x + near.w <= w))
+    }
+  }
+  const open = { x: 300, y: 120, w: 80, h: 30 }
+  assert.equal(clearOf(open, row(324), 525), open)
 })
 test('light preprocessing leaves masked pixels intact and each texture level preserves the mean color', () => {
   const photo = new Uint32Array(64 * 64).fill(0xff888888),

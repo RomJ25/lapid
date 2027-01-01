@@ -7,8 +7,9 @@ export const overlaps = (a: Box, b: Box) =>
   a.x < b.x + b.w + 7 && a.x + a.w + 7 > b.x && a.y < b.y + b.h + 5 && a.y + a.h + 5 > b.y
 type Waterline = (x: number, y: number) => number
 
-// Labels stay outside the terrain where space allows. Try both sides of
-// the projected long axis and reserve the map controls before scoring slots.
+// Labels stay outside the terrain where space allows. Try both sides of the
+// projected long axis. The caller measures the controls that lie on the map,
+// so a label never hides under a toolbar that moved or turned with the screen.
 export function placeName(
   width: number,
   height: number,
@@ -19,6 +20,7 @@ export function placeName(
   h: number,
   others: Slot[],
   surface: Waterline,
+  controls: readonly Box[],
 ) {
   const mobile = width < 610
   const [ax, ay] = anchor
@@ -30,11 +32,6 @@ export function placeName(
   const normal: XY = len ? [-vy / len, vx / len] : [-0.67, -0.75]
   const range = clamp(Math.min(width * 0.188, height * 0.292), 82, 242)
   const margin = mobile ? 9 : 23
-  const controls: Box[] = [
-    { x: 0, y: 0, w: mobile ? 146 : 183, h: mobile ? 51 : 68 },
-    { x: width - 62, y: 0, w: 62, h: 74 },
-    { x: 0, y: height - (mobile ? 259 : 84), w: mobile ? 48 : 355, h: mobile ? 259 : 84 },
-  ]
   const side = rank % 2 === 0 ? 1 : -1
   const elbow = mobile ? 15 : 32
   let best: Box | undefined,
@@ -85,6 +82,16 @@ export function placeName(
     }
   }
   return best
+}
+
+// A close-up label moves sideways, clear of any control it would lie under.
+export function clearOf(box: Box, controls: readonly Box[], width: number): Box | undefined {
+  const hit = controls.find((o) => overlaps(box, o))
+  if (!hit) return box
+  const x = hit.x + hit.w / 2 < width / 2 ? hit.x + hit.w + 8 : hit.x - box.w - 8
+  const moved = { ...box, x }
+  if (x < 6 || x + box.w > width - 6 || controls.some((o) => overlaps(moved, o))) return
+  return moved
 }
 
 export function drawCallout(

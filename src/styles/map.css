@@ -246,10 +246,15 @@
 }
 .credit {
   position: absolute;
-  bottom: 3px;
-  left: var(--gutter);
-  font-size: 0.67rem;
-  color: #a6bcc6;
+  bottom: 10px;
+  right: 10px;
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-size: 0.69rem;
+  line-height: 1.5;
+  color: #d3e1e7;
+  /* The sources must stay legible over bright land and dark sea alike. */
+  background: #06151fc7;
   pointer-events: none;
 }
 .search {

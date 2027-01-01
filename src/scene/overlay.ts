@@ -1,4 +1,4 @@
-import { placeName, drawCallout, overlaps, type Box } from './callouts'
+import { placeName, drawCallout, overlaps, clearOf, type Box } from './callouts'
 import { type Atlas, type XY, atlasPalette } from '../atlas/boundaries'
 import { Relief, clamp } from './relief.js'
 import { design } from './style'
@@ -36,6 +36,9 @@ export class Overlay {
   w = 0
   h = 0
   dpr = 1
+  // Where the buttons, the title and the credits lie, in the same CSS pixels.
+  controls: () => Box[] = () => []
+  private blocked: Box[] = []
   constructor(canvas: HTMLCanvasElement) {
     this.ctx = canvas.getContext('2d')!
   }
@@ -149,6 +152,8 @@ export class Overlay {
       c.restore()
       return
     }
+    // A saved image carries a caption along its lower edge and no buttons.
+    this.blocked = composite ? [{ x: 0, y: this.h - 42, w: this.w, h: 42 }] : this.controls()
     const labels: Label[] = []
     {
       c.save()
@@ -322,6 +327,7 @@ export class Overlay {
         narrow ? 30 : 38,
         this.labels,
         (x, y) => map.hitTest(x, y),
+        this.blocked,
       )
       if (slot) {
         this.labels.push({ ...slot, index: label.index })
@@ -342,19 +348,14 @@ export class Overlay {
     ]
     let slot: Box | undefined
     for (const [x, y] of trials) {
-      const b = {
+      const spot = {
         x: clamp(ax + x - w / 2, 6, this.w - w - 6),
         y: clamp(ay + y - h / 2, 8, this.h - h - 8),
         w,
         h,
       }
-      if (narrow) {
-        if (b.y < 52 && b.x < 146) b.x = Math.min(146, this.w - w - 6)
-        if (b.x < 55 && b.y + h > this.h - 218) b.x = 55
-        if (b.y + h > this.h - 79 && b.x + b.w > this.w - 166) continue
-      }
-      if (!narrow && b.y + b.h > this.h - 93 && (b.x < 275 || b.x + b.w > this.w - 260)) continue
-      if (this.labels.some((o) => overlaps(b, o))) continue
+      const b = clearOf(spot, this.blocked, this.w)
+      if (!b || this.labels.some((o) => overlaps(b, o))) continue
       slot = b
       break
     }

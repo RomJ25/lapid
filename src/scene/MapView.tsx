@@ -3,7 +3,7 @@ import { observeSize, nextPaint } from '../ui/playback'
 import { noteMap } from '../ui/motion'
 import { VectorMap } from './VectorMap'
 import { design } from './style'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Plus,
   Minus,
@@ -74,6 +74,14 @@ export function MapView({ frame, hover, select, point, source }: Props) {
       return
     }
     d.onFailure = fallback
+    d.overlay.controls = () => {
+      const stage = el.getBoundingClientRect()
+      const own = el.parentElement?.querySelectorAll('.mapNote, .mapActions, .credit') ?? []
+      return [...own, ...document.querySelectorAll('.desk > .fold')]
+        .map((node) => node.getBoundingClientRect())
+        .filter((r) => r.width > 0 && r.right > stage.left && r.left < stage.right)
+        .map((r) => ({ x: r.left - stage.left, y: r.top - stage.top, w: r.width, h: r.height }))
+    }
     d.onPaint = () => {
       if (!alive || d.dead) return
       noteMap(d.map.missing?.length ? 'תבליט · רקע חלופי' : 'תבליט מלא')
@@ -251,6 +259,10 @@ export function MapView({ frame, hover, select, point, source }: Props) {
     }
   }
   const subtitle = frame.atlas.places[frame.selected]?.name
+  // The buttons and the credits mount after the first painted frame.
+  useLayoutEffect(() => {
+    if (state === 'ready') view.current?.redraw()
+  }, [state, subtitle])
   return (
     <section
       className="mapStage"
