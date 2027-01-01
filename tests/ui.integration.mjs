@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { runInContext } from 'node:vm'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { JSDOM } from 'jsdom'
-import { catalog, display } from '../src/config/catalog.ts'
+import { catalog, exact, reading, levelText } from '../src/config/catalog.ts'
 import { communication } from '../src/config/communication.ts'
 import { readAtlas } from '../src/atlas/boundaries.ts'
 import { HOUR, MINUTE, MAX_MINUTES, hour, monthEdge, stamp } from '../src/insights/time.ts'
@@ -192,12 +192,13 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
   }
   await tick()
   await waitFor('dialog .exception[data-level="3"]')
-  assert.equal(one('dialog .exception dd').textContent, display(def.limits[2], def.unit))
+  assert.equal(one('dialog .exception dd').textContent, exact(def.limits[2]))
   assert.equal(
     one('dialog .exception dl div:nth-child(2) dd').textContent,
-    display(def.limits[0], def.unit),
+    exact(def.limits[0]),
   )
-  assert(one('dialog .severityThreshold').textContent.includes(display(def.limits[2], def.unit)))
+  // The level is colour for the eye and a hidden word for a screen reader.
+  assert(one('dialog .exception .sideSr').textContent.includes(levelText[3]))
   assert(one('.picked[data-level="3"]'))
   assert(state.calls.includes('/api/v1/snapshot?since=' + end))
   state.failed = true
@@ -327,7 +328,10 @@ test('hourly readings remain inspectable when there are no alerts, with hover an
   assert(one('.traceTip').textContent.includes('0'))
   await key('.plotSVG', 'Enter')
   await waitFor('dialog .hourInspector dl')
-  assert.equal(all('dialog dd').length, 4)
+  assert.deepEqual(
+    all('dialog dt').map((e) => e.textContent),
+    ['שיא', 'סף התרעה', 'ממוצע', 'אחוז מהסף', 'בדיקות', 'לעומת השעה הקודמת'],
+  )
   await click('dialog .square')
   await click('.feedToggle button:nth-child(2)')
   await click('.sampleRow')
@@ -409,10 +413,10 @@ test('a real graph click resolves the visible alert instead of the neighboring h
   const opts = { bubbles: true, clientX: 25 + x * 2, clientY: 40 + y * 2 }
   svg.dispatchEvent(new window.MouseEvent('pointermove', opts))
   await waitFor('.traceTip')
-  assert(one('.traceTip').textContent.includes(display(value, def.unit)))
+  assert.equal(one('.traceTip strong').textContent, reading(value, def.limits[0]))
   svg.dispatchEvent(new window.MouseEvent('click', opts))
   await waitFor('.exception[data-level="2"]')
-  assert.equal(one('dialog dd').textContent, display(value, def.unit))
+  assert.equal(one('dialog dd').textContent, exact(value))
 })
 
 test('dragging the navigator crops the view and a double click restores the full hour set', async (t) => {
@@ -572,7 +576,7 @@ test('combined hover connects the category to the measured hourly maximum withou
   lower.focus()
   await waitFor('[data-linked-category]')
   assert.equal(one('[data-linked-category]').getAttribute('data-linked-category'), catalog[1].id)
-  assert(one('.traceTip').textContent.includes('55%'))
+  assert.equal(one('.traceTip strong').textContent, '55')
   lower.blur()
   await sleep(15)
   assert(!one('[data-linked-category]'))
@@ -598,8 +602,8 @@ test('comparison tracks use the same hour, scale and details and do not multiply
   await key('.plotSVG', 'End')
   await waitFor('[data-inspect-hour]')
   assert.equal(all('[data-reading]').length, catalog.length)
-  assert.equal(one(lock + ' bdi').textContent, '130%')
-  assert.equal(one('.plotFoot .focusedValue').textContent, '1.3%')
+  assert.equal(one(lock + ' bdi').textContent, '130')
+  assert.equal(one('.plotFoot .focusedValue').textContent, '1.3')
   await key('.plotSVG', 'ArrowLeft')
   assert.equal(one(lock + ' bdi').textContent, '—')
   assert.equal(one('.plotFoot .focusedValue').textContent, '—')
@@ -744,7 +748,7 @@ test('selecting a lower series preserves the combined scope, refreshed value and
   await waitFor('[data-linked-category]')
   await click(second)
   one(second).blur()
-  await waitFor('.traceTip', (el) => el.textContent.includes('150%'))
+  await waitFor('.traceTip strong', (el) => el.textContent === '150')
   assert.equal(one('.plotTitle select').value, '')
   assert.equal(one('.event.picked .eventLine').getAttribute('aria-expanded'), 'true')
   assert.equal(one('[data-linked-category]').getAttribute('data-linked-category'), secondary.id)
@@ -755,7 +759,7 @@ test('selecting a lower series preserves the combined scope, refreshed value and
   assert.equal(one('.plotTitle select').value, '')
   state.snapshot = { ...state.snapshot, asOf: end + MINUTE, rows: rows(secondary.limits[0] * 1.9) }
   await tick()
-  await waitFor('.traceTip', (el) => el.textContent.includes('190%'))
+  await waitFor('.traceTip strong', (el) => el.textContent === '190')
   await click('.inlineDetail .drill')
   assert.equal(one('.plotTitle select').value, secondary.id)
   assert.equal(one('#feed-title').textContent, secondary.name)
@@ -769,10 +773,10 @@ test('temporary previews follow a new snapshot and clear on fold, tab switch and
   await waitFor('.network.connected')
   await click('.bell')
   one('.sampleRow').focus()
-  await waitFor('.traceTip', (el) => el.textContent.includes('40%'))
+  await waitFor('.traceTip strong', (el) => el.textContent === '40')
   state.snapshot = { ...state.snapshot, asOf: end + MINUTE, rows: [row(end, 200)] }
   await tick()
-  await waitFor('.traceTip', (el) => el.textContent.includes('80%'))
+  await waitFor('.traceTip strong', (el) => el.textContent === '80')
   await click('.feedToggle button')
   assert(!one('.sampleRow'))
   await click('.feedToggle button:nth-child(2)')
@@ -1201,7 +1205,7 @@ test('analysis table distinguishes zero and gaps. Download covers all visible ho
   await waitFor('.readingSheet')
   assert.equal(all('tbody tr').length, 3)
   assert.equal(all('tbody tr[data-gap]').length, 1)
-  assert(one('tbody td:nth-child(2)').textContent.includes('0 ms'))
+  assert.equal(one('tbody td:nth-child(2)').textContent, '0.00')
   await click('.sheetTools button')
   const csvRows = async () =>
     (await csv.text())

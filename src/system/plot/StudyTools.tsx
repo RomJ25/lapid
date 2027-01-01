@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, Focus, Table2 } from 'lucide-react'
-import { display } from '../../config/catalog'
+import { reading } from '../../config/catalog'
 import { DAY, HOUR, MAX_MINUTES, monthToken, stamp, duration } from '../../insights/time'
 import { Modal, download } from '../../ui/common'
 import { relative, type Sample } from '../series'
@@ -65,14 +65,14 @@ export function RangeBar({
 }
 export function Statistics({
   data,
-  unit,
+  limit,
   locate,
   view,
   fitData,
   fitAvailable,
 }: {
   data: Sample[]
-  unit: string
+  limit: number
   locate: (s: Sample) => void
   view: WindowHours
   fitData: () => void
@@ -85,10 +85,10 @@ export function Statistics({
       {stats && (
         <>
           <span title="חציון השיאים השעתיים">
-            חציון <bdi dir="ltr">{display(stats.median, unit)}</bdi>
+            חציון: <bdi dir="ltr">{reading(stats.median, limit)}</bdi>
           </span>
           <span title="הערך הנמוך ביותר ש־95% מהשיאים השעתיים אינם עולים עליו">
-            אחוזון 95 <bdi dir="ltr">{display(stats.p95, unit)}</bdi>
+            אחוזון 95: <bdi dir="ltr">{reading(stats.p95, limit)}</bdi>
           </span>
           <button
             type="button"
@@ -98,17 +98,17 @@ export function Statistics({
             onClick={() => locate(stats.peak)}
           >
             <Focus />
-            שיא <bdi dir="ltr">{display(stats.peak.value, unit)}</bdi>
+            שיא: <bdi dir="ltr">{reading(stats.peak.value, limit)}</bdi>
           </button>
           <span className="aboveLimit" data-alert={stats.alerts > 0}>
-            שעות עם התרעה <bdi dir="ltr">{stats.alerts}</bdi>
+            שעות עם התרעה: <bdi dir="ltr">{stats.alerts}</bdi>
           </span>
         </>
       )}
       {missing > 0 && (
         <span className="unmeasured" title="שעות ללא מדידות מסומנות בקווים אלכסוניים">
           <i />
-          ללא מדידה <bdi>{missing}</bdi>
+          ללא מדידה: <bdi>{missing}</bdi>
         </span>
       )}
       {fitAvailable && (
@@ -119,9 +119,8 @@ export function Statistics({
     </div>
   )
 }
-function labelRange(lo: number, hi: number, unit: string) {
-  return Number(lo.toFixed(2)) + '–' + display(hi, unit)
-}
+// Fixed decimals keep the points of a column under one another.
+const cell = (n: number) => n.toFixed(2)
 const pageSize = 48
 export function ReadingTable({
   data,
@@ -227,10 +226,10 @@ export function ReadingTable({
               <tr>
                 <th>מועד</th>
                 {combined && <th>קטגוריה</th>}
-                <th>שיא שעתי</th>
+                <th>שיא שעתי{!combined && ' · ' + unit}</th>
                 <th>ממוצע</th>
                 <th>בדיקות</th>
-                <th>אחוז מסף ההתרעה</th>
+                <th>אחוז מהסף</th>
                 {!combined && <th>טווח אופייני</th>}
               </tr>
             </thead>
@@ -255,13 +254,13 @@ export function ReadingTable({
                       </button>
                     </td>
                     {combined && <td>{r.def.name}</td>}
-                    <td dir="ltr">{display(r.peak, r.def.unit)}</td>
-                    <td dir="ltr">{display(r.total / r.checks, r.def.unit)}</td>
+                    <td dir="ltr">{cell(r.peak)}</td>
+                    <td dir="ltr">{cell(r.total / r.checks)}</td>
                     <td>{r.checks}</td>
                     <td dir="ltr" className="tableRatio">
-                      {display(relative(r), '%')}
+                      {reading(relative(r), 100)}
                     </td>
-                    {!combined && <td dir="ltr">{b ? labelRange(b.lo, b.hi, unit) : '—'}</td>}
+                    {!combined && <td dir="ltr">{b ? cell(b.lo) + '–' + cell(b.hi) : '—'}</td>}
                   </tr>
                 )
               })}

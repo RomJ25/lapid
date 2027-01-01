@@ -197,17 +197,16 @@
 .feed .event[data-level='3'] {
   background-color: #401c2b66;
 }
-.feed .eventText small,
 .reading bdi,
 .severityBadge,
 .guide strong[data-level],
-.exception strong,
 .levels span {
   color: var(--tone);
 }
 .feed .eventText small {
-  font-weight: 700;
-  font-size: 0.875rem;
+  color: #a9c0cc;
+  font-weight: 500;
+  font-size: 0.84rem;
 }
 .feed .eventText strong {
   white-space: normal;
@@ -245,7 +244,6 @@
   flex-wrap: wrap;
 }
 .levels span,
-.exception strong,
 .guide strong[data-level] {
   font-size: 0.888rem;
   font-weight: 700;
@@ -295,6 +293,9 @@
 .exception {
   padding-bottom: 18px;
   border-bottom: var(--edge);
+}
+.exception h3 {
+  color: var(--tone);
 }
 .exception dl {
   display: grid;

@@ -501,20 +501,19 @@
   flex: 1;
   overflow-wrap: anywhere;
 }
-.hourInspector header span:last-child {
-  font-size: 0.9rem;
+.hourInspector header small {
+  font-size: 0.82rem;
+  color: #9fb8c5;
+}
+.hourInspector section:not([data-level='0']) dl div:first-child dd {
   color: var(--tone);
 }
 .hourInspector .glyph.small {
   width: 25px;
   height: 25px;
 }
-.ratioLabel {
-  color: #bfd3dd;
-  font-size: 0.91rem;
-  margin-block: 10px 7px;
-}
 .ratioMeter {
+  margin-top: 15px;
   background: #243846;
   height: 5px;
   border-radius: 3px;
@@ -522,7 +521,7 @@
 }
 .ratioMeter .meterLimit {
   content: '';
-  border-left: 1px solid #ffcf89;
+  border-left: 2px solid #ffb576;
   height: 13px;
   position: absolute;
   top: -4px;
@@ -537,7 +536,7 @@
 .hourInspector dl {
   margin: 16px 0 2px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(118px, 1fr));
   gap: 12px;
 }
 .hourInspector dt {

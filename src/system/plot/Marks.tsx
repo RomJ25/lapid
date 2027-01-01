@@ -1,5 +1,5 @@
 import { memo, useId, useMemo } from 'react'
-import { display, levelText } from '../../config/catalog'
+import { exact, levelText, reading, readingSpan } from '../../config/catalog'
 import { stamp, hourlyClock, dateKey } from '../../insights/time'
 import { buckets, type Sample } from '../series'
 import {
@@ -24,13 +24,11 @@ export const Grid = memo(function Grid({
   p,
   threshold,
   hist,
-  percent,
   inspectHour,
 }: {
   p: Frame
   threshold: number
   hist: boolean
-  percent: boolean
   inspectHour?: number
 }) {
   const { top, head, bottom, left, right, y, ticks } = p
@@ -42,8 +40,7 @@ export const Grid = memo(function Grid({
   const label = (v: number) => {
     const interval = (top - p.low) / count
     const tiny = interval < 0.001 || (top >= 10000 && interval < (top >= 1000000 ? 100000 : 100))
-    const text = tiny || v < 10000 ? boundLabel(v, interval) : axisNumber(v)
-    return text + (!hist && percent ? '%' : '')
+    return tiny || v < 10000 ? boundLabel(v, interval) : axisNumber(v)
   }
   const minor = !hist && p.pitch >= 16 && p.pitch < 100
   const markLimit =
@@ -233,7 +230,7 @@ export const Curves = memo(function Curves({
   const peak = data[best]
   const peakText =
     peak &&
-    display(peak.value, unit) +
+    reading(peak.value, threshold) +
       (p.width >= 510
         ? ' · ' + (lengthOf(p.view) > 24 ? stamp(peak.hour) : hourlyClock(peak.hour))
         : '')
@@ -572,7 +569,6 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
 type TargetProps = {
   p: Frame
   accent: string
-  unit: string
   threshold: number
   point?: Sample
   origin?: Sample
@@ -588,7 +584,6 @@ type TargetProps = {
 export function Target({
   p,
   accent,
-  unit,
   threshold,
   point,
   origin,
@@ -652,7 +647,6 @@ export function Target({
           ? 'מתחת לטווח'
           : 'בתוך הטווח'
       : ''
-  const ratio = point ? (point.value / threshold) * 100 : 0
   return (
     <>
       <svg
@@ -740,10 +734,10 @@ export function Target({
           <>
             <strong>
               {bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}
-              {total ? ' · ' + Number(((100 * bin.count) / total).toFixed(1)) + '%' : ''}
+              {total ? ' מתוך ' + total : ''}
             </strong>
             <bdi dir="ltr">
-              {axisNumber(bin.lo)} – {axisNumber(bin.hi)} {unit}
+              {axisNumber(bin.lo)} – {axisNumber(bin.hi)}
             </bdi>
             <small>
               {bin.alerts
@@ -766,45 +760,39 @@ export function Target({
               <div>
                 <strong style={{ color: ink }} dir="ltr">
                   {point.value > p.top ? '↑ ' : point.value < p.low ? '↓ ' : ''}
-                  {display(point.value, unit)}
+                  {reading(point.value, threshold)}
                 </strong>
-                <span>{levelText[item.severity]}</span>
+                <span className="sideSr">{levelText[item.severity]}</span>
               </div>
               <small>
                 {combined ? 'שיא בקטגוריה' : 'ממוצע'}{' '}
-                <bdi dir="ltr">{display(combined ? item.peak : mean(point), item.def.unit)}</bdi> ·{' '}
+                <bdi dir="ltr">
+                  {combined ? reading(item.peak, item.def.limits[0]) : reading(mean(point))}
+                </bdi>{' '}
+                ·{' '}
                 {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
               </small>
               <small>
-                {combined ? (
-                  <>
-                    סף התרעה <bdi dir="ltr">{display(item.def.limits[0], item.def.unit)}</bdi>
-                  </>
-                ) : (
-                  <>
-                    <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה
-                  </>
-                )}
+                סף התרעה <bdi dir="ltr">{exact(item.def.limits[0])}</bdi>
               </small>
               {extended && change !== undefined && (
                 <small>
                   {combined ? 'שינוי בשיא היחסי' : 'לעומת השעה הקודמת'}{' '}
                   <bdi dir="ltr">
                     {change > 0 ? '+' : ''}
-                    {display(change, combined ? '' : unit)}
+                    {reading(change)}
                   </bdi>
-                  {combined ? ' נק׳ אחוז' : ''}
                 </small>
               )}
               {showBlock && (
                 <div className="tipReference">
                   <small>
-                    חציון ב־{block.count} שעות · <bdi dir="ltr">{display(block.middle, unit)}</bdi>
+                    חציון ב־{block.count} שעות · <bdi dir="ltr">{reading(block.middle)}</bdi>
                   </small>
                   <small>
                     טווח השיאים{' '}
                     <bdi dir="ltr">
-                      {Number(block.low.toFixed(2))}–{display(block.high, unit)}
+                      {readingSpan(block.low, block.high)}
                     </bdi>
                   </small>
                 </div>
@@ -814,7 +802,7 @@ export function Target({
                   <small>טווח אופייני · {reference.days} ימים</small>
                   <small>
                     <bdi dir="ltr">
-                      {Number(reference.lo.toFixed(2))}–{display(reference.hi, unit)}
+                      {readingSpan(reference.lo, reference.hi)}
                     </bdi>{' '}
                     · {outside}
                   </small>

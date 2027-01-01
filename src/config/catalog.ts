@@ -93,5 +93,20 @@ export function level(c: Category, peak: number): Level {
   const [first, second, third] = c.limits
   return peak >= third ? 3 : peak >= second ? 2 : peak >= first ? 1 : 0
 }
-export const display = (n: number, unit: string) =>
-  Number(n.toFixed(2)) + (unit === '%' ? '%' : ' ' + unit)
+// Values stand alone on screen. Each surface names the unit once, in its heading.
+export const unitNote = (unit: Category['unit']) =>
+  ({ ms: 'הערכים במילישניות', '%': 'הערכים באחוזים', KiB: 'הערכים ב־KiB' })[unit]
+const trim = (n: number, digits: number) => String(Number(n.toFixed(digits)))
+export const exact = (n: number) => trim(n, 2)
+// A reading for a glance. Rounding never moves a value to the other side of
+// its alert limit: 249.6 with a limit of 250 keeps the decimal that matters.
+export function reading(n: number, limit?: number) {
+  const first = Math.abs(n) >= 10 ? 0 : 2
+  if (limit === undefined) return trim(n, first)
+  for (let digits = first; digits <= 2; digits++) {
+    const text = trim(n, digits)
+    if (Number(text) < limit === n < limit) return text
+  }
+  return exact((n < limit ? Math.floor(n * 100) : Math.ceil(n * 100)) / 100)
+}
+export const readingSpan = (lo: number, hi: number) => reading(lo) + '–' + reading(hi)

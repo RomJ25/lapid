@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert'
 import { createRequire } from 'node:module'
 import { readFile } from 'node:fs/promises'
+import { reading } from '../src/config/catalog.ts'
 const { chromium } = createRequire(import.meta.url)('playwright')
 const browser = await chromium.launch({
   headless: true,
@@ -17,7 +18,9 @@ const viewports = [
   [360, 690],
 ]
 const url = new URL('../artifacts/Graph-Review.html', import.meta.url).href
-const textNum = (x) => Number(Number(x).toFixed(2)).toString()
+// The screen rounds for a glance. The table keeps two decimals, the CSV everything.
+const glance = (x, limit = 250) => reading(Number(x), limit)
+const cell = (x) => Number(x).toFixed(2)
 const sizes = []
 const results = []
 function pass(label) {
@@ -152,19 +155,19 @@ try {
     assert(Math.abs(+r.peak_percent_of_limit - (100 * r.peak) / 250) < 1e-8)
     assert.deepEqual(table[i].slice(0, 5), [
       r.local_hour,
-      textNum(r.peak) + ' ms',
-      textNum(r.mean) + ' ms',
+      cell(r.peak),
+      cell(r.mean),
       r.checks,
-      textNum(r.peak_percent_of_limit) + '%',
+      glance(r.peak_percent_of_limit, 100),
     ])
     assert(
-      table[i][5].includes(textNum(r.typical_low)) && table[i][5].includes(textNum(r.typical_high)),
+      table[i][5].includes(cell(r.typical_low)) && table[i][5].includes(cell(r.typical_high)),
     )
   }
   const ordered = rows.map((r) => Number(r.peak)).sort((a, b) => a - b)
   const summary = await el('.statistics').textContent()
   for (const n of [(ordered[11] + ordered[12]) / 2, ordered[22], ordered[23]])
-    assert(summary.includes(textNum(n)))
+    assert(summary.includes(': ' + glance(n)), summary)
   assert.equal(await contents('.aboveLimit bdi'), '3')
   pass('All 24 rows, 3 alerts, partial hour, median, P95 and peak agree with CSV')
   await escape()
@@ -175,11 +178,12 @@ try {
     const tip = await contents('.traceTip')
     assert(
       tip.includes(r.local_hour) &&
-        tip.includes(textNum(r.peak) + ' ms') &&
-        tip.includes(textNum(r.mean) + ' ms'),
+        (await contents('.traceTip strong')).replace(/^[↑↓] /, '') === glance(r.peak) &&
+        tip.includes('ממוצע ' + reading(+r.mean)),
       [r.local_hour, tip].join(' '),
     )
-    if (i) assert(tip.includes(textNum(r.peak - byTime[i - 1].peak) + ' ms'), tip)
+    assert(!/ms|%/.test(tip), tip)
+    if (i) assert(tip.includes('הקודמת ' + (r.peak > +byTime[i - 1].peak ? '+' : '') + reading(r.peak - byTime[i - 1].peak)), tip)
     else assert(!tip.includes('הקודמת'))
     const popup = await el('.traceTip').boundingBox(),
       b = await plot.boundingBox()
@@ -196,24 +200,24 @@ try {
   await page.mouse.move(...marker)
   const peak = await contents('.traceTip')
   assert(
-    peak.includes('908.87 ms') &&
+    peak.includes('909') &&
       peak.includes('13:00') &&
-      peak.includes('209.19 ms') &&
-      peak.includes('363.55% מסף ההתרעה'),
+      peak.includes('ממוצע 209') &&
+      peak.includes('סף התרעה 250'),
     peak,
   )
   await page.mouse.click(...marker)
   await el('dialog .exception').waitFor()
   const detail = await contents('.exception')
-  for (const v of ['908.87 ms', '250 ms', '700 ms', '209.19 ms', '60'])
+  for (const v of ['908.87', '250', '209.19', '60', 'הערכים במילישניות'])
     assert(detail.includes(v), detail)
   await escape()
   await click('.verticalModes button:nth-child(2)')
   assert.deepEqual(await axis(), [187.5, 312.5])
   assert.equal(await el('.traceTip').getAttribute('data-pinned'), 'true')
   assert((await el('.traceTip').boundingBox()).height <= 65)
-  assert.match(await contents('.event.picked'), /250 ms[\s\S]*700 ms/)
-  pass('Off-scale click, sidebar, alert threshold and severity threshold, compact selected reading')
+  assert.match(await contents('.event.picked'), /909[\s\S]*סף ההתרעה הוא 250\./)
+  pass('Off-scale click, sidebar, alert threshold, clean values and compact selected reading')
   const low = '[data-handle="low"]',
     high = '[data-handle="high"]'
   await drag(high + ' .valueGrip', 0, -24)
@@ -267,7 +271,7 @@ try {
   assert.equal(await el('.binHours button').count(), 2)
   await click('.binHours button:first-child')
   await el('.exception').waitFor()
-  assert((await contents('.exception')).includes('335 ms'))
+  assert((await contents('.exception')).includes('335'))
   await escape()
   pass('Histogram shares add to 100%, alert totals and drill-down hours match the trend')
   await click('[data-lookback="259200"]')
@@ -293,7 +297,7 @@ try {
   await escape()
   await click('.jumpPeak')
   assert.equal(await coverage(), '24 / 24')
-  assert.match(await contents('.traceTip'), /908.87/)
+  assert.match(await contents('.traceTip'), /909/)
   await plot.press('0')
   assert.equal(await coverage(), '4240 / 4394')
   pass(
@@ -334,7 +338,7 @@ try {
       ratios,
       labels.map((name) => {
         const row = at.find((t) => t.category === idByName.get(name))
-        return textNum((row.peak / row.threshold) * 100) + '%'
+        return glance((row.peak / row.threshold) * 100, 100)
       }),
     )
   }

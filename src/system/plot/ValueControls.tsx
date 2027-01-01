@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { ChevronsUpDown, RotateCcw } from 'lucide-react'
 import { HOUR, hourlyClock, stamp } from '../../insights/time'
-import { display } from '../../config/catalog'
+import { reading } from '../../config/catalog'
 import { axisNumber, clamp, trace, peakIndex, lengthOf, type Frame } from './model'
 import {
   clean,
@@ -150,7 +150,7 @@ export function VerticalOverview({
   const dotX = p.x(active.hour),
     dotY = project(active.value, full)
   const stampText = lengthOf(p.view) > 24 ? stamp(active.hour) : hourlyClock(active.hour)
-  const text = display(active.value, unit) + (width > 490 ? ' · ' + stampText : '')
+  const text = reading(active.value, threshold) + (width > 490 ? ' · ' + stampText : '')
   const chip = Math.min(right - left - 6, Math.ceil(text.length * 7.3 + 20))
   const cx = clamp(
     dotX > (left + right) / 2 ? dotX - chip - 11 : dotX + 11,
@@ -160,7 +160,7 @@ export function VerticalOverview({
   const cy = clamp(dotY - 11, 2, baseline - 23)
   const dotColor = active.item.severity ? '#ffad74' : accent
 
-  const tag = (name: string, v: number) => name + ' · ' + short(v) + ' ' + unit
+  const tag = (name: string, v: number) => name + ' · ' + short(v)
   return (
     <div className="verticalStudy">
       <div className="verticalTools">
@@ -183,7 +183,7 @@ export function VerticalOverview({
           </button>
         </div>
         <bdi className="focusValues" dir="ltr" aria-label="טווח הערכים המוגדל">
-          {short(bounds.low)} – {short(bounds.high)} {unit}
+          {short(bounds.low)} – {short(bounds.high)}
         </bdi>
         <div className="offCounts" title="מספר השעות שבהן השיא גבוה או נמוך מהטווח המוצג">
           {(above > 0 || below > 0) && (
@@ -456,8 +456,8 @@ export function VerticalOverview({
   )
 }
 
-type AxisProps = { p: Frame; set: Setter; full: number; unit: string }
-export function ValueAxis({ p, set, full, unit }: AxisProps) {
+type AxisProps = { p: Frame; set: Setter; full: number }
+export function ValueAxis({ p, set, full }: AxisProps) {
   const [preview, show] = useState<{ a: number; b: number }>()
   const held = useRef<{ pointer: number; start: number; frame: Frame } | null>(null)
   const at = (e: PointerEvent<HTMLDivElement>) => {
@@ -531,8 +531,7 @@ export function ValueAxis({ p, set, full, unit }: AxisProps) {
             {boundLabel(
               p.tickValue(1 - preview.a),
               p.tickValue(1 - preview.a) - p.tickValue(1 - preview.b),
-            )}{' '}
-            {unit}
+            )}
           </bdi>
         </div>
       )}

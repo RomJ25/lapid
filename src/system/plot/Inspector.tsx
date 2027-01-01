@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ChartSpline, FileText } from 'lucide-react'
-import { type Category, display, levelText } from '../../config/catalog'
+import { type Category, exact, levelText, reading, unitNote } from '../../config/catalog'
 import { day, hourlyClock, stamp, HOUR } from '../../insights/time'
 import { Glyph, Modal } from '../../ui/common'
 import type { Incident, Summary } from '../contract'
@@ -34,7 +34,7 @@ export function HourInspector({
         </h3>
         {!items.length && <p role="status">אין נתונים לשעה שנבחרה בטווח הזמן הנוכחי.</p>}
         {!def && items.length > 0 && (
-          <p>כל שיא מוצג כאחוז מסף ההתרעה של הקטגוריה שלו. ב־100% מתקבלת התרעה.</p>
+          <p>אורך הפס מציג את השיא ביחס לסף ההתרעה של אותה קטגוריה. הקו הכתום הוא הסף.</p>
         )}
         {items.map((p) => {
           const ratio = relative(p)
@@ -46,12 +46,9 @@ export function HourInspector({
               <header>
                 <Glyph index={p.def.icon} small />
                 <strong>{p.def.name}</strong>
-                <span>{levelText[p.severity]}</span>
+                <span className="sideSr">{levelText[p.severity]}</span>
+                <small>{unitNote(p.def.unit)}</small>
               </header>
-              <div className="ratioLabel">
-                <bdi dir="ltr">{display(ratio, '%')}</bdi> מסף ההתרעה של{' '}
-                <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>
-              </div>
               <div className="ratioMeter" dir="ltr" aria-hidden="true">
                 <i
                   style={{
@@ -63,12 +60,14 @@ export function HourInspector({
               </div>
               <dl>
                 {[
-                  ['שיא', display(p.peak, p.def.unit)],
-                  ['ממוצע', display(p.total / p.checks, p.def.unit)],
+                  ['שיא', exact(p.peak)],
+                  ['סף התרעה', exact(p.def.limits[0])],
+                  ['ממוצע', exact(p.total / p.checks)],
+                  ['אחוז מהסף', reading(ratio, 100)],
                   ['בדיקות', p.checks],
                   [
                     'לעומת השעה הקודמת',
-                    delta === undefined ? '—' : (delta > 0 ? '+' : '') + display(delta, p.def.unit),
+                    delta === undefined ? '—' : (delta > 0 ? '+' : '') + exact(delta),
                   ],
                 ].map(([label, v]) => (
                   <div key={label}>
@@ -101,47 +100,43 @@ export function HourInspector({
 }
 export function BinInspector({
   range,
-  unit,
+  limit,
   data,
   open,
   close,
 }: {
   range: { lo: number; hi: number }
-  unit: string
+  limit: number
   data: Sample[]
   open: (s: Sample) => void
   close: () => void
 }) {
-  const [limit, expand] = useState(48)
+  const [shown, expand] = useState(48)
   const members = data.filter((p) => p.value >= range.lo && p.value < range.hi).reverse()
   return (
     <Modal title="שעות בטווח הנבחר" close={close}>
       <p>
         שיא שעתי מ־
-        <bdi dir="ltr">
-          {axisNumber(range.lo)} {unit}
-        </bdi>{' '}
+        <bdi dir="ltr">{axisNumber(range.lo)}</bdi>{' '}
         עד פחות מ־
-        <bdi dir="ltr">
-          {axisNumber(range.hi)} {unit}
-        </bdi>
+        <bdi dir="ltr">{axisNumber(range.hi)}</bdi>
       </p>
       <div className="binHours">
         {!members.length && <p role="status">לאחר העדכון אין מדידות בטווח שנבחר.</p>}
-        {members.slice(0, limit).map((sample) => (
+        {members.slice(0, shown).map((sample) => (
           <button key={sample.hour} data-level={sample.item.severity} onClick={() => open(sample)}>
             <span>
               <bdi dir="ltr">{stamp(sample.hour)}</bdi>
               <small>{sample.item.def.name}</small>
             </span>
             <span>
-              <bdi dir="ltr">{display(sample.value, unit)}</bdi>
-              <small>{levelText[sample.item.severity]}</small>
+              <bdi dir="ltr">{reading(sample.value, limit)}</bdi>
+              <span className="sideSr">{levelText[sample.item.severity]}</span>
             </span>
           </button>
         ))}
       </div>
-      {limit < members.length && (
+      {shown < members.length && (
         <button className="panelFoot" onClick={() => expand((n) => n + 48)}>
           הצגת שעות נוספות
         </button>

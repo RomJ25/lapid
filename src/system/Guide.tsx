@@ -1,5 +1,5 @@
 import { RadioTower, RotateCcw } from 'lucide-react'
-import { display, levelText } from '../config/catalog'
+import { exact, levelText, unitNote } from '../config/catalog'
 import { day, hourlyClock } from '../insights/time'
 import type { Incident } from './contract'
 import { useProtocol } from './hooks'
@@ -27,18 +27,22 @@ export function Guide({
       {item && (
         <section className="exception" data-level={item.severity}>
           <div>
-            <strong>{levelText[item.severity]}</strong>
+            <h3>
+              {item.def.issue}
+              <span className="sideSr"> · {levelText[item.severity]}</span>
+            </h3>
             <small>
               {day(item.hour)} · <bdi>{hourlyClock(item.hour)}</bdi>
             </small>
           </div>
-          <h3>{item.def.issue}</h3>
-          <p>{item.def.description}</p>
+          <p>
+            {item.def.description} {unitNote(item.def.unit)}.
+          </p>
           <dl>
             {[
-              ['שיא שעתי', display(item.peak, item.def.unit)],
-              ['סף התרעה', display(item.def.limits[0], item.def.unit)],
-              ['ממוצע שעתי', display(item.total / item.checks, item.def.unit)],
+              ['שיא שעתי', exact(item.peak)],
+              ['סף התרעה', exact(item.def.limits[0])],
+              ['ממוצע שעתי', exact(item.total / item.checks)],
               ['מספר בדיקות', item.checks],
             ].map(([label, val]) => (
               <div key={label}>
@@ -47,12 +51,6 @@ export function Guide({
               </div>
             ))}
           </dl>
-          {item.severity > 1 && (
-            <p className="severityThreshold">
-              {levelText[item.severity]} מתחילה ב־
-              <bdi dir="ltr">{display(item.def.limits[item.severity - 1], item.def.unit)}</bdi>.
-            </p>
-          )}
         </section>
       )}
       {failed ? (

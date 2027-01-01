@@ -13,7 +13,7 @@ import {
 import { feedMode, navigateRows, type FeedMode } from '../ui/sidebar'
 import { sharedIcon } from '../ui/transition'
 import { Glyph } from '../ui/common'
-import { catalog, levelText, display, type Category, type Level } from '../config/catalog'
+import { catalog, levelText, reading, exact, type Category, type Level } from '../config/catalog'
 import type { Incident, Summary } from './contract'
 import { hourlyClock, dateKey, dayTitle, recentPeriod } from '../insights/time'
 type Info = { summary: Summary; minutes: number; available: boolean }
@@ -235,10 +235,10 @@ export function Feed({
                   <Glyph index={p.def.icon} small />
                   <span>
                     {p.def.name}
-                    <small>{levelText[p.severity]}</small>
+                    <span className="sideSr"> · {levelText[p.severity]}</span>
                   </span>
                   <span className="reading">
-                    <bdi dir="ltr">{display(p.peak, p.def.unit)}</bdi>
+                    <bdi dir="ltr">{reading(p.peak, p.def.limits[0])}</bdi>
                     <time dateTime={new Date(p.hour).toISOString()}>{hourlyClock(p.hour)}</time>
                   </span>
                 </button>
@@ -262,29 +262,19 @@ export function Feed({
                       <Icon />
                     </span>
                     <span className="eventText">
-                      <small>
-                        {levelText[p.severity]}
-                        {!category && ' · ' + p.def.name}
-                      </small>
+                      <span className="sideSr">{levelText[p.severity]}</span>
+                      {!category && <small>{p.def.name}</small>}
                       <strong>{p.def.issue}</strong>
                     </span>
                     <span className="reading">
-                      <bdi dir="ltr">{display(p.peak, p.def.unit)}</bdi>
+                      <bdi dir="ltr">{reading(p.peak, p.def.limits[0])}</bdi>
                       <time dateTime={new Date(p.hour).toISOString()}>{hourlyClock(p.hour)}</time>
                     </span>
                   </button>
                   {active && (
                     <div className="inlineDetail">
                       <p>
-                        סף ההתרעה הוא <bdi dir="ltr">{display(p.def.limits[0], p.def.unit)}</bdi>.
-                        {p.severity > 1 && (
-                          <>
-                            {' '}
-                            {levelText[p.severity]} מתחילה ב־
-                            <bdi dir="ltr">{display(p.def.limits[p.severity - 1], p.def.unit)}</bdi>
-                            .
-                          </>
-                        )}
+                        סף ההתרעה הוא <bdi dir="ltr">{exact(p.def.limits[0])}</bdi>.
                       </p>
                       <div>
                         <button onClick={() => details(p)}>

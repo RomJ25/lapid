@@ -22,7 +22,7 @@ import {
 import { sharedIcon, transition } from '../ui/transition'
 import { Glyph } from '../ui/common'
 import { categoryTint } from '../ui/art.js'
-import { catalog, display, type Category } from '../config/catalog'
+import { catalog, exact, reading, type Category } from '../config/catalog'
 import { hour, HOUR, stamp, duration } from '../insights/time'
 import { series, buckets, markerIndices, relative, type Sample } from './series'
 import type { Incident, Summary, Row } from './contract'
@@ -598,7 +598,7 @@ export function Chart({
               onClick={() => (scope ? setVertical('limit') : showLimit(!includeLimit))}
             >
               <i />
-              סף התרעה <bdi dir="ltr">{display(threshold, unit)}</bdi>
+              סף התרעה <bdi dir="ltr">{exact(threshold)}</bdi>
               {high < threshold && <span>מעל הטווח ↑</span>}
               {low > threshold && <span>מתחת לטווח ↓</span>}
             </button>
@@ -607,7 +607,7 @@ export function Chart({
             <>
               <span>
                 <i className="alertKey" />
-                שעות עם התרעה · מ־<bdi dir="ltr">{display(threshold, unit)}</bdi>
+                שעות עם התרעה · מ־<bdi dir="ltr">{exact(threshold)}</bdi>
               </span>
             </>
           )}
@@ -782,7 +782,6 @@ export function Chart({
                   p={p}
                   hist={hist}
                   threshold={threshold}
-                  percent={unit === '%'}
                   inspectHour={comparing && !drag.brush ? live?.hour : undefined}
                 />
                 {comparing && <ContextLayer p={p} data={data} />}
@@ -822,7 +821,7 @@ export function Chart({
                 {drag.brush && <Selection p={p} span={drag.brush} accent={accent} />}
                 <rect width={width} height={height} fill="none" className="plotHit" />
               </svg>
-              {!hist && <ValueAxis p={p} set={setVertical} full={scope?.full ?? top} unit={unit} />}
+              {!hist && <ValueAxis p={p} set={setVertical} full={scope?.full ?? top} />}
               {!comparing && (
                 <Target
                   p={p}
@@ -835,7 +834,6 @@ export function Chart({
                   prior={prior}
                   block={block}
                   total={data.length}
-                  unit={unit}
                   threshold={threshold}
                   combined={!def}
                   pinned={!preview && cursor === undefined}
@@ -857,7 +855,7 @@ export function Chart({
         <Statistics
           data={data}
           view={view}
-          unit={unit}
+          limit={threshold}
           locate={focusPeak}
           fitAvailable={fitAvailable}
           fitData={() => changeView(observed)}
@@ -886,7 +884,7 @@ export function Chart({
               <>
                 {focusTrack?.def.name ?? live.item.def.name}
                 <bdi className="focusedValue" dir="ltr">
-                  {point ? display(point.item.peak, point.item.def.unit) : '—'}
+                  {point ? reading(point.item.peak, point.item.def.limits[0]) : '—'}
                 </bdi>
               </>
             ) : comparing ? (
@@ -895,7 +893,7 @@ export function Chart({
               <>
                 <bdi dir="ltr">{stamp(annotated.hour)}</bdi>
                 <bdi className="focusedValue" dir="ltr">
-                  {display(annotated.value, unit)}
+                  {reading(annotated.value, threshold)}
                 </bdi>
               </>
             ) : hist ? (
@@ -917,7 +915,7 @@ export function Chart({
               selection.count ? (
                 <span>
                   {selection.count} {selection.count === 1 ? 'שעה עם מדידות' : 'שעות עם מדידות'} ·
-                  שיא <bdi dir="ltr">{display(selection.peak, unit)}</bdi> · {selection.alerts} עם
+                  שיא <bdi dir="ltr">{reading(selection.peak, threshold)}</bdi> · {selection.alerts} עם
                   התרעה
                 </span>
               ) : (
@@ -956,7 +954,7 @@ export function Chart({
         <BinInspector
           data={data}
           range={range}
-          unit={unit}
+          limit={threshold}
           open={openSample}
           close={() => {
             setRange(undefined)

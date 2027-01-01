@@ -1,5 +1,5 @@
 import { memo, useMemo, type CSSProperties } from 'react'
-import { display } from '../../config/catalog'
+import { reading } from '../../config/catalog'
 import { stamp } from '../../insights/time'
 import { atHour, type Track } from './trackModel'
 import { IntervalBand } from './DetailLayers'
@@ -57,11 +57,10 @@ export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; c
     ? [...tracks.filter((t) => t.def.id !== active), ...tracks.filter((t) => t.def.id === active)]
     : tracks
   const track = tracks.find((t) => t.def.id === active)
-  const reading = hour !== undefined && track ? atHour(track, hour) : undefined
-  const ty = reading ? p.pin(reading.value) : 0
-  const title = reading
-    ? (reading.value > p.top ? '↑ ' : reading.value < p.low ? '↓ ' : '') +
-      display(reading.value, '%')
+  const near = hour !== undefined && track ? atHour(track, hour) : undefined
+  const ty = near ? p.pin(near.value) : 0
+  const title = near
+    ? (near.value > p.top ? '↑ ' : near.value < p.low ? '↓ ' : '') + reading(near.value, 100)
     : ''
   const chip = Math.ceil(title.length * 7.9) + 18
   const left = tx + chip + 20 < p.right ? tx + 14 : tx - chip - 14
@@ -88,7 +87,7 @@ export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; c
             strokeDasharray="3 4"
             opacity=".69"
           />
-          {reading && track && (
+          {near && track && (
             <path
               d={`M${p.left} ${ty}H${tx}`}
               stroke={track.ink}
@@ -113,7 +112,7 @@ export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; c
               </g>
             )
           })}
-          {reading && track && left >= p.left && (
+          {near && track && left >= p.left && (
             <g data-reading-tag={track.def.id}>
               <rect
                 x={left}
@@ -190,7 +189,7 @@ export function TrackLegend({ tracks, hour, active, locked, highlight, lock }: L
           >
             <i aria-hidden="true" />
             <span>{name}</span>
-            <bdi dir="ltr">{hour === undefined ? '' : row ? display(row.value, '%') : '—'}</bdi>
+            <bdi dir="ltr">{hour === undefined ? '' : row ? reading(row.value, 100) : '—'}</bdi>
           </button>
         )
       })}
@@ -200,7 +199,7 @@ export function TrackLegend({ tracks, hour, active, locked, highlight, lock }: L
             stamp(hour),
             ...tracks.map((t) => {
               const value = atHour(t, hour)
-              return t.def.name + ' ' + (value ? display(value.value, '%') + ' מהסף' : 'ללא מדידה')
+              return t.def.name + ' ' + (value ? reading(value.value, 100) + '% מהסף' : 'ללא מדידה')
             }),
           ].join(', ')}
       </span>
