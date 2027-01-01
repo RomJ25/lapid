@@ -1,6 +1,7 @@
 import {
   memo,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
 import { ChevronsUpDown, RotateCcw } from 'lucide-react'
 import { HOUR, hourlyClock, stamp } from '../../insights/time'
 import { reading } from '../../config/catalog'
+import { observeSize } from '../../ui/playback'
 import { axisNumber, clamp, trace, peakIndex, lengthOf, type Frame } from './model'
 import {
   clean,
@@ -41,20 +43,8 @@ type Props = {
   below: number
 }
 
-const size = 114,
-  start = 13,
-  baseline = size - 13,
-  space = baseline - start
-const project = (v: number, top: number) => baseline - (space * v) / top
-const coord = (e: PointerEvent<SVGSVGElement>) => {
-  const r = e.currentTarget.getBoundingClientRect()
-  return ((e.clientY - r.top) * size) / Math.max(1, r.height)
-}
+const start = 13
 type Gesture = { pointer: number; at: number; w: Window; handle: Handle | 'select'; moved: boolean }
-
-function overviewPath(samples: Sample[], x: Frame['x'], full: number, ink: string) {
-  return { ...trace(samples, x, (v) => project(v, full), baseline), ink }
-}
 
 // All miniatures use the main plot's time geometry. Their value scale always
 // starts at zero, independent of the magnification chosen for the large plot.
@@ -75,6 +65,23 @@ export function VerticalOverview({
   const id = 'vertical' + useId().replace(/\W/g, '')
   const drag = useRef<Gesture | undefined>(undefined)
   const { bounds, full } = scope
+  // Shorter screens give the overview less height. Draw at the real size, so
+  // its text and handles are never squashed.
+  const canvas = useRef<SVGSVGElement>(null)
+  const [size, measure] = useState(114)
+  useLayoutEffect(() => {
+    const el = canvas.current!
+    const sync = () => measure(Math.round(el.getBoundingClientRect().height) || 114)
+    sync()
+    return observeSize(el, sync)
+  }, [])
+  const baseline = size - 13,
+    space = baseline - start
+  const project = (v: number, top: number) => baseline - (space * v) / top
+  const coord = (e: PointerEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    return ((e.clientY - r.top) * size) / Math.max(1, r.height)
+  }
   const short = (v: number) => boundLabel(v, spanOf(bounds))
   const { width, left, right } = p
   const upper = project(bounds.high, full),
@@ -84,10 +91,12 @@ export function VerticalOverview({
     from = p.view.from
   const lines = useMemo(() => {
     const x = (h: number) => x0 + (pitch * (h - from)) / HOUR
-    return tracks.length
-      ? tracks.map((t) => overviewPath(t.samples, x, full, t.ink))
-      : [overviewPath(data, x, full, accent)]
-  }, [from, pitch, x0, data, tracks, full, accent])
+    const draw = (samples: Sample[], ink: string) => ({
+      ...trace(samples, x, (v) => project(v, full), baseline),
+      ink,
+    })
+    return tracks.length ? tracks.map((t) => draw(t.samples, t.ink)) : [draw(data, accent)]
+  }, [from, pitch, x0, data, tracks, full, accent, size])
   const mark = (next: Bounds) => set({ bounds: next, full })
   function press(e: PointerEvent<SVGSVGElement>) {
     if (e.button !== 0 || e.isPrimary === false || drag.current) return
@@ -222,6 +231,7 @@ export function VerticalOverview({
         </button>
       </div>
       <svg
+        ref={canvas}
         className="valueOverview"
         viewBox={`0 0 ${width} ${size}`}
         preserveAspectRatio="none"
@@ -370,30 +380,6 @@ export function VerticalOverview({
             stroke="#041321"
             strokeWidth="1.5"
           />
-          {width > 285 && (dotY < upper - 6 || point) && (
-            <g>
-              <rect
-                x={cx}
-                y={cy}
-                height={23}
-                width={chip}
-                rx={6}
-                fill="#081d2c"
-                stroke={dotColor}
-                strokeOpacity=".56"
-              />
-              <text
-                x={cx + chip / 2}
-                y={cy + 15.5}
-                textAnchor="middle"
-                fill={dotColor}
-                fontSize={12}
-                fontWeight="600"
-              >
-                {text}
-              </text>
-            </g>
-          )}
         </g>
         {(['high', 'low'] as const).map((k) => {
           const high = k === 'high'
@@ -451,6 +437,31 @@ export function VerticalOverview({
             </g>
           )
         })}
+        {/* Last, so neither edge of the band strikes through the value. */}
+        {width > 285 && (dotY < upper - 6 || point) && (
+          <g pointerEvents="none" data-context-label>
+            <rect
+              x={cx}
+              y={cy}
+              height={23}
+              width={chip}
+              rx={6}
+              fill="#081d2c"
+              stroke={dotColor}
+              strokeOpacity=".56"
+            />
+            <text
+              x={cx + chip / 2}
+              y={cy + 15.5}
+              textAnchor="middle"
+              fill={dotColor}
+              fontSize={12}
+              fontWeight="600"
+            >
+              {text}
+            </text>
+          </g>
+        )}
       </svg>
     </div>
   )
@@ -543,22 +554,27 @@ export const EdgeMarks = memo(function EdgeMarks({
   indices,
   data,
   accent,
+  tiers,
+  plain,
 }: {
   p: Frame
   indices: number[]
   data: Sample[]
   accent: string
+  tiers?: number[]
+  plain?: boolean
 }) {
   return (
     <g className="edgeMarks" aria-hidden="true">
-      {indices.map((i) => {
+      {indices.map((i, k) => {
         const row = data[i],
-          high = row.value > p.top
+          high = row.value > p.top,
+          tier = Math.min(tiers?.[k] ?? 0, 2) * 5
         return (
           <path
             key={row.hour}
             data-edge-hour={row.hour}
-            transform={`translate(${p.x(row.hour)} ${high ? p.head - 5 : p.bottom + 4})`}
+            transform={`translate(${p.x(row.hour)} ${high ? p.head - 5 - tier : p.bottom + 4 + tier})`}
             d={
               p.pitch < 16
                 ? high
@@ -568,7 +584,7 @@ export const EdgeMarks = memo(function EdgeMarks({
                   ? 'M-4 2L0 -3L4 2'
                   : 'M-4 -2L0 3L4 -2'
             }
-            stroke={row.item.severity ? '#ffb275' : accent}
+            stroke={row.item.severity && !plain ? '#ffb275' : accent}
             strokeWidth="2"
             fill="none"
             strokeLinejoin="round"

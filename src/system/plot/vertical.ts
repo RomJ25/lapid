@@ -40,13 +40,18 @@ export function centerBounds(values: readonly number[], full: number): Bounds {
     b = at(0.9)
   if (!b) return { low: 0, high: full }
   const padding = Math.max((b - a) * 0.16, full / 1_000_000, b * 0.025)
-  const step = 10 ** Math.floor(Math.log10((b - a + 2 * padding) / 4))
-  // Prefer a zero baseline if it costs little detail. Round the span out
-  // to four readable divisions without dropping the central observations.
-  const start = Math.max(0, Math.floor((a - padding) / step) * step)
-  const low = start < (b + padding) * 0.2 ? 0 : start
-  const high = low + Math.ceil((b + padding - low) / (step * 4)) * step * 4
-  return normalBounds(low, Math.min(high, full), full)
+  const decade = 10 ** Math.floor(Math.log10((b - a + 2 * padding) / 4))
+  // Prefer a zero baseline if it costs little detail. Use the first round step
+  // whose four divisions hold the central observations inside the full scale.
+  for (const scale of [1, 10])
+    for (const unit of [1, 2, 2.5, 5]) {
+      const step = unit * scale * decade
+      const start = Math.max(0, Math.floor(clean((a - padding) / step)) * step)
+      const low = start < (b + padding) * 0.2 ? 0 : start
+      const high = clean(low + 4 * step)
+      if (high >= b + padding) return high > full ? { low: 0, high: full } : { low: clean(low), high }
+    }
+  return { low: 0, high: full }
 }
 
 export function verticalDomain(

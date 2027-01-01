@@ -66,7 +66,7 @@ export function nextPaint(tick: FrameRequestCallback) {
 
 // Some embedded browsers lack ResizeObserver. A periodic check in that case
 // also catches CSS-only layout changes (folding the sidebar, loading a font).
-export function observeSize(node: HTMLElement, update: () => void) {
+export function observeSize(node: Element, update: () => void) {
   if (typeof ResizeObserver === 'function') {
     try {
       const observer = new ResizeObserver(update)

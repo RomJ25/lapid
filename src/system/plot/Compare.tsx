@@ -4,9 +4,12 @@ import { stamp } from '../../insights/time'
 import { atHour, type Track } from './trackModel'
 import { IntervalBand } from './DetailLayers'
 import { resolution } from './analysis'
+import { EdgeMarks } from './ValueControls'
+import { edges } from './vertical'
 import { clamp, trace, type Frame } from './model'
 
 type LineProps = { p: Frame; track: Track; dimmed: boolean; emphasis: boolean; order: number }
+const visible = (p: Frame, v: number) => v >= p.low && v <= p.top
 const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }: LineProps) {
   const { samples, ink, def } = track
   const dense = resolution(p) > 1
@@ -26,18 +29,25 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
     >
       <g className="penSweep" style={{ animationDelay: Math.min(order, 5) * 38 + 'ms' }}>
         {dense && (
-          <IntervalBand p={p} data={samples} stride={resolution(p)} accent={ink} comparison />
+          <IntervalBand
+            p={p}
+            data={samples}
+            stride={resolution(p)}
+            accent={ink}
+            emphasis={emphasis}
+            comparison
+          />
         )}
         {emphasis && <path d={curves.line} strokeWidth="7" opacity=".13" />}
         <path d={curves.line} strokeWidth={emphasis ? 2.8 : p.pitch < 9 ? 1.28 : 2.1} />
         <path d={curves.isolated} strokeWidth={dense ? 1.65 : 5} />
         {!dense &&
           samples.length <= 50 &&
-          samples.map((s) => (
+          samples.filter((s) => visible(p, s.value)).map((s) => (
             <circle
               key={s.hour}
               cx={p.x(s.hour)}
-              cy={p.pin(s.value)}
+              cy={p.y(s.value)}
               r={s.value >= 100 ? 3.7 : 2}
               stroke={s.value >= 100 ? '#0a1c2a' : ink}
               strokeWidth={s.value >= 100 ? 1.4 : 0.6}
@@ -48,6 +58,30 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
     </g>
   )
 })
+
+// Lines that leave a focused value range at the same place stack their arrows,
+// so every category keeps its own mark and color.
+function TrackEdges({ p, tracks, active }: { p: Frame; tracks: Track[]; active?: string }) {
+  const marks = useMemo(() => {
+    const used = new Map<string, number>()
+    return tracks.map((t) => {
+      const { indices } = edges(t.samples, { low: p.low, high: p.top }, p.x)
+      const tiers = indices.map((i) => {
+        const s = t.samples[i]
+        const slot = (s.value > p.top ? 'u' : 'd') + Math.floor(p.x(s.hour) / 12)
+        const tier = used.get(slot) ?? 0
+        used.set(slot, tier + 1)
+        return tier
+      })
+      return { t, indices, tiers }
+    })
+  }, [p, tracks])
+  return marks.map(({ t, indices, tiers }) => (
+    <g key={t.def.id} opacity={active && t.def.id !== active ? 0.3 : 1}>
+      <EdgeMarks p={p} indices={indices} tiers={tiers} data={t.samples} accent={t.ink} plain />
+    </g>
+  ))
+}
 
 type Props = { tracks: Track[]; hour?: number; active?: string }
 export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; clip?: string }) {
@@ -79,6 +113,7 @@ export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; c
           />
         ))}
       </g>
+      {clip && <TrackEdges p={p} tracks={tracks} active={active} />}
       {hour !== undefined && (
         <g data-inspect-hour={hour}>
           <path
@@ -99,12 +134,13 @@ export function Compare({ tracks, hour, active, p, clip }: Props & { p: Frame; c
             const s = atHour(t, hour)
             if (!s) return null
             const focused = active === t.def.id
+            if (!focused && !visible(p, s.value)) return null
             return (
               <g key={t.def.id} data-reading={t.def.id} fill={t.ink}>
                 {focused && <circle cx={tx} cy={p.pin(s.value)} r="11" opacity=".18" />}
                 <circle
                   cx={tx}
-                  cy={p.y(s.value)}
+                  cy={p.pin(s.value)}
                   r={focused ? 6 : 4}
                   stroke="#091b29"
                   strokeWidth="2"

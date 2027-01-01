@@ -130,6 +130,23 @@ export function groupSamples(data: Sample[], stride: number): Block[][] {
   }
   return runs
 }
+// The range of a block holds for its own hours only. Draw it as a step: a slope
+// between two blocks would suggest values that nobody measured.
+export function bandPath(p: Frame, runs: readonly Block[][]) {
+  let path = ''
+  for (const run of runs) {
+    let upper = '',
+      lower = ''
+    for (const b of run) {
+      const l = round(Math.max(p.left, p.x(b.from) - p.pitch / 2)),
+        r = round(Math.min(p.right, p.x(b.to) + p.pitch / 2))
+      upper += (upper ? 'L' : 'M') + l + ' ' + round(p.y(b.high)) + 'H' + r
+      lower = 'L' + r + ' ' + round(p.y(b.low)) + 'H' + l + lower
+    }
+    path += upper + lower + 'Z'
+  }
+  return path
+}
 export const round = (x: number) => Number(x.toFixed(2))
 // Closed polygons for uninterrupted runs. The lower and upper boundaries use
 // the same x positions. Hourly intervals are steps, not invented data points.

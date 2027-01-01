@@ -139,6 +139,8 @@ export function Chart({
     () => (view === full ? all : all.filter((p) => p.hour >= view.from && p.hour <= view.to)),
     [all, view, full],
   )
+  // Before the first reading there is nothing to measure, click or drag.
+  const idle = !all.length
   const observed = useMemo(() => observedWindow(all, full), [all, full])
   const fitAvailable =
     !!all.length && lengthOf(observed) < lengthOf(full) && lengthOf(observed) < lengthOf(view)
@@ -164,10 +166,11 @@ export function Chart({
   }, [data, threshold, includeLimit, refs, withBand])
   const bins = useMemo(() => buckets(data, top), [data, top])
   const yTop = hist ? Math.ceil((Math.max(1, ...bins.map((b) => b.count)) * 1.08) / 4) * 4 : top
+  // One reading has no spread to magnify.
+  const focusable = !hist && data.length > 1
   const scope = useMemo(
-    () =>
-      vertical && !hist && data.length ? verticalDomain(vertical, data, top, threshold) : undefined,
-    [vertical, hist, data, top, threshold],
+    () => (vertical && focusable ? verticalDomain(vertical, data, top, threshold) : undefined),
+    [vertical, focusable, data, top, threshold],
   )
   const clip = scope ? 'url(#' + clipId + ')' : undefined
   const high = scope?.bounds.high ?? yTop,
@@ -406,7 +409,7 @@ export function Chart({
         changeView(full)
       },
       v: () => {
-        if (!hist) setVertical(scope ? null : 'center')
+        if (focusable) setVertical(scope ? null : 'center')
       },
       Backspace: goBack,
       '+': () => changeView(zoom(full, view, 0.5, point?.hour)),
@@ -454,6 +457,7 @@ export function Chart({
       className="analysis"
       data-vertical={focused}
       aria-label="ניתוח מדידות"
+      data-idle={idle}
       style={{ '--accent': accent } as CSSProperties}
     >
       <div
@@ -607,7 +611,9 @@ export function Chart({
             <>
               <span>
                 <i className="alertKey" />
-                שעות עם התרעה · מ־<bdi dir="ltr">{exact(threshold)}</bdi>
+                <span>
+                  שעות עם התרעה · מ־<bdi dir="ltr">{exact(threshold)}</bdi>
+                </span>
               </span>
             </>
           )}
@@ -619,7 +625,13 @@ export function Chart({
               {'עד ' + stride + ' ש׳ בקבוצה'}
             </span>
           )}
-          {!hist && data.length > 0 && (
+          {comparing && stride > 1 && (
+            <span className="crestKey" title="השיא בקבוצת שעות שחצתה את סף ההתרעה">
+              <i />
+              שיא מעל הסף
+            </span>
+          )}
+          {focusable && (
             <button
               type="button"
               className="verticalToggle"
@@ -659,17 +671,19 @@ export function Chart({
               {rootScale ? 'ציר שורש' : 'ציר ליניארי'}
             </button>
           )}
-          <div
-            className="coverage"
-            dir="rtl"
-            title="מספר השעות שבהן התקבלו מדידות מתוך כלל השעות המוצגות"
-          >
-            <Clock3 />
-            <bdi dir="ltr">
-              {data.length} / {lengthOf(view)}
-            </bdi>{' '}
-            שעות
-          </div>
+          {!idle && (
+            <div
+              className="coverage"
+              dir="rtl"
+              title="מספר השעות שבהן התקבלו מדידות מתוך כלל השעות המוצגות"
+            >
+              <Clock3 />
+              <bdi dir="ltr">
+                {data.length} / {lengthOf(view)}
+              </bdi>{' '}
+              שעות
+            </div>
+          )}
         </div>
         {comparing && (
           <TrackLegend
@@ -821,7 +835,7 @@ export function Chart({
                 {drag.brush && <Selection p={p} span={drag.brush} accent={accent} />}
                 <rect width={width} height={height} fill="none" className="plotHit" />
               </svg>
-              {!hist && <ValueAxis p={p} set={setVertical} full={scope?.full ?? top} />}
+              {focusable && <ValueAxis p={p} set={setVertical} full={scope?.full ?? top} />}
               {!comparing && (
                 <Target
                   p={p}
@@ -833,7 +847,8 @@ export function Chart({
                   reference={annotated ? refs.get(annotated.hour) : undefined}
                   prior={prior}
                   block={block}
-                  total={data.length}
+                  data={data}
+                  bins={bins}
                   threshold={threshold}
                   combined={!def}
                   pinned={!preview && cursor === undefined}
@@ -853,6 +868,7 @@ export function Chart({
           )}
         </div>
         <Statistics
+          idle={idle}
           data={data}
           view={view}
           limit={threshold}

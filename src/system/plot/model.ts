@@ -1,4 +1,4 @@
-import { HOUR, dateKey, hourlyClock } from '../../insights/time.ts'
+import { HOUR, dateKey, hourlyClock, midnights } from '../../insights/time.ts'
 import { axisMax, hitMarker, nearest, type Sample } from '../series.ts'
 import type { Incident, Summary } from '../contract.ts'
 
@@ -115,6 +115,35 @@ export function trace(
   flush()
   return { line, area, isolated }
 }
+// Date labels name whole days, so their gridlines must stand on local midnight.
+// Cadences are anchored to the calendar: panning slides the same dates along.
+const weekday = (d: Date) => d.getUTCDay()
+const dayIndex = (d: Date) => d.getTime() / (24 * HOUR)
+const monthDay = (d: Date) => d.getUTCDate()
+const cadences: ((d: Date) => boolean)[] = [
+  () => true,
+  (d) => dayIndex(d) % 2 === 0,
+  (d) => dayIndex(d) % 3 === 0,
+  (d) => weekday(d) === 0,
+  (d) => monthDay(d) === 1 || monthDay(d) === 15,
+  (d) => monthDay(d) === 1,
+  (d) => monthDay(d) === 1 && d.getUTCMonth() % 2 === 0,
+  (d) => monthDay(d) === 1 && d.getUTCMonth() % 3 === 0,
+]
+function dateTicks(view: WindowHours, x: (h: number) => number, gap: number) {
+  const days = midnights(view.from, view.to)
+  let chosen: number[] = []
+  for (const keep of cadences) {
+    chosen = days.filter((d) => keep(d.date)).map((d) => d.at)
+    if (chosen.every((h, i) => !i || x(h) - x(chosen[i - 1]) >= gap)) break
+  }
+  // A window with a single midnight still needs both of its ends named.
+  if (chosen.length < 2)
+    for (const edge of [view.from, view.to])
+      if (chosen.every((h) => Math.abs(x(h) - x(edge)) >= gap && dateKey(h) !== dateKey(edge)))
+        chosen.push(edge)
+  return chosen.sort((a, b) => a - b)
+}
 export function frame(
   width: number,
   height: number,
@@ -126,11 +155,11 @@ export function frame(
 ) {
   const short = height < 220
   const n = lengthOf(view)
-  const date = n > 96 || (short && n > 24)
+  const date = n > 96 || (short && n > 48)
   const subtitle = !hist && !short && !date && dateKey(view.from) !== dateKey(view.to)
   const labels = Math.min(
     n,
-    Math.max(2, Math.min(10, 1 + Math.floor((width - 90) / (date ? 95 : 86)))),
+    Math.max(2, Math.min(10, 1 + Math.floor((width - 90) / 86))),
   )
   const left = width < 460 ? 46 : 62,
     right = width - (width < 460 ? 21 : 30),
@@ -154,22 +183,22 @@ export function frame(
     [1, 2, 3, 4, 6, 8, 12, 24, 48, 72, 120, 168, 336, 504, 672, 1344].find(
       (v) => v >= (n - 1) / Math.max(1, labels - 1),
     ) ?? n
-  const hours = [view.from]
-  const spacing = Math.min(63, pitch * step * 0.82)
-  for (let h = view.from + step * HOUR; h < view.to; h += step * HOUR) {
-    if (
-      x(view.to) - x(h) >= spacing &&
-      (!date || (dateKey(h) !== dateKey(view.to) && dateKey(h) !== dateKey(hours.at(-1)!)))
-    )
-      hours.push(h)
+  let hours = [view.from]
+  if (date) hours = dateTicks(view, x, clamp(width * 0.1, 52, 84))
+  else {
+    const spacing = Math.min(63, pitch * step * 0.82)
+    for (let h = view.from + step * HOUR; h < view.to; h += step * HOUR)
+      if (x(view.to) - x(h) >= spacing) hours.push(h)
+    if (n > 1) hours.push(view.to)
   }
-  if (n > 1) hours.push(view.to)
   const ticks = hours.map((h, i) => {
     const dayChange = i > 0 && dateKey(h) !== dateKey(hours[i - 1])
     return {
       h,
       x: x(h),
       label: date ? dateKey(h) : hourlyClock(h),
+      // The end of the window is not the start of its day. It gets no gridline.
+      edge: date && hourlyClock(h) !== '00:00',
       sub: subtitle && (i === 0 || dayChange) ? dateKey(h) : '',
     }
   })
@@ -278,6 +307,43 @@ export function peakLabel(p: Frame, sample: Sample, text: string) {
   const top = Math.max(2, y - height - (p.height < 280 ? 9 : 15))
   if (width > p.right - p.left || top + height + 8 > y || p.height < 172) return
   return { x, y, width, height, left, top, join: clamp(x, left + 12, left + width - 12) }
+}
+
+export type Spot = { left: number; top: number; far?: boolean }
+// Choose where a readout rests. The first spot is the expected one and keeps a
+// head start, so the tip does not hop around for a marginal gain. A spot marked
+// far only wins when a nearer one would cover a point that has to stay visible.
+export function placeTip(
+  p: Pick<Frame, 'width' | 'height' | 'bottom'>,
+  size: { width: number; height: number },
+  spots: Spot[],
+  drawn: XY[],
+  keep: XY[] = [],
+) {
+  const inside = (s: Spot, [x, y]: XY, m: number) =>
+    x > s.left - m && x < s.left + size.width + m && y > s.top - m && y < s.top + size.height + m
+  // Leave the time labels readable whenever the tip fits above them.
+  const floor = (size.height + 8 <= p.bottom ? p.bottom : p.height) - size.height - 4
+  let best = spots[0],
+    lowest = Infinity
+  spots.forEach((spot, i) => {
+    const s = {
+      ...spot,
+      left: clamp(spot.left, 6, Math.max(6, p.width - size.width - 6)),
+      top: clamp(spot.top, 4, Math.max(4, floor)),
+    }
+    const hidden = drawn.reduce((n, at) => n + Number(inside(s, at, 0)), 0)
+    const cost =
+      (100 * hidden * (i ? 1 : 0.65)) / Math.max(1, drawn.length) +
+      (spot.far ? 200 : 0) +
+      i / 10 +
+      1000 * keep.filter((at) => inside(s, at, 8)).length
+    if (cost < lowest) {
+      lowest = cost
+      best = s
+    }
+  })
+  return best
 }
 
 // When several hours share a pixel, preserve the observed values as separate

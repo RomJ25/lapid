@@ -203,6 +203,12 @@
   position: relative;
   flex-shrink: 0;
 }
+.plotLegend .crestKey i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #cfe3ee;
+}
 .plotLegend .traceKey {
   border-top: 2.5px solid var(--accent);
 }
@@ -267,6 +273,10 @@
 .coverage svg.lucide {
   width: 15px;
   height: 15px;
+}
+/* The space stays reserved, so nothing moves when the first readings arrive. */
+.analysis[data-idle='true'] :is(.plotLegend, .plotFoot) {
+  visibility: hidden;
 }
 .analysis .chart .plot {
   flex: 1 1 0;
@@ -1076,8 +1086,8 @@
   padding-top: 0;
 }
 .chart .plotLegend .referenceKey i {
-  background: #80b8fa36;
-  border: 1px solid #a4cbff8a;
+  background: #aebccb30;
+  border: 1px solid #c3cfdb80;
   border-radius: 3px;
   height: 10px;
   width: 17px;

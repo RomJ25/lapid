@@ -1,7 +1,7 @@
 import { tracksFor, atHour, closestTrack, meterScale } from '../src/system/plot/trackModel.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { HOUR } from '../src/insights/time.ts'
+import { HOUR, clock, dateKey, midnights } from '../src/insights/time.ts'
 import {
   byHour,
   hourAt,
@@ -13,6 +13,7 @@ import {
   frame,
   lengthOf,
   pick,
+  placeTip,
   scaleTop,
   trace,
   zoom,
@@ -217,8 +218,10 @@ test('hour ticks retain edge times, consistent cadence and legible gaps across c
     for (const n of [1, 2, 7, 24, 48, 97, 168, 744, 4417]) {
       const span = { from: at, to: at + (n - 1) * HOUR }
       const ticks = frame(w, 375, span, 400).ticks
-      assert.equal(ticks[0].h, span.from)
-      assert.equal(ticks.at(-1).h, span.to)
+      if (n <= 96) {
+        assert.equal(ticks[0].h, span.from)
+        assert.equal(ticks.at(-1).h, span.to)
+      } else assert(ticks.length >= 2 && ticks.length <= 15, JSON.stringify({ w, n, ticks }))
       for (let i = 1; i < ticks.length; i++) {
         assert(ticks[i].x - ticks[i - 1].x >= 49, JSON.stringify({ w, n, ticks }))
         assert(ticks[i].h > ticks[i - 1].h)
@@ -226,6 +229,64 @@ test('hour ticks retain edge times, consistent cadence and legible gaps across c
     }
   const ticks = frame(861, 375, full, 400).ticks
   for (let i = 1; i < ticks.length - 1; i++) assert.equal(ticks[i].h - ticks[i - 1].h, 3 * HOUR)
+})
+
+test('a date label stands on the midnight that starts its day, across both clock changes', () => {
+  // Israel moved to summer time on 27 March 2026 and back on 25 October 2026.
+  for (const end of [Date.UTC(2026, 2, 30, 14), Date.UTC(2026, 9, 28, 14), at + 17 * HOUR])
+    for (const [w, h] of [
+      [328, 375],
+      [861, 375],
+      [1300, 200],
+    ])
+      for (const n of [97, 168, 336, 744, 4417]) {
+        const view = { from: end - (n - 1) * HOUR, to: end }
+        const { ticks } = frame(w, h, view, 400)
+        assert(ticks.length >= 3, JSON.stringify({ w, n, ticks }))
+        for (const t of ticks) {
+          assert.equal(clock(t.h), '00:00')
+          assert.equal(t.label, dateKey(t.h))
+          assert(!t.edge)
+        }
+        // Panning by an hour moves the lines. It never renames them.
+        const moved = frame(w, h, { from: view.from + HOUR, to: view.to + HOUR }, 400).ticks
+        const shared = new Set(moved.map((t) => t.h))
+        assert(ticks.slice(1).every((t) => shared.has(t.h)))
+      }
+  const daily = midnights(Date.UTC(2026, 9, 24, 0), Date.UTC(2026, 9, 27, 0)).map((d) => d.at)
+  assert.deepEqual(
+    daily.slice(1).map((h, i) => (h - daily[i]) / HOUR),
+    [25, 24],
+  )
+  const spring = midnights(Date.UTC(2026, 2, 26, 0), Date.UTC(2026, 2, 29, 0)).map((d) => d.at)
+  assert.deepEqual(
+    spring.slice(1).map((h, i) => (h - spring[i]) / HOUR),
+    [23, 24],
+  )
+  // A narrow window around one midnight names its ends without drawing a line there.
+  const narrow = frame(225, 200, { from: at + 5 * HOUR, to: at + 54 * HOUR }, 400).ticks
+  assert(narrow.length >= 2)
+  for (const t of narrow) assert.equal(t.edge, clock(t.h) !== '00:00')
+})
+
+test('a readout keeps the peak in sight, prefers its usual side and stays inside the plot', () => {
+  const p = { width: 800, height: 300, bottom: 260 },
+    size = { width: 200, height: 120 }
+  const right = { left: 415, top: 90 },
+    left = { left: 185, top: 90 }
+  const inside = (b, [x, y]) =>
+    x > b.left && x < b.left + size.width && y > b.top && y < b.top + size.height
+  const even = Array.from({ length: 80 }, (_, i) => [i * 10, 150])
+  assert.deepEqual(placeTip(p, size, [right, left], even), right)
+  const peak = [500, 120]
+  assert.deepEqual(placeTip(p, size, [right, left], even, [peak]), left)
+  const only = placeTip(p, size, [right, { ...right, top: 300, far: true }], even, [peak])
+  assert(!inside(only, peak))
+  assert(only.top + size.height <= p.bottom)
+  const busy = even.filter(([x]) => x > 400)
+  assert.deepEqual(placeTip(p, size, [right, left], busy), left)
+  const edge = placeTip(p, size, [{ left: 760, top: -50 }], even)
+  assert(edge.left + size.width <= p.width && edge.top >= 0)
 })
 
 test('dense comparison hits use the nearest visible line, even when a different category is highest', () => {

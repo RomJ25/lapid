@@ -32,6 +32,30 @@ test('vertical center resists extreme spikes, leaves the raw samples intact and 
   assert(same.high > 25 && same.low < 25)
 })
 
+test('the focused axis uses four round divisions and never leaves the full scale', () => {
+  const round = [1, 2, 2.5, 5, 10]
+  for (const [values, full] of [
+    [[12, 340, 310, 90, 250, 330], 1000],
+    [[326, 331, 329, 340, 345], 400],
+    [[0.2, 0.9, 1.1, 0.7], 2],
+    [[1, 3, 15, 60, 129, 80], 200],
+    [[9100, 9300, 9250, 9800], 12000],
+  ]) {
+    const { low, high } = centerBounds(values, full)
+    const step = (high - low) / 4
+    const unit = step / 10 ** Math.floor(Math.log10(step) + 1e-9)
+    assert(
+      round.some((r) => Math.abs(r - unit) < 1e-6),
+      JSON.stringify({ values, low, high }),
+    )
+    assert(Math.abs(low / step - Math.round(low / step)) < 1e-6)
+    assert(low >= 0 && high <= full)
+    const middle = [...values].sort((a, b) => a - b).slice(1, -1)
+    assert(middle.every((v) => v >= low && v <= high))
+  }
+  assert.deepEqual(centerBounds([12, 340, 310, 90, 250, 330], 1000), { low: 0, high: 400 })
+})
+
 test('the context always includes zero and the selected band. Manual coordinates remain stable when a new maximum arrives', () => {
   const values = rows([12, 13, 24, 20])
   const a = verticalDomain('limit', values, 30, 250)

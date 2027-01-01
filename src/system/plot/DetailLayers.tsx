@@ -1,7 +1,7 @@
 import { memo, useId, useMemo } from 'react'
 import { lengthOf, type Frame } from './model'
 import type { Sample } from '../series'
-import { gaps, groupSamples, referencePath, round, type ReferenceMap } from './analysis'
+import { bandPath, gaps, groupSamples, referencePath, round, type ReferenceMap } from './analysis'
 
 type Layers = { p: Frame; data: Sample[]; refs?: ReferenceMap }
 export const ContextLayer = memo(function ContextLayer({ p, data, refs }: Layers) {
@@ -14,11 +14,11 @@ export const ContextLayer = memo(function ContextLayer({ p, data, refs }: Layers
         <path
           data-layer="reference"
           d={path}
-          fill="#80b8fa"
-          fillOpacity=".18"
-          stroke="#95c1ff"
+          fill="#aebccb"
+          fillOpacity=".15"
+          stroke="#c3cfdb"
           strokeWidth=".85"
-          strokeOpacity=".56"
+          strokeOpacity=".42"
           strokeLinejoin="round"
         />
       )}
@@ -87,6 +87,7 @@ type BandProps = {
   average?: boolean
   threshold?: number
   comparison?: boolean
+  emphasis?: boolean
   runs?: ReturnType<typeof groupSamples>
 }
 export const IntervalBand = memo(function IntervalBand({
@@ -97,6 +98,7 @@ export const IntervalBand = memo(function IntervalBand({
   average,
   threshold,
   comparison,
+  emphasis,
   runs,
 }: BandProps) {
   const id = 'span' + useId().replace(/\W/g, '')
@@ -104,15 +106,14 @@ export const IntervalBand = memo(function IntervalBand({
     let whiskers = '',
       centers = '',
       means = '',
-      area = '',
       excess = '',
+      crests = '',
       isolated = ''
     const x = (t: number) => round(p.x(t)),
       y = (n: number) => round(p.y(n))
-    for (const run of runs ?? groupSamples(data, stride)) {
-      let line = '',
-        reverse = '',
-        mid = '',
+    const blocks = runs ?? groupSamples(data, stride)
+    for (const run of blocks) {
+      let mid = '',
         avg = ''
       for (const b of run) {
         const cx = x((b.from + b.to) / 2)
@@ -121,21 +122,20 @@ export const IntervalBand = memo(function IntervalBand({
         const a = y(b.high),
           z = y(b.low),
           m = y(b.middle)
-        const start = line ? 'L' : 'M'
-        line += start + hx + ' ' + a
-        reverse = 'L' + cx + ' ' + z + reverse
+        const start = mid ? 'L' : 'M'
         mid += start + cx + ' ' + m
         avg += start + cx + ' ' + y(b.avg)
         whiskers += 'M' + hx + ' ' + a + 'V' + z
         if (threshold !== undefined && b.high >= threshold)
           excess += 'M' + hx + ' ' + a + 'V' + y(Math.max(threshold, b.low))
+        if (b.peak.item.severity && b.high >= p.low && b.high <= p.top)
+          crests += 'M' + hx + ' ' + a + 'h.01'
         if (run.length === 1) isolated += 'M' + cx + ' ' + m + 'h.01'
       }
       centers += mid
       means += avg
-      area += line + reverse + 'Z'
     }
-    return { whiskers, centers, means, area, excess, isolated }
+    return { whiskers, centers, means, area: bandPath(p, blocks), excess, crests, isolated }
   }, [p, data, stride, threshold, runs])
   return (
     <g
@@ -155,17 +155,17 @@ export const IntervalBand = memo(function IntervalBand({
           y2={p.bottom}
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={accent} stopOpacity=".045" />
-          <stop offset=".76" stopColor={accent} stopOpacity=".28" />
-          <stop offset="1" stopColor={accent} stopOpacity=".11" />
+          <stop stopColor={accent} stopOpacity=".14" />
+          <stop offset=".7" stopColor={accent} stopOpacity=".34" />
+          <stop offset="1" stopColor={accent} stopOpacity=".2" />
         </linearGradient>
       </defs>
       {!comparison && <path d={paths.area} stroke="none" fill={'url(#' + id + ')'} />}
-      <path
-        d={paths.whiskers}
-        strokeWidth={comparison ? 1.15 : 1.45}
-        opacity={comparison ? 0.42 : 0.45}
-      />
+      {comparison && emphasis && (
+        <path data-layer="whiskers" d={paths.whiskers} strokeWidth="1.15" opacity=".42" />
+      )}
+      {/* Without its whiskers a line still has to admit which blocks crossed the limit. */}
+      {comparison && <path data-layer="crests" d={paths.crests} strokeWidth="3.4" opacity=".8" />}
       {paths.excess && (
         <path
           data-layer="excess"

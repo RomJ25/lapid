@@ -70,7 +70,9 @@ export function Statistics({
   view,
   fitData,
   fitAvailable,
+  idle,
 }: {
+  idle: boolean
   data: Sample[]
   limit: number
   locate: (s: Sample) => void
@@ -105,7 +107,7 @@ export function Statistics({
           </span>
         </>
       )}
-      {missing > 0 && (
+      {!idle && missing > 0 && (
         <span className="unmeasured" title="שעות ללא מדידות מסומנות בקווים אלכסוניים">
           <i />
           ללא מדידה: <bdi>{missing}</bdi>

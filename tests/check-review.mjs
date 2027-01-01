@@ -66,7 +66,7 @@ try {
   assert(q('.valueOverview'))
   assert(q('[data-context-mode="peak"]'))
   assert(q('.edgeMarks [data-edge-hour]'))
-  assert.equal(q('.plotGrid').dataset.axisHigh, '360')
+  assert.equal(q('.plotGrid').dataset.axisHigh, '400')
   await click('.verticalModes button:last-child')
   assert.equal(q('.plotGrid').dataset.axisLow, '187.5')
   await click('.exitVertical')

@@ -131,7 +131,7 @@ try {
   pass('Visible axes, overview, navigator and reset at ' + sizes.join(', '))
   await page.setViewportSize({ width: 1366, height: 768 })
   await settle()
-  assert.deepEqual(await axis(), [0, 360])
+  assert.deepEqual(await axis(), [0, 400])
   assert.equal(await coverage(), '24 / 24')
   await click('.studyTable')
   const rows = await csv()

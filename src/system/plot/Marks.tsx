@@ -1,4 +1,4 @@
-import { memo, useId, useMemo } from 'react'
+import { memo, useId, useLayoutEffect, useMemo, useRef } from 'react'
 import { exact, levelText, reading, readingSpan } from '../../config/catalog'
 import { stamp, hourlyClock, dateKey } from '../../insights/time'
 import { buckets, type Sample } from '../series'
@@ -9,7 +9,9 @@ import {
   lengthOf,
   peakIndex,
   peakLabel,
+  placeTip,
   type Frame,
+  type Spot,
   type WindowHours,
 } from './model'
 
@@ -127,16 +129,18 @@ export const Grid = memo(function Grid({
           const visible = cursorX === undefined || Math.abs(cursorX - labelX) >= 92
           return (
             <g key={i}>
-              <line
-                x1={t.x}
-                x2={t.x}
-                y1={head}
-                y2={bottom}
-                stroke="#93bacf"
-                opacity={t.sub && i > 0 ? 0.42 : 0.21}
-                strokeDasharray="1 5"
-                strokeLinecap="round"
-              />
+              {!t.edge && (
+                <line
+                  x1={t.x}
+                  x2={t.x}
+                  y1={head}
+                  y2={bottom}
+                  stroke="#93bacf"
+                  opacity={t.sub && i > 0 ? 0.42 : 0.21}
+                  strokeDasharray="1 5"
+                  strokeLinecap="round"
+                />
+              )}
               {visible && (
                 <text x={labelX} y={bottom + 23} textAnchor="middle">
                   {t.label}
@@ -250,7 +254,8 @@ export const Curves = memo(function Curves({
           y2={bottom}
           gradientUnits="userSpaceOnUse"
         >
-          <stop stopColor={accent} stopOpacity=".34" />
+          {/* A typical range behind the line needs the fill to step back. */}
+          <stop stopColor={accent} stopOpacity={refs ? '.15' : '.34'} />
           <stop offset="1" stopColor={accent} stopOpacity=".025" />
         </linearGradient>
         <linearGradient
@@ -498,7 +503,11 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
                 opacity=".055"
               />
             )}
-            <g className="barLift" style={{ animationDelay: k * 13 + 'ms' }}>
+            <g
+              className="barLift"
+              opacity={hover < 0 || active ? 1 : 0.6}
+              style={{ animationDelay: k * 13 + 'ms' }}
+            >
               <rect
                 x={pos - step * 0.375}
                 y={top}
@@ -508,25 +517,14 @@ export function Histogram({ p, bins, accent, hover }: HistProps) {
                 fill={'url(#' + id + ')'}
                 stroke={accent}
                 strokeWidth=".75"
-                opacity={hover < 0 || active ? 1 : 0.55}
               />
               {!!b.alerts && (
                 <path
                   d={`M${pos - step * 0.375} ${top}h${step * 0.75}V${p.y(b.count - b.alerts)}h${-step * 0.75}Z`}
                   clipPath={'url(#' + id + 'bin' + k + ')'}
                   fill="#ff9b63"
-                  opacity={hover < 0 || active ? 0.96 : 0.54}
+                  opacity=".96"
                 />
-              )}
-              {b.count > 0 && step > 54 && p.bottom - top > 58 && (
-                <text
-                  x={pos}
-                  y={top + 23}
-                  textAnchor="middle"
-                  style={{ fontSize: 12, fontWeight: 700, fill: '#061724' }}
-                >
-                  {Math.round((b.count * 1000) / total) / 10}%
-                </text>
               )}
               {!!b.count && (
                 <text
@@ -576,12 +574,16 @@ type TargetProps = {
   idx: number
   combined: boolean
   reference?: Reference
-  total?: number
+  data: Sample[]
+  bins: Bins
   prior?: Sample
   block?: Block
   pinned: boolean
 }
-export function Target({
+export function Target(props: TargetProps) {
+  return props.point || props.bin ? <Readout {...props} /> : null
+}
+function Readout({
   p,
   accent,
   threshold,
@@ -590,13 +592,25 @@ export function Target({
   bin,
   idx,
   combined,
-  total,
+  data,
+  bins,
   prior,
   block,
   reference,
   pinned,
 }: TargetProps) {
-  if (!point && !bin) return null
+  const side = useRef(1)
+  const marks = useMemo((): [number, number][] => {
+    if (!bin) return data.map((s) => [p.x(s.hour), p.pin(s.value)])
+    const step = (p.right - p.left) / bins.length
+    return bins.flatMap((b, k) =>
+      Array.from({ length: Math.ceil((p.bottom - p.y(b.count)) / 9) }, (_, i): [number, number] => [
+        p.left + step * (k + 0.5),
+        p.bottom - i * 9,
+      ]),
+    )
+  }, [p, data, bins, !bin])
+  const best = useMemo(() => peakIndex(data), [data])
   const tx = bin ? p.left + ((idx + 0.5) * (p.right - p.left)) / 10 : p.x(point!.hour)
   const ty = p.pin(bin ? bin.count : point!.value)
   const ink = point?.item.severity ? heat[point.item.severity] : bin?.alerts ? '#ffac76' : accent
@@ -615,28 +629,59 @@ export function Target({
     p.height >= 222 &&
     (!compact || p.height >= 229) &&
     (beside || room >= 241)
-  const left = clamp(
-    beside ? (tx + width + 20 < p.width ? tx + 15 : tx - width - 15) : tx - width * 0.5,
-    6,
-    p.width - width - 6,
-  )
   const showBlock = extended && block && block.count > 1
   const showReference = extended && reference && (!showBlock || p.height >= 283)
   const height = resting
     ? 63
     : bin
-      ? 110
+      ? 92
       : brief
         ? room >= 81
           ? 79
           : 57
         : (compact ? 108 : 134) +
           (extended ? (showReference ? 49 : 0) + (showBlock ? 49 : 0) + (prior ? 22 : 0) : 0)
-  const top = clamp(
-    beside ? ty - height * 0.52 : ty >= p.height / 2 ? ty - height - 13 : ty + 13,
-    4,
-    p.height - height - 4,
-  )
+  const spots: Spot[] = []
+  const center = ty - height * 0.52
+  const peak = data[best]
+  const crest: [number, number] | undefined =
+    !bin && peak && peak.hour !== point?.hour ? [p.x(peak.hour), p.pin(peak.value)] : undefined
+  if (bin) {
+    // Rest on top of the bar. A bar that fills the plot is read from its side.
+    const half = (p.right - p.left) / bins.length / 2
+    const above = ty - height - 26
+    if (above >= 4) spots.push({ left: tx - width / 2, top: above })
+    for (const top of [above, 4]) {
+      if (tx + half + width + 14 < p.width) spots.push({ left: tx + half + 8, top })
+      if (tx - half - width - 14 > 0) spots.push({ left: tx - half - width - 8, top })
+    }
+    if (!spots.length) spots.push({ left: tx - width / 2, top: 4 })
+  } else if (beside) {
+    for (const s of [side.current, -side.current]) {
+      const left = s > 0 ? tx + 15 : tx - width - 15
+      if (s > 0 ? tx + width + 20 >= p.width : tx <= width + 20) continue
+      spots.push({ left, top: center })
+      if (crest)
+        for (const top of [crest[1] + 12, crest[1] - height - 12, p.height])
+          spots.push({ left, top, far: true })
+    }
+  } else {
+    const above = ty - height - 13,
+      below = ty + 13
+    const first = ty >= p.height / 2 ? above : below
+    for (const top of [first, first === above ? below : above])
+      for (const left of [tx - width * 0.5, 0, p.width])
+        spots.push({ left, top, far: spots.length > 0 })
+  }
+  // Keep the peak itself and, where a side is free, the slopes that lead to it.
+  const keep: [number, number][] = []
+  if (crest) keep.push(crest)
+  if (crest && beside) keep.push([crest[0], (crest[1] + p.bottom) / 2])
+  if (point && !beside) keep.push([tx, ty])
+  const { left, top } = placeTip(p, { width, height }, spots, marks, keep)
+  useLayoutEffect(() => {
+    side.current = left < tx ? -1 : 1
+  }, [left, tx])
   const item = point?.item
   const change = point && prior ? point.value - prior.value : undefined
   const outside =
@@ -669,17 +714,17 @@ export function Target({
             strokeWidth=".8"
           />
         )}
-        <line
-          x1={tx}
-          x2={tx}
-          y1={p.head}
-          y2={p.bottom}
-          stroke={ink}
-          opacity=".85"
-          strokeDasharray="3 4"
-        />
         {point && (
           <g>
+            <line
+              x1={tx}
+              x2={tx}
+              y1={p.head}
+              y2={p.bottom}
+              stroke={ink}
+              opacity=".85"
+              strokeDasharray="3 4"
+            />
             <line
               x1={p.left}
               x2={tx}
@@ -732,10 +777,12 @@ export function Target({
       >
         {bin ? (
           <>
-            <strong>
-              {bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'}
-              {total ? ' מתוך ' + total : ''}
-            </strong>
+            <div>
+              <strong>
+                {bin.count === 1 ? 'שעה אחת' : bin.count + ' שעות'} מתוך {data.length}
+              </strong>
+              <bdi dir="ltr">{Math.round((bin.count * 1000) / data.length) / 10}%</bdi>
+            </div>
             <bdi dir="ltr">
               {axisNumber(bin.lo)} – {axisNumber(bin.hi)}
             </bdi>

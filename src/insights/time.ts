@@ -54,6 +54,21 @@ function calendarEdge(ts: number, months: number, retention: boolean) {
   const choices = offsets.map((offset) => wanted - offset).sort((a, b) => a - b)
   return choices.find((x) => civil(x) === wanted) ?? choices[1]
 }
+// Every local midnight inside a span. A civil day lasts 23 or 25 hours when the
+// clock changes, so step a day at a time and settle on the hour that reads 00:00.
+export function midnights(from: number, to: number) {
+  const local = (ts: number) => new Date(civil(ts)).getUTCHours()
+  const found: { at: number; date: Date }[] = []
+  let t = Math.ceil(from / HOUR) * HOUR
+  while (t <= to && local(t)) t += HOUR
+  while (t <= to) {
+    found.push({ at: t, date: new Date(civil(t)) })
+    t += 24 * HOUR
+    const off = local(t)
+    t += off > 12 ? (24 - off) * HOUR : -off * HOUR
+  }
+  return found
+}
 export const monthEdge = (ts: number, months: number) => calendarEdge(ts, months, false)
 export const purgeBefore = (ts: number) => calendarEdge(ts, 6, true)
 // Fixed minute values select whole hourly bins including the current hour.

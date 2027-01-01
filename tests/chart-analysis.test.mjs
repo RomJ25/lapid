@@ -7,6 +7,7 @@ import {
   references,
   referencePath,
   groupSamples,
+  bandPath,
   gaps,
   resolution,
 } from '../src/system/plot/analysis.ts'
@@ -96,6 +97,30 @@ test('six months of grouped data retain each observation and every peak without 
   }
 })
 
+test('a grouped range is drawn as steps over its own hours and never slopes between blocks', () => {
+  const data = [3, 9, 4, 5, 80, 6, 7, 2].map((v, i) => sample(i, v)).concat(sample(40, 12))
+  const p = frame(900, 320, { from: at, to: at + 47 * HOUR }, 100)
+  const runs = groupSamples(data, 3)
+  const path = bandPath(p, runs)
+  assert.equal(path.match(/M/g).length, runs.length)
+  assert.equal(path.match(/Z/g).length, runs.length)
+  // Walk the outline. Time and value never change along the same segment,
+  // except for the vertical risers, which keep their hour.
+  for (const ring of path.split('Z').filter(Boolean)) {
+    let x, y
+    for (const [, op, a, b] of ring.matchAll(/([MLH])(-?[\d.]+)(?: (-?[\d.]+))?/g)) {
+      if (op === 'L') assert(Math.abs(Number(a) - x) < 0.02, ring)
+      x = Number(a)
+      if (op !== 'H') y = Number(b)
+      assert(Number.isFinite(x) && Number.isFinite(y))
+    }
+  }
+  const tallest = runs.flat().find((b) => b.high === 80)
+  const top = Number(p.y(80).toFixed(2)),
+    l = Number((p.x(tallest.from) - p.pitch / 2).toFixed(2)),
+    r = Number((p.x(tallest.to) + p.pitch / 2).toFixed(2))
+  assert(path.includes(l + ' ' + top + 'H' + r))
+})
 test('square-root axis has an exact inverse, includes zero and never changes histogram counts', () => {
   const full = { from: at, to: at + 23 * HOUR }
   for (const n of [0.5, 27, 1000, 170000]) {
