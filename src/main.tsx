@@ -10,6 +10,7 @@ import './styles/finish.css'
 import './styles/service.css'
 import './styles/workspace.css'
 import './styles/plot.css'
+import './styles/procedure.css'
 import './styles/torch.css'
 
 initMotion()

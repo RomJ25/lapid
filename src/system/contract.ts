@@ -9,36 +9,41 @@ export interface Row {
 }
 export type Snapshot = { version: 1; asOf: number; from: number; rows: Row[] }
 export type Incident = Row & { def: Category; severity: Level; key: string }
-export interface Protocol {
+export interface Procedure {
   version: 1
-  revision: string
-  title: string
-  summary: string
-  steps: string[]
-  priority: string[]
+  general: string
+  // Own texts by category ID. Where one is missing, `general` is used.
+  categories: Record<string, string>
+  readAt: number
+  // The source is away and this is the last text that arrived from it.
+  stale: boolean
+  // No source is set yet.
+  sample: boolean
 }
 function invalid(): never {
   throw Error('Invalid service response')
 }
-const clean = (x: unknown): x is string =>
-  typeof x === 'string' && x.trim().length > 0 && x.length <= 512
-export function parseProtocol(value: unknown): Protocol {
-  const v = value as Protocol
+const isText = (x: unknown): x is string => typeof x === 'string' && x.length <= 24_000
+export function parseProcedure(value: unknown): Procedure {
+  const v = value as Procedure
   if (
     !v ||
     v.version !== 1 ||
-    ![v.title, v.summary, v.revision].every(clean) ||
-    !Array.isArray(v.steps) ||
-    !v.steps.length ||
-    v.steps.length > 16 ||
-    !v.steps.every(clean) ||
-    !Array.isArray(v.priority) ||
-    v.priority.length !== 4 ||
-    !v.priority.every(clean)
+    !isText(v.general) ||
+    !v.categories ||
+    typeof v.categories !== 'object' ||
+    !Object.entries(v.categories).every(([id, t]) => categories.has(id) && isText(t) && t) ||
+    !(v.general || Object.keys(v.categories).length) ||
+    !Number.isSafeInteger(v.readAt) ||
+    v.readAt < 1 ||
+    typeof v.stale !== 'boolean' ||
+    typeof v.sample !== 'boolean'
   )
     invalid()
   return v
 }
+export const procedureFor = (p: Procedure, category?: string) =>
+  (category && p.categories[category]) || p.general
 export function parseSnapshot(value: unknown): Snapshot {
   const v = value as Snapshot
   if (

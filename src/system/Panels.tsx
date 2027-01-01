@@ -1,19 +1,13 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  BellRing,
-  TriangleAlert,
-  OctagonAlert,
-  RadioTower,
-  FileText,
-  ChartSpline,
-  ChevronsUp,
-} from 'lucide-react'
+import { BellRing, TriangleAlert, OctagonAlert, ChartSpline, ChevronsUp } from 'lucide-react'
 import { feedMode, navigateRows, type FeedMode } from '../ui/sidebar'
 import { sharedIcon } from '../ui/transition'
 import { Glyph } from '../ui/common'
 import { Torch } from '../ui/Torch'
+import { procedureTitle } from '../config/procedure'
 import { catalog, levelText, reading, exact, type Category, type Level } from '../config/catalog'
 import type { Incident, Summary } from './contract'
+import { ProcedureButton } from './Procedure'
 import { hourlyClock, dateKey, dayTitle, recentPeriod } from '../insights/time'
 type Info = { summary: Summary; minutes: number; available: boolean }
 type Select = (id: string) => void
@@ -81,7 +75,7 @@ export function Feed({
   selected,
   select,
   details,
-  guide,
+  procedure,
   emptyReason,
 }: Omit<Info, 'summary'> & {
   folded: boolean
@@ -96,7 +90,7 @@ export function Feed({
   selected?: string
   select: (i: Incident) => void
   details: (i: Incident) => void
-  guide: () => void
+  procedure: (i?: Incident) => void
   emptyReason: string
 }) {
   // Jump to the page containing the chosen hour rather than mounting the
@@ -143,7 +137,9 @@ export function Feed({
   }, [current, minutes, mode])
   useEffect(() => {
     if (folded || !selected) return
-    list.current?.querySelector('.picked')?.scrollIntoView?.({ block: 'nearest' })
+    // On a short list the whole card may not fit. Its main button always shows.
+    for (const part of ['.picked', '.picked .procedureCall'])
+      list.current?.querySelector(part)?.scrollIntoView?.({ block: 'nearest' })
   }, [selected, current, minutes, mode, folded])
   return (
     <aside id="workspace-sidebar" className="side feed" inert={folded} aria-labelledby="feed-title">
@@ -272,13 +268,13 @@ export function Feed({
                   </button>
                   {active && (
                     <div className="inlineDetail">
-                      <p>
-                        סף ההתרעה הוא <bdi dir="ltr">{exact(p.def.limits[0])}</bdi>.
-                      </p>
+                      <ProcedureButton open={() => procedure(p)} />
                       <div>
-                        <button onClick={() => details(p)}>
-                          <FileText />
-                          פרטים ותו״ל תקשורת
+                        <p>
+                          סף ההתרעה הוא <bdi dir="ltr">{exact(p.def.limits[0])}</bdi>.
+                        </p>
+                        <button className="detailsLink" onClick={() => details(p)}>
+                          כל הפרטים
                         </button>
                         {!category && (
                           <button className="drill" onClick={() => drill(p)}>
@@ -312,9 +308,9 @@ export function Feed({
           </div>
         )}
       </div>
-      <button className="panelFoot" onClick={guide}>
-        <RadioTower />
-        תו״ל תקשורת
+      <button className="panelFoot procedureLink" onClick={() => procedure()}>
+        <Torch />
+        {procedureTitle}
       </button>
     </aside>
   )

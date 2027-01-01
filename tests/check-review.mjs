@@ -76,9 +76,12 @@ try {
   assert.equal(d.querySelectorAll('img').length, 0)
   assert.equal(q('.plotTitle strong').textContent, catalog[0].name)
   await click('.eventLine')
-  await click('.inlineDetail button')
-  assert(q('dialog .guide'))
-  await click('dialog .square')
+  await click('.inlineDetail .procedureCall')
+  for (let i = 0; i < 50 && !q('.procedureLines'); i++) await sleep(20)
+  assert(q('.procedureLines').textContent.includes('נוסח לדוגמה עבור ' + catalog[0].name))
+  await click('.procedure .square')
+  for (let i = 0; i < 50 && q('.procedure'); i++) await sleep(20)
+  assert(!q('.procedure'))
   await click('.switch button:nth-child(2)')
   assert.equal(d.querySelectorAll('[data-bin]').length, 10)
   await click('.plotHome')
@@ -134,7 +137,7 @@ try {
   assert.deepEqual(errors, [])
   console.log('Replay: stop, restart, all steps, auto-stop passed.')
   console.log(
-    'Local file fixture: SVG, 24 points, metadata, guide, alerts, histogram, category comparison and local assets passed.',
+    'Local file fixture: SVG, 24 points, metadata, procedure, alerts, histogram, category comparison and local assets passed.',
   )
 } finally {
   w.close()

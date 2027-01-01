@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { resolveConfig } from 'vite'
-import { parseSnapshot, parseProtocol } from '../src/system/contract.ts'
+import { parseSnapshot, parseProcedure } from '../src/system/contract.ts'
 
 // Resolve the real Vite configuration and call its middleware directly.
 // Isolate the test DB even when the developer already has months of local data.
@@ -57,7 +57,7 @@ test('Vite development API starts from an empty SQLite store and serves both end
   }
   const first = parseSnapshot(await fetchLocal('snapshot'))
   assert.equal(first.version, 1)
-  assert(parseProtocol(await fetchLocal('communications')).steps.length)
+  assert(parseProcedure(await fetchLocal('procedure')).general)
   const delta = parseSnapshot(await fetchLocal('snapshot?since=' + first.asOf))
   assert(delta.asOf >= first.asOf)
   let passed = false

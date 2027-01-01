@@ -1,5 +1,5 @@
 import { snapshot, type Database, type BuildHealth } from './hourly.ts'
-import { communication } from '../src/config/communication.ts'
+import { procedureSource, type ReadProcedure } from './procedure.ts'
 export const root = '/api/v1/'
 const headers = {
   'cache-control': 'private, no-store',
@@ -9,13 +9,25 @@ const headers = {
 function json(value: unknown, status = 200) {
   return Response.json(value, { status, headers })
 }
-// No public write payload, arbitrary upstream address or per-person tracking.
-export async function api(request: Request, db: Database, build: BuildHealth, now = Date.now()) {
+// No public write payload, no upstream address from a request, no per-person tracking.
+export async function api(
+  request: Request,
+  db: Database,
+  build: BuildHealth,
+  now = Date.now(),
+  procedure: ReadProcedure = procedureSource(),
+) {
   const url = new URL(request.url)
   if (request.method !== 'GET') return json({ error: 'method' }, 405)
-  if (url.pathname === root + 'communications') return json(communication)
-  if (url.pathname !== root + 'snapshot') return json({ error: 'not_found' }, 404)
+  const guide = url.pathname === root + 'procedure'
+  if (!guide && url.pathname !== root + 'snapshot') return json({ error: 'not_found' }, 404)
   if (request.headers.get('sec-fetch-site') === 'cross-site') return json({ error: 'origin' }, 403)
+  if (guide)
+    try {
+      return json(await procedure(now))
+    } catch {
+      return json({ error: 'procedure_unavailable' }, 503)
+    }
   const query = url.searchParams,
     raw = query.get('since')
   if (

@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from 'react'
-import { poll, getProtocol, type Connection } from './client'
-import type { Protocol } from './contract'
+import { poll, procedureReader, READ_EVERY, type Connection, type ProcedureState } from './client'
 export function useService() {
   const [status, set] = useState<Connection>({ failed: false, updating: true })
   const ref = useRef<ReturnType<typeof poll> | null>(null)
@@ -20,28 +19,33 @@ export function useService() {
   }, [])
   return { ...status, retry: () => void ref.current?.refresh() }
 }
-export function useProtocol() {
-  const [data, set] = useState<Protocol>()
-  const [failed, fail] = useState(false)
-  const [revision, reload] = useState(0)
+// Read as soon as an alert is chosen, so the text is ready when it is asked for,
+// and again every half minute while it is open.
+export function useProcedure(open: boolean, soon: boolean) {
+  const [state, set] = useState<ProcedureState>({ failed: false, busy: false })
+  const ref = useRef<ReturnType<typeof procedureReader> | null>(null)
   useEffect(() => {
-    let live = true
-    const controller = new AbortController()
-    const timeout = setTimeout(() => controller.abort(), 10000)
-    fail(false)
-    getProtocol(controller.signal)
-      .then((p) => {
-        if (live) set(p)
-      })
-      .catch(() => {
-        if (live) fail(true)
-      })
-      .finally(() => clearTimeout(timeout))
-    return () => {
-      live = false
-      clearTimeout(timeout)
-      controller.abort()
+    const task = procedureReader(set)
+    ref.current = task
+    return () => task.stop()
+  }, [])
+  useEffect(() => {
+    if (soon && !ref.current?.has()) void ref.current?.read()
+  }, [soon])
+  useEffect(() => {
+    if (!open) return
+    const read = () => {
+      if (!document.hidden) void ref.current?.read()
     }
-  }, [revision])
-  return { data, failed, retry: () => reload((n) => n + 1) }
+    read()
+    const interval = setInterval(read, READ_EVERY)
+    window.addEventListener('online', read)
+    document.addEventListener('visibilitychange', read)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('online', read)
+      document.removeEventListener('visibilitychange', read)
+    }
+  }, [open])
+  return { ...state, refresh: () => void ref.current?.read() }
 }

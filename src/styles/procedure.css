@@ -1,0 +1,438 @@
+/* תו״ל פריקה: one warm button on every alert, and the text beside the chart. */
+.procedureCall {
+  --ember:
+    radial-gradient(170px 110px at calc(100% - 30px) 46%, #ff8f3d8c, transparent),
+    linear-gradient(260deg, #8d4119, #5a2b17 62%, #4a2517);
+  position: relative;
+  width: 100%;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 7px 14px 7px 15px;
+  text-align: start;
+  font-size: 1.16rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: #fff3e2;
+  border: 1px solid #ffa257a6;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--ember);
+  box-shadow:
+    inset 0 1px #ffe3bd33,
+    0 6px 20px #ff7a2821;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.25s,
+    transform 0.16s var(--ease);
+}
+.procedureCall:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(260px 130px at calc(100% - 30px) 46%, #ffa95285, transparent);
+  opacity: 0;
+  transition: opacity 0.25s;
+  pointer-events: none;
+}
+.procedureCall > * {
+  position: relative;
+}
+.procedureCall > svg {
+  width: 21px;
+  height: 21px;
+  margin-inline-start: auto;
+  color: #ffd3a1;
+  transition: transform 0.25s var(--ease);
+}
+.procedureMark .torch {
+  width: 30px;
+}
+@media (hover: hover) {
+  .procedureCall:hover {
+    border-color: #ffc78f;
+    box-shadow:
+      inset 0 1px #ffe3bd4d,
+      0 8px 28px #ff7a2842;
+  }
+  .procedureCall:hover:before {
+    opacity: 1;
+  }
+  .procedureCall:hover > svg {
+    transform: translateX(-4px);
+  }
+}
+.procedureCall:active {
+  transform: scale(0.985);
+}
+.procedureCall:focus-visible {
+  outline: 2px solid #ffd9ad;
+  outline-offset: 2px;
+}
+/* Inside a card or a window the button outranks the shared button rules. */
+.desk .feed .inlineDetail .procedureCall {
+  min-height: 56px;
+  padding: 7px 14px 7px 15px;
+  font-size: 1.16rem;
+  color: #fff3e2;
+  background: var(--ember);
+  border-color: #ffa257a6;
+  border-radius: 14px;
+  scroll-margin-block: 76px 12px;
+}
+.desk .feed .inlineDetail .procedureCall + div {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 8px;
+  margin-top: 7px;
+}
+.desk .feed .inlineDetail .procedureCall + div p {
+  margin: 0;
+}
+.desk .feed .inlineDetail .detailsLink,
+.desk .feed .inlineDetail .drill {
+  background: none;
+  border-color: transparent;
+  color: #c6d6dd;
+  padding-inline: 7px;
+  flex: 0 1 auto;
+}
+.desk .feed .inlineDetail .drill {
+  margin-inline: -7px;
+}
+.desk .feed .inlineDetail .detailsLink:hover {
+  background: #a7c8da10;
+}
+dialog .procedureCall {
+  margin-bottom: 18px;
+}
+dialog .exception {
+  padding-bottom: 0;
+  border: 0;
+}
+.procedureAccess {
+  margin-block: 16px 15px;
+  align-self: start;
+}
+.procedureAccess .torch,
+.procedureLink .torch {
+  width: 15px;
+}
+.desk .side > .procedureLink {
+  color: #ffd2a2;
+}
+
+/* The panel covers the list only, so the analysis stays in view. */
+.procedure {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  bottom: max(var(--desk-pad), env(safe-area-inset-bottom));
+  right: var(--desk-pad);
+  width: var(--slot);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid #ffb06a47;
+  border-radius: var(--shell-radius);
+  background:
+    radial-gradient(290px 190px at calc(100% - 42px) 34px, #ff8a3a2b, transparent),
+    linear-gradient(160deg, #1b303b 0%, #11232f 40%, #0d1e2a 100%);
+  box-shadow:
+    inset 0 1px 0 #ffe2bd17,
+    0 18px 44px #01091166;
+  animation: procedureIn 0.34s var(--ease) backwards;
+}
+.procedure[data-leaving='true'] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.18s ease,
+    transform 0.19s ease;
+  pointer-events: none;
+}
+.procedure > header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: clamp(13px, 1.3vw, 20px) clamp(14px, 1.4vw, 21px) 12px;
+}
+.procedure > header .torch {
+  width: 38px;
+}
+.procedure > header > div {
+  min-width: 0;
+}
+.procedure h2 {
+  margin: 0;
+  font-size: 1.42rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: #fff1df;
+}
+.procedure > header small {
+  display: block;
+  font-size: 0.94rem;
+  color: #c3d5dd;
+}
+.procedure > header .square {
+  margin-inline-start: auto;
+  flex: none;
+}
+.procedureFacts {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  margin: 0 clamp(12px, 1.2vw, 18px) 4px;
+  padding: 9px 13px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: #c5d6de;
+  border: 1px solid color-mix(in srgb, var(--tone) 30%, transparent);
+  background: color-mix(in srgb, var(--tone) 9%, #0f212c);
+}
+.procedureFacts > bdi {
+  font: 640 1.22rem Inter;
+  color: var(--tone);
+  font-variant-numeric: tabular-nums;
+}
+.procedureFacts time {
+  margin-inline-start: auto;
+}
+.procedureFacts bdi {
+  font-variant-numeric: tabular-nums;
+}
+.procedureText {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 12px clamp(14px, 1.4vw, 21px) 18px;
+  outline: none;
+}
+.procedureText:focus-visible {
+  box-shadow: inset 0 0 0 2px #ffcf9a8c;
+  border-radius: 12px;
+}
+.procedureLines {
+  animation: procedureLines 0.3s var(--ease) backwards;
+}
+.procedureLines p {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0;
+  padding: 7px 0;
+  font-size: 1.09rem;
+  line-height: 1.6;
+  color: #ecf3f4;
+  overflow-wrap: anywhere;
+}
+.procedureLines p[data-gap='true'] {
+  margin-top: 13px;
+}
+.procedureLines p > span {
+  min-width: 0;
+}
+.procedureLines b {
+  flex: none;
+  min-width: 1.8rem;
+  padding: 0 5px;
+  text-align: center;
+  font: 650 0.97rem/1.8rem Inter;
+  color: #ffd9ae;
+  background: #ff994d24;
+  box-shadow: inset 0 0 0 1px #ffb06a40;
+  border-radius: 9px;
+}
+.procedureLines p[data-kind='head'] {
+  font-weight: 700;
+  color: #ffdcb4;
+}
+.procedureLines p[data-kind='point']:before {
+  content: '';
+  flex: none;
+  align-self: flex-start;
+  width: 7px;
+  height: 7px;
+  margin: 0.68em 0.55rem 0;
+  border-radius: 50%;
+  background: #ffae66;
+}
+/* A line that has just arrived glows, then keeps a thin mark beside it. */
+.procedureLines p[data-fresh='true']:after {
+  content: '';
+  position: absolute;
+  inset: 2px -9px;
+  border-radius: 10px;
+  pointer-events: none;
+  background: #ff9d4b38;
+  opacity: 0;
+  animation: procedureFresh 3.6s ease-out;
+}
+.procedureLines p[data-fresh='true'] {
+  box-shadow: 9px 0 0 -6px #ffae66;
+}
+.procedureText .empty {
+  height: auto;
+  min-height: 0;
+  padding: 34px 12px;
+}
+.procedure > footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 7px clamp(12px, 1.2vw, 18px);
+  border-top: 1px solid #b6d8e31f;
+  background: #08182396;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  color: #b9cdd6;
+}
+.procedure > footer strong {
+  display: inline-block;
+  margin-inline-end: 5px;
+  color: #ffd2a2;
+}
+.procedure > footer[data-away='true'] {
+  color: #ffd9a6;
+  background: #3a2a1a8c;
+}
+.procedureRefresh {
+  margin-inline-start: auto;
+  flex: none;
+  gap: 7px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  color: #ffdcb4;
+  background: #ff994d17;
+  box-shadow: inset 0 0 0 1px #ffb06a38;
+}
+.procedureRefresh:hover {
+  background: #ff994d2b;
+}
+.procedureRefresh svg {
+  width: 16px;
+  height: 16px;
+}
+.procedureRefresh[data-busy='true'] svg {
+  animation: procedureTurn 0.8s linear infinite;
+}
+@keyframes procedureIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes procedureLines {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes procedureFresh {
+  0%,
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes procedureTurn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* The launcher has no list to cover, so it makes room. */
+.desk.launch > .launcher {
+  transition: margin-right 0.46s var(--ease);
+}
+@media (min-width: 741px) {
+  .desk.launch.withProcedure > .launcher {
+    margin-right: calc(var(--slot) + var(--row-gap));
+  }
+  .desk.launch.withProcedure .appMatrix {
+    gap: clamp(18px, 2vw, 40px);
+  }
+  .desk.launch.withProcedure .appButton {
+    width: clamp(112px, min(11.5vw, 20vh), 220px);
+  }
+  .desk.launch.withProcedure .launchMiddle {
+    gap: clamp(22px, 4vh, 60px);
+  }
+}
+/* A short list gives its room to the chosen alert and its button. */
+@media (max-width: 740px), (max-height: 525px) {
+  .desk .feed:has(.event.picked) > .procedureLink {
+    display: none;
+  }
+  .desk .feed:has(.event.picked) .dateBreak {
+    position: static;
+  }
+  .desk .feed .inlineDetail {
+    padding: 0 11px 9px;
+  }
+  .desk .feed .inlineDetail .procedureCall {
+    scroll-margin-block: 62px 10px;
+  }
+}
+@media (max-width: 740px) and (min-height: 526px) {
+  .procedure {
+    top: auto;
+    left: var(--desk-pad);
+    width: auto;
+    height: min(76%, 660px);
+    animation-name: procedureUp;
+  }
+  .procedure[data-leaving='true'] {
+    transform: translateY(40px);
+  }
+  .procedureLines p {
+    font-size: 1.12rem;
+  }
+}
+@keyframes procedureUp {
+  from {
+    opacity: 0;
+    transform: translateY(64px);
+  }
+}
+@media (max-height: 525px) {
+  .procedure > header {
+    padding: 8px 11px 6px;
+    gap: 10px;
+  }
+  .procedure > header .torch {
+    width: 25px;
+  }
+  .procedure h2 {
+    font-size: 1.1rem;
+  }
+  .procedure > header small {
+    font-size: 0.84rem;
+  }
+  .procedureFacts {
+    margin: 0 9px 2px;
+    padding: 4px 9px;
+  }
+  .procedureText {
+    padding: 6px 12px 10px;
+  }
+  .procedureLines p {
+    font-size: 1rem;
+    padding: 4px 0;
+  }
+  .procedure > footer {
+    min-height: 42px;
+    padding: 3px 9px;
+  }
+}

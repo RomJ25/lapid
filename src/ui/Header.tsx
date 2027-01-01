@@ -1,15 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
-import {
-  Bell,
-  Clock3,
-  Map,
-  PanelsTopLeft,
-  ChevronDown,
-  Info,
-  RefreshCw,
-  RadioTower,
-} from 'lucide-react'
+import { Bell, Clock3, Map, PanelsTopLeft, ChevronDown, Info, RefreshCw } from 'lucide-react'
 import { Torch } from './Torch'
+import { procedureTitle } from '../config/procedure'
 import { MotionOptions } from './MotionOptions'
 import { HistoryClock } from './HistoryClock'
 import { clock, day, duration } from '../insights/time'
@@ -26,7 +18,7 @@ type Props = {
   time: (v: number) => void
   alerts: number
   highest: Level
-  openGuide: () => void
+  openProcedure: () => void
   showFeed: () => void
 }
 export function Header({
@@ -37,7 +29,7 @@ export function Header({
   time,
   alerts,
   highest,
-  openGuide,
+  openProcedure,
   showFeed,
 }: Props) {
   const [menu, set] = useState<'clock' | 'info' | null>(null)
@@ -203,14 +195,14 @@ export function Header({
             ))}
           </div>
           <button
-            className="tool guideAccess"
+            className="tool procedureAccess"
             onClick={() => {
               set(null)
-              openGuide()
+              openProcedure()
             }}
           >
-            <RadioTower />
-            תו״ל תקשורת
+            <Torch />
+            {procedureTitle}
           </button>
           <h3>מפה ומקורות</h3>
           <p>

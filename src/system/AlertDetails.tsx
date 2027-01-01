@@ -1,24 +1,24 @@
-import { RadioTower, RotateCcw } from 'lucide-react'
 import { exact, levelText, unitNote } from '../config/catalog'
 import { day, hourlyClock } from '../insights/time'
 import type { Incident } from './contract'
-import { useProtocol } from './hooks'
 import { Modal } from '../ui/common'
-export function Guide({
+import { ProcedureButton } from './Procedure'
+// The full reading behind an alert, with the procedure one press away.
+export function AlertDetails({
   item,
-  expired,
   failedSync,
+  procedure,
   close,
 }: {
   item?: Incident
-  expired: boolean
   failedSync: boolean
+  procedure: () => void
   close: () => void
 }) {
-  const { data, failed, retry } = useProtocol()
   return (
-    <Modal title={item ? 'פרטי החריגה' : 'תו״ל תקשורת'} close={close}>
-      {expired && (
+    <Modal title="פרטי החריגה" close={close}>
+      <ProcedureButton open={procedure} />
+      {!item && (
         <p role="status">השעה שנבחרה מחוץ לטווח המוצג. אפשר להרחיב את הטווח בעזרת השעון.</p>
       )}
       {failedSync && item && (
@@ -52,31 +52,6 @@ export function Guide({
             ))}
           </dl>
         </section>
-      )}
-      {failed ? (
-        <div role="alert">
-          טעינת הנוהל נכשלה.{' '}
-          <button className="tool" onClick={retry}>
-            <RotateCcw />
-            ניסיון נוסף
-          </button>
-        </div>
-      ) : !data ? (
-        <p role="status">טוען את הנוהל…</p>
-      ) : (
-        <div className="guide">
-          <div>
-            <RadioTower />
-            <h3>{item ? data.title : data.summary}</h3>
-            <small>גרסה {data.revision}</small>
-          </div>
-          {item && <strong data-level={item.severity}>{data.priority[item.severity]}</strong>}
-          <ol>
-            {data.steps.map((s, i) => (
-              <li key={i}>{s}</li>
-            ))}
-          </ol>
-        </div>
       )}
     </Modal>
   )

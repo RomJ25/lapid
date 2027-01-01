@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { initMotion, listenMotion, reducedMotion } from '../src/ui/preference'
 import { Workspace } from '../src/App'
 import { catalog } from '../src/config/catalog'
-import { communication } from '../src/config/communication'
+import { sampleProcedure } from '../src/config/procedure'
 import { DAY, HOUR, hour, monthEdge } from '../src/insights/time'
 import { parseSnapshot, type Row } from '../src/system/contract'
 import '../src/styles/base.css'
@@ -15,6 +15,7 @@ import '../src/styles/finish.css'
 import '../src/styles/service.css'
 import '../src/styles/workspace.css'
 import '../src/styles/plot.css'
+import '../src/styles/procedure.css'
 import '../src/styles/torch.css'
 
 const asOf = Date.parse('2026-12-21T18:38:00+02:00')
@@ -55,8 +56,25 @@ for (let i = hours; i >= 0; i--) {
   })
 }
 const snapshot = parseSnapshot({ version: 1, from: monthEdge(asOf, 6), asOf, rows })
-window.fetch = async (input) =>
-  String(input) === '/api/v1/communications' ? Response.json(communication) : Response.error()
+// A stand-in for the text source. Its last line changes, so a refresh can be seen.
+let readings = 0
+window.fetch = async (input) => {
+  if (String(input) !== '/api/v1/procedure') return Response.error()
+  const changing = '\n\nשורה לדוגמה שמתעדכנת מהמקור: נוסח ' + (1 + (readings++ >> 1))
+  return Response.json({
+    version: 1,
+    general: sampleProcedure + changing,
+    categories: Object.fromEntries(
+      catalog.map((def) => [
+        def.id,
+        'נוסח לדוגמה עבור ' + def.name + ':\n' + sampleProcedure + changing,
+      ]),
+    ),
+    readAt: Date.now(),
+    stale: false,
+    sample: false,
+  })
+}
 const root = createRoot(document.getElementById('root')!)
 const replay = document.querySelector<HTMLButtonElement>('#replay')!
 const caption = document.querySelector<HTMLElement>('#scene')!

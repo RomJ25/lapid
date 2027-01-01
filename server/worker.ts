@@ -1,4 +1,5 @@
 import { api } from './api.ts'
+import { procedureSource } from './procedure.ts'
 import type { Database, BuildHealth } from './hourly.ts'
 // These constants are injected from the exact Vite output at build time.
 declare const FILES: Record<string, [string, string]>
@@ -17,10 +18,18 @@ function unpack(encoded: string) {
   for (let i = 0; i < bytes.length; i++) bytes[i] = source.charCodeAt(i)
   return bytes
 }
+type Settings = { DB: Database; PROCEDURE_URL?: string }
+// One reader per address, so that requests share its last good text.
+let source: { address?: string; read: ReturnType<typeof procedureSource> } | undefined
+function procedure(address?: string) {
+  if (!source || source.address !== address) source = { address, read: procedureSource(address) }
+  return source.read
+}
 export default {
-  async fetch(request: Request, env: { DB: Database }) {
+  async fetch(request: Request, env: Settings) {
     const path = new URL(request.url).pathname
-    if (path.startsWith('/api/')) return api(request, env.DB, HEALTH)
+    if (path.startsWith('/api/'))
+      return api(request, env.DB, HEALTH, undefined, procedure(env.PROCEDURE_URL))
     if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 })
     const key = path === '/' ? '/index.html' : path
     if (!Object.hasOwn(FILES, key))

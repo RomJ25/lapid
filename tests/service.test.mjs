@@ -6,7 +6,7 @@ import { openStore } from '../server/sqlite.mjs'
 import { api } from '../server/api.ts'
 import { snapshot } from '../server/hourly.ts'
 import { MINUTE, HOUR, hour, monthEdge } from '../src/insights/time.ts'
-import { parseSnapshot, parseProtocol, summarize, merge } from '../src/system/contract.ts'
+import { parseSnapshot, summarize, merge } from '../src/system/contract.ts'
 import { catalog, level, checkCatalog } from '../src/config/catalog.ts'
 import { poll, REFRESH } from '../src/system/client.ts'
 import { series, geometry, nearest, buckets } from '../src/system/series.ts'
@@ -109,14 +109,6 @@ test('service does not accept submissions or echo database errors', async (t) =>
   const lost = await api(request('snapshot'), undefined, health, now)
   assert.equal(lost.status, 503)
   assert.deepEqual(await lost.json(), { error: 'service_unavailable' })
-})
-test('the communications procedure is fetched independently and validated', async () => {
-  const response = await api(request('communications'), undefined, health, now)
-  assert.equal(response.status, 200)
-  const guide = parseProtocol(await response.json())
-  assert(guide.title.trim())
-  assert.equal(guide.priority.length, 4)
-  assert.throws(() => parseProtocol({ ...guide, steps: [{}] }))
 })
 test('catalog rejects duplicate IDs, unordered severity thresholds and unit mismatches', () => {
   const c = catalog[0]

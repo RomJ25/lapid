@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { openStore } from '../server/sqlite.mjs'
-import { parseSnapshot, parseProtocol } from '../src/system/contract.ts'
+import { parseSnapshot, parseProcedure } from '../src/system/contract.ts'
 import { catalog } from '../src/config/catalog.ts'
 import service from '../dist/server/index.js'
 const DB = openStore()
@@ -33,8 +33,8 @@ try {
   }
   const first = parseSnapshot(await (await get('api/v1/snapshot')).json())
   assert.equal(first.rows.length, catalog.length)
-  const guide = parseProtocol(await (await get('api/v1/communications')).json())
-  assert(guide.steps.length > 0)
+  const guide = parseProcedure(await (await get('api/v1/procedure')).json())
+  assert(guide.sample && guide.general)
   const second = parseSnapshot(await (await get('api/v1/snapshot?since=' + first.asOf)).json())
   assert(second.rows.length >= catalog.length)
   for (const privateFile of [

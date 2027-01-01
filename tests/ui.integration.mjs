@@ -7,13 +7,21 @@ import { runInContext } from 'node:vm'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { JSDOM } from 'jsdom'
 import { catalog, exact, reading, levelText } from '../src/config/catalog.ts'
-import { communication } from '../src/config/communication.ts'
+import { sampleProcedure } from '../src/config/procedure.ts'
 import { readAtlas } from '../src/atlas/boundaries.ts'
 import { HOUR, MINUTE, MAX_MINUTES, hour, monthEdge, stamp } from '../src/insights/time.ts'
 const root = '.cache/client/'
 const end = Date.parse('2026-10-14T10:05:00Z'),
   def = catalog[0]
 const row = (time, peak) => ({ hour: hour(time), category: def.id, peak, total: peak, checks: 1 })
+const text = (general, categories = {}) => ({
+  version: 1,
+  general,
+  categories,
+  readAt: Date.now(),
+  stale: false,
+  sample: false,
+})
 const initial = () => ({
   version: 1,
   asOf: end,
@@ -34,14 +42,14 @@ function mount(t, motion = false, beforeLaunch = () => {}) {
     d = w.document
   const state = {
     snapshot: initial(),
-    guide: communication,
+    procedure: text('כללי'),
     failed: false,
     images: 0,
     errors: [],
     failImages: false,
     calls: [],
   }
-  let minute
+  let minute, halfMinute
   const one = (s) => d.querySelector(s),
     all = (s) => [...d.querySelectorAll(s)]
   const waitFor = async (selector, check = () => true) => {
@@ -109,12 +117,26 @@ function mount(t, motion = false, beforeLaunch = () => {}) {
       minute = fn
       return 123456
     }
+    if (ms === 30000) {
+      halfMinute = fn
+      return 654321
+    }
     return interval(fn, ms, ...args)
+  }
+  const stop = w.clearInterval.bind(w)
+  w.clearInterval = (id) => {
+    if (id === 654321) halfMinute = undefined
+    else stop(id)
   }
   w.fetch = async (path, opts) => {
     state.calls.push(path)
     assert.equal(opts.cache, 'no-store')
-    if (path === '/api/v1/communications') return Response.json(state.guide)
+    if (path === '/api/v1/procedure') {
+      if (state.holdText) await state.holdText
+      return state.sourceDown
+        ? Response.json({ error: 'procedure_unavailable' }, { status: 503 })
+        : Response.json(state.procedure)
+    }
     if (state.hold) await state.hold
     if (state.failed) return Response.json({ error: 'service_unavailable' }, { status: 503 })
     assert(path.startsWith('/api/v1/snapshot'))
@@ -136,6 +158,13 @@ function mount(t, motion = false, beforeLaunch = () => {}) {
       await minute()
       await sleep(20)
     },
+    // The half-minute reading of the open procedure.
+    reread: async () => {
+      assert(halfMinute, 'the procedure is not being read')
+      halfMinute()
+      await sleep(30)
+    },
+    reading: () => !!halfMinute,
   }
 }
 test('configured area count, RTL layout, retry imagery, six-month keyboard control and category badges', async (t) => {
@@ -179,12 +208,9 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
   const events = await waitFor('.eventLine')
   assert(events.textContent.includes(def.issue))
   await click('.eventLine')
-  state.guide = {}
-  await click('.inlineDetail button')
+  await click('.inlineDetail .detailsLink')
   await waitFor('dialog .exception[data-level="1"]')
-  state.guide = communication
-  await click('dialog [role=alert] button')
-  await waitFor('dialog .guide ol')
+  assert(one('dialog .procedureCall'))
   state.snapshot = {
     version: 1,
     from: hour(end),
@@ -240,7 +266,7 @@ test('a histogram bin can open any of its hours, including the oldest, without g
   assert(one('.switch button:first-child[aria-pressed="true"]'))
 })
 
-test('first-load outage, retry, real zero, independent communications guide and empty state', async (t) => {
+test('first-load outage, retry, real zero, independent procedure text and empty state', async (t) => {
   const { state, waitFor, click, one, tick } = mount(t)
   state.failed = true
   await waitFor('.offline')
@@ -255,10 +281,15 @@ test('first-load outage, retry, real zero, independent communications guide and 
   assert(one('.plotSVG'))
   assert(!one('.eventLine'))
   await click('.actions .info')
-  await click('.guideAccess')
-  await waitFor('dialog .guide ol')
-  assert(one('dialog').textContent.includes(communication.steps[0]))
-  await click('dialog .square')
+  state.procedure = { ...text(sampleProcedure), sample: true }
+  await click('.procedureAccess')
+  await waitFor('.procedureLines')
+  assert(!one('dialog'))
+  assert(one('.procedure').textContent.includes('ציינו את שם הבדיקה'))
+  // Until a source is set, the text is never presented as the real one.
+  assert(one('.procedure footer').textContent.includes('נוסח לדוגמה'))
+  await click('.procedure .square')
+  await waitFor('.desk:not(.withProcedure)')
   state.snapshot = { ...state.snapshot, asOf: end + MINUTE, rows: [] }
   await tick()
   await waitFor('.plot .empty')
@@ -334,7 +365,7 @@ test('hourly readings remain inspectable when there are no alerts, with hover an
   await click('.feedToggle button:nth-child(2)')
   await click('.sampleRow')
   await waitFor('.hourInspector')
-  assert(!state.calls.includes('/api/v1/communications'))
+  assert(!state.calls.includes('/api/v1/procedure'))
 })
 test('navigator zoom, track panning, histogram and reset share one clock selection', async (t) => {
   const { state, waitFor, click, key, one, all } = mount(t)
@@ -774,7 +805,7 @@ test('selecting a lower series preserves the combined scope, refreshed value and
   assert.equal(one('.event.picked .eventLine').getAttribute('aria-expanded'), 'true')
   assert.equal(one('[data-linked-category]').getAttribute('data-linked-category'), secondary.id)
   assert.equal(one('.feedToggle bdi').textContent, '2')
-  await click('.inlineDetail button')
+  await click('.inlineDetail .detailsLink')
   await waitFor('dialog .exception')
   await click('dialog .square')
   assert.equal(one('.plotTitle select').value, '')
@@ -1456,20 +1487,196 @@ test('closing a dialog returns focus to the control that opened it, also through
   await click('dialog .square')
   assert(!one('dialog'))
   assert(one('.actions .info:focus'))
-  // The information dialog hands over to the guide. Its button is gone by then.
+  // The information dialog hands over to the procedure. Its button is gone by then.
   await open('.actions .info')
-  one('.guideAccess').focus()
-  await click('.guideAccess')
-  await waitFor('dialog .guide ol')
-  one('dialog .square').focus()
-  await click('dialog .square')
-  assert(one('.actions .info:focus'))
+  one('.procedureAccess').focus()
+  await click('.procedureAccess')
+  await waitFor('.procedureText:focus')
+  one('.procedure .square').focus()
+  await click('.procedure .square')
+  await waitFor('.desk:not(.withProcedure)')
+  await waitFor('.actions .info:focus')
   await click('.tabs button:nth-of-type(2)')
   await click('.appButton')
   await open('.studyTable')
   one('dialog .square').focus()
   await click('dialog .square')
   assert(one('.studyTable:focus'))
+})
+
+test('an alert leads to its procedure beside the chart, and closing returns to the same alert', async (t) => {
+  const { state, waitFor, click, key, one } = mount(t)
+  state.procedure = text('כללי', { [def.id]: 'לפני הכול:\n1. צעד ראשון\n2. צעד שני\n- נקודה' })
+  state.snapshot.rows = [row(end - HOUR, def.limits[1]), row(end, def.limits[2])]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('.eventLine')
+  // The button is the first thing under the alert, before any other link.
+  assert(one('.picked .inlineDetail').firstElementChild.matches('.procedureCall'))
+  assert.equal(one('.procedureCall').textContent.trim(), 'תו״ל פריקה')
+  one('.procedureCall').focus()
+  await click('.procedureCall')
+  const panel = await waitFor('.procedure[role=dialog]')
+  await waitFor('.procedureLines')
+  assert(!one('dialog'))
+  assert(one('.plotSVG'))
+  assert(one('.feed[inert]'))
+  assert(one('.procedureText:focus'))
+  assert(!one('.desk > .fold'))
+  assert.equal(one('.procedure header small').textContent, def.name)
+  const facts = one('.procedureFacts').textContent
+  for (const part of [reading(def.limits[2], def.limits[0]), exact(def.limits[0]), levelText[3]])
+    assert(facts.includes(part), facts)
+  assert.deepEqual(
+    [...panel.querySelectorAll('.procedureLines p')].map((p) => [p.dataset.kind, p.textContent]),
+    [
+      ['head', 'לפני הכול:'],
+      ['step', '1צעד ראשון'],
+      ['step', '2צעד שני'],
+      ['point', 'נקודה'],
+    ],
+  )
+  await key('.procedure', 'Escape')
+  await waitFor('.desk:not(.withProcedure)')
+  await waitFor('.picked .procedureCall:focus')
+  assert(!one('.feed[inert]'))
+  // The details window offers the same button.
+  await click('.detailsLink')
+  await click('dialog .procedureCall')
+  await waitFor('.procedureLines')
+  assert(!one('dialog'))
+  assert.equal(one('.procedure header small').textContent, def.name)
+  // Leaving the page takes the panel along.
+  await click('.tabs button:nth-of-type(1)')
+  await waitFor('.desk.civil')
+  assert(!one('.procedure'))
+})
+
+test('with the procedure open, another alert switches its text, and a folded list makes room', async (t) => {
+  const { state, waitFor, click, key, one } = mount(t)
+  const other = catalog[1]
+  state.procedure = text('כללי', { [def.id]: 'טקסט ראשון' })
+  state.snapshot.rows = [
+    row(end - HOUR, def.limits[2]),
+    { ...row(end, other.limits[0]), category: other.id },
+  ]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton.merged')
+  await waitFor('.plotSVG')
+  await click('.desk > .fold')
+  await waitFor('.desk.folded')
+  await click('.actions .info')
+  await click('.procedureAccess')
+  await waitFor('.procedureLines', (el) => el.textContent === 'כללי')
+  assert(!one('.desk.folded'))
+  assert(!one('.procedure header small'))
+  await click('.procedure .square')
+  await waitFor('.desk.folded')
+  await click('.desk > .fold')
+  // This category has no text of its own, so it gets the general one.
+  await click('.eventLine')
+  await click('.procedureCall')
+  await waitFor('.procedure header small', (el) => el.textContent === other.name)
+  assert.equal(one('.procedureLines').textContent, 'כללי')
+  // Another alert chosen on the chart changes the text and opens no window.
+  await key('.plotSVG', 'Home')
+  await key('.plotSVG', 'Enter')
+  const hours = await waitFor('dialog .hourInspector')
+  ;[...hours.querySelectorAll('section')]
+    .find((el) => el.textContent.includes(def.name))
+    .querySelector('button')
+    .click()
+  await waitFor('.procedureLines', (el) => el.textContent === 'טקסט ראשון')
+  assert(!one('dialog'))
+  assert.equal(one('.procedure').dataset.level, '3')
+  assert.equal(one('.procedure header small').textContent, def.name)
+})
+
+test('the open procedure keeps reading: changes stand out, outages keep the last text', async (t) => {
+  const { state, waitFor, click, one, all, reread, reading } = mount(t)
+  state.procedure = text('1. ראשון\n2. שני\n3. שלישי')
+  const moment = Date.parse('2026-01-05T06:07:00Z')
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  assert(!reading())
+  await click('.procedureLink')
+  await waitFor('.procedure .torch[data-flame=kindling]')
+  await waitFor('.procedureLines')
+  await waitFor('.procedure .torch[data-flame=lit]')
+  const calls = () => state.calls.filter((c) => c === '/api/v1/procedure').length
+  const before = calls()
+  const body = one('.procedureText'),
+    first = one('.procedureLines p')
+  body.scrollTop = 42
+  assert.equal(all('[data-fresh=true]').length, 0)
+  state.procedure = text('1. ראשון\n2. שני שונה\n3. שלישי\nחדש')
+  await reread()
+  assert.equal(calls(), before + 1)
+  await waitFor('.procedureLines [data-fresh=true]')
+  assert.deepEqual(
+    all('[data-fresh=true]').map((p) => p.lastElementChild.textContent),
+    ['שני שונה', 'חדש'],
+  )
+  assert(one('.procedure > [role=status]').textContent.includes('הטקסט עודכן'))
+  // Unchanged lines and the reader's place stay as they were.
+  assert.equal(one('.procedureLines p'), first)
+  assert.equal(body.scrollTop, 42)
+  // The app's own server is away.
+  state.sourceDown = true
+  await reread()
+  await waitFor('.procedure footer[data-away=true]')
+  assert(one('.procedureLines').textContent.includes('שני שונה'))
+  await waitFor('.procedure .torch[data-flame=ember]')
+  // The server answers, but its source is away. The text keeps its own time.
+  state.sourceDown = false
+  state.procedure = { ...state.procedure, stale: true, readAt: moment }
+  await click('.procedureRefresh')
+  await waitFor('.procedure footer', (el) => el.textContent.includes('המקור לא זמין'))
+  assert(one('.procedure footer').textContent.includes('08:07'))
+  state.procedure = text('1. ראשון')
+  await waitFor('.procedureRefresh[data-busy=false]')
+  await click('.procedureRefresh')
+  await waitFor('.procedure footer[data-away=false]')
+  assert.equal(all('.procedureLines p').length, 1)
+  await click('.procedure .square')
+  await waitFor('.desk:not(.withProcedure)')
+  assert(!reading())
+})
+
+test('with no text at all the panel says so, retries, and ignores a second press while reading', async (t) => {
+  const { state, waitFor, click, one } = mount(t)
+  let release
+  state.holdText = new Promise((r) => (release = r))
+  state.sourceDown = true
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await click('.procedureLink')
+  await waitFor('.procedure .empty[role=status]')
+  const calls = () => state.calls.filter((c) => c === '/api/v1/procedure').length
+  await click('.procedureRefresh')
+  await click('.procedureRefresh')
+  assert.equal(calls(), 1)
+  release()
+  state.holdText = undefined
+  await waitFor('.procedure .empty[role=alert]')
+  assert(one('.procedure .empty').textContent.includes('הטקסט לא זמין כרגע'))
+  state.sourceDown = false
+  // An answer in the wrong shape is not shown as a procedure.
+  state.procedure = { version: 1, general: 'חלקי' }
+  await click('.procedureRefresh')
+  await waitFor('.procedureRefresh[data-busy=false]')
+  assert(one('.procedure .empty[role=alert]'))
+  state.procedure = text('', { [catalog[1].id]: 'רק לקטגוריה אחרת' })
+  await click('.procedureRefresh')
+  await waitFor('.procedure .empty', (el) => el.textContent.includes('אין טקסט לקטגוריה הזאת'))
+  state.procedure = text('הגיע')
+  await waitFor('.procedureRefresh[data-busy=false]')
+  await click('.procedureRefresh')
+  await waitFor('.procedureLines', (el) => el.textContent === 'הגיע')
 })
 
 test('the torch kindles while waiting, follows the connection and leads back to the map', async (t) => {

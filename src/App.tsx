@@ -1,17 +1,18 @@
 import { MotionCheck } from './ui/MotionCheck'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { PanelRightOpen, PanelRightClose } from 'lucide-react'
 import { Header, type Page } from './ui/Header'
 import { CivilMap } from './atlas/CivilMap'
 import { windowStart } from './insights/time'
 import { categories, type Level } from './config/catalog'
-import { useService } from './system/hooks'
+import { useProcedure, useService } from './system/hooks'
 import { summarize, type Incident } from './system/contract'
 import { Launcher, Feed } from './system/Panels'
 import { Chart } from './system/Chart'
 import { transition } from './ui/transition'
 import { HourInspector } from './system/plot/Inspector'
-import { Guide } from './system/Guide'
+import { AlertDetails } from './system/AlertDetails'
+import { ProcedurePanel } from './system/Procedure'
 import type { Flame } from './ui/Torch'
 export default function App() {
   const status = useService()
@@ -23,6 +24,9 @@ type WorkspaceProps = {
   status: ReturnType<typeof useService>
   initial?: { page: Page; category: string; minutes: number; vertical?: boolean }
 }
+// An alert that a window or the procedure was opened for. Only its key is kept,
+// so that its values follow every update. Without one the text is the general one.
+type Choice = { category?: string; key?: string }
 export function Workspace({ status, initial }: WorkspaceProps) {
   const [page, setPage] = useState<Page>(initial?.page ?? 'map')
   const [category, setCategory] = useState(initial?.category ?? '')
@@ -32,11 +36,19 @@ export function Workspace({ status, initial }: WorkspaceProps) {
   const previewHour = (p?: Incident) => setPreviewKey(p?.key)
   const [feedEpoch, resetFeed] = useState(0)
   const [inspection, inspect] = useState<number>()
-  const [modal, open] = useState<string>()
-  const details = (p: Incident) => open(p.key)
+  const [modal, open] = useState<Choice>()
+  // The procedure stands beside the analysis. While it is open, another alert
+  // changes its text instead of covering the chart with a window.
+  const [procedure, show] = useState<Choice>()
+  const details = ({ category, key }: Incident) => (procedure ? show : open)({ category, key })
+  const openProcedure = ({ category, key }: Choice = {}) => {
+    open(undefined)
+    show({ category, key })
+  }
+  const closeProcedure = useCallback(() => show(undefined), [])
   const [manualFold, fold] = useState(false)
   const [compact, compactFocus] = useState(false)
-  const folded = manualFold || (page === 'study' && compact)
+  const folded = !procedure && (manualFold || (page === 'study' && compact))
   const [minutes, time] = useState(initial?.minutes ?? 180)
   const end = status.snapshot?.asOf ?? Date.now()
   const start = useMemo(() => windowStart(end, minutes), [end, minutes])
@@ -64,8 +76,9 @@ export function Workspace({ status, initial }: WorkspaceProps) {
   const byKey = useMemo(() => new Map(readings.map((p) => [p.key, p])), [readings])
   const current = selected ? byKey.get(selected) : undefined
   const preview = previewKey ? byKey.get(previewKey) : undefined
-  const detailItem =
-    modal && modal !== 'guide' ? summary.alerts.find((p) => p.key === modal) : undefined
+  const alertOf = (choice?: Choice) =>
+    choice?.key ? summary.alerts.find((p) => p.key === choice.key) : undefined
+  const source = useProcedure(!!procedure, !!current?.severity)
   const isMap = page === 'map',
     launch = page === 'categories'
   function go(next: Page, id?: string, reopen = false) {
@@ -84,6 +97,7 @@ export function Workspace({ status, initial }: WorkspaceProps) {
         previewHour(undefined)
         highlight(undefined)
         inspect(undefined)
+        show(undefined)
         if (reopen) resetFeed((v) => v + 1)
         if (reopen || next !== page) {
           fold(false)
@@ -101,7 +115,7 @@ export function Workspace({ status, initial }: WorkspaceProps) {
     highlight(undefined)
     select(p?.key)
   }
-  function show(p: Incident) {
+  function focusOn(p: Incident) {
     pin(p)
     setCategory(p.category)
   }
@@ -135,18 +149,19 @@ export function Workspace({ status, initial }: WorkspaceProps) {
         alerts={summary.alerts.length}
         highest={highest}
         showFeed={() => go('study', '', true)}
-        openGuide={() => open('guide')}
+        openProcedure={() => openProcedure()}
       />
       <main
         data-page={page}
         className={
           'desk ' +
           (isMap ? 'geo civil' : launch ? 'graphs launch' : 'graphs') +
-          (folded ? ' folded' : '')
+          (folded ? ' folded' : '') +
+          (procedure ? ' withProcedure' : '')
         }
       >
         {isMap ? (
-          <CivilMap folded={folded} />
+          <CivilMap folded={folded || !!procedure} />
         ) : launch ? (
           <Launcher
             summary={summary}
@@ -181,9 +196,9 @@ export function Workspace({ status, initial }: WorkspaceProps) {
             />
             <Feed
               key={category + '/' + feedEpoch}
-              folded={folded}
+              folded={folded || !!procedure}
               category={def?.name}
-              drill={(p) => transition(() => show(p), { scope: 'plot' })}
+              drill={(p) => transition(() => focusOn(p), { scope: 'plot' })}
               pin={pin}
               items={items}
               readings={readings}
@@ -196,11 +211,19 @@ export function Workspace({ status, initial }: WorkspaceProps) {
               selected={current?.key}
               select={(p) => pin(selected === p.key ? undefined : p)}
               details={details}
-              guide={() => open('guide')}
+              procedure={openProcedure}
             />
           </>
         )}
-        {!launch && (
+        {procedure && (
+          <ProcedurePanel
+            category={procedure.category}
+            item={alertOf(procedure)}
+            source={source}
+            close={closeProcedure}
+          />
+        )}
+        {!launch && !procedure && (
           <button
             className="fold glass"
             aria-label={foldTitle}
@@ -226,17 +249,17 @@ export function Workspace({ status, initial }: WorkspaceProps) {
           def={def}
           show={(p) => {
             inspect(undefined)
-            show(p)
+            focusOn(p)
             if (p.severity) details(p)
           }}
           close={() => inspect(undefined)}
         />
       )}
       {modal && (
-        <Guide
-          item={detailItem}
-          expired={modal !== 'guide' && !detailItem}
+        <AlertDetails
+          item={alertOf(modal)}
           failedSync={status.failed}
+          procedure={() => openProcedure(modal)}
           close={() => open(undefined)}
         />
       )}
