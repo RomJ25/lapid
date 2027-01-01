@@ -13,47 +13,121 @@ const appColors = [
 const categoryPalette = (i) =>
   i < 0 ? ['#f6ffff', '#d6eeed', '#9bbcd2'] : appColors[i % appColors.length]
 const categoryTint = (i) => categoryPalette(i)[0]
-// The torch of public/assets/mark.svg, drawn inline so that its flame, coal and
-// base can move on their own. Nothing is fetched, so it also works offline.
+// The torch of public/assets/mark.svg, with the same outline and more depth. Every
+// tongue, the heart, the coal and the metal is a part of its own, so each can move
+// alone. Nothing is fetched, so it also works offline.
 function torchParts(prefix) {
   const ink = (k) => 'url(#' + prefix + k + ')'
-  const stops = (list) => list.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')
+  const stops = (list) =>
+    list
+      .map(
+        ([at, c, o]) =>
+          `<stop offset="${at}" stop-color="${c}"${o === undefined ? '' : ` stop-opacity="${o}"`}/>`,
+      )
+      .join('')
+  // Shared coordinates hide the seams between tongues that stand together.
+  const along = (k, x1, y1, x2, y2, list) =>
+    `<linearGradient id="${prefix + k}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">${stops(list)}</linearGradient>`
+  const around = (k, cx, cy, r, list, shape = '') =>
+    `<radialGradient id="${prefix + k}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${r}" ${shape}>${stops(list)}</radialGradient>`
   const defs =
-    `<linearGradient id="${prefix}flame" x1=".54" y1="0" x2=".34" y2="1">${stops([
-      [0, '#fff6c6'],
-      [0.29, '#ffc66b'],
-      [0.64, '#ff8338'],
-      [1, '#dd3c1c'],
-    ])}</linearGradient>` +
-    `<linearGradient id="${prefix}tongue" x1="0" y1=".2" x2=".8" y2="1">${stops([
-      [0, '#ff5840'],
-      [0.61, '#ffc74d'],
-      [1, '#fff7ba'],
-    ])}</linearGradient>` +
-    `<linearGradient id="${prefix}metal">${stops([
-      [0, '#508e9d'],
-      [0.38, '#f2fff5'],
-      [0.65, '#cdf2e9'],
-      [1, '#58919b'],
-    ])}</linearGradient>` +
-    `<linearGradient id="${prefix}coal">${stops([
+    along('flame', 32, 1, 23, 51, [
+      [0, '#fff6c9'],
+      [0.24, '#ffd077'],
+      [0.52, '#ff9a42'],
+      [0.8, '#fb6a2e'],
+      [1, '#db3c1d'],
+    ]) +
+    along('wing', 12, 16, 20, 51, [
+      [0, '#ffc069'],
+      [0.3, '#ff9340'],
+      [0.68, '#f8622c'],
+      [1, '#d2351b'],
+    ]) +
+    around('deep', 30, 47, 27, [
+      [0, '#ff7a2e', 0.75],
+      [0.5, '#c23c17', 0.42],
+      [1, '#7d1f0f', 0.1],
+    ]) +
+    along('shine', 30, 10, 22, 40, [
+      [0, '#fffbe6', 0.95],
+      [0.5, '#fff0bd', 0.8],
+      [1, '#ffdf96', 0.35],
+    ]) +
+    along('drop', 24, 28, 37, 54, [
+      [0, '#ff7d3c'],
+      [0.42, '#ffa83f'],
+      [0.74, '#ffd05c'],
+      [1, '#fff0a4'],
+    ]) +
+    around('heart', 30, 46.5, 12, [
+      [0, '#fff6cf', 0.8],
+      [0.45, '#ffd67c', 0.35],
+      [1, '#ff9c45', 0],
+    ]) +
+    along('metal', 11, 0, 47, 0, [
+      [0, '#4b8595'],
+      [0.34, '#e4f8f1'],
+      [0.5, '#fbfffd'],
+      [0.68, '#c9eee6'],
+      [1, '#518a96'],
+    ]) +
+    along('dusk', 0, 53, 0, 75, [
+      [0, '#1b5361', 0],
+      [1, '#1b5361', 0.3],
+    ]) +
+    around(
+      'warm',
+      29,
+      52,
+      19,
+      [
+        [0, '#ffb867', 0.95],
+        [0.55, '#ff9149', 0.45],
+        [1, '#ff7a33', 0],
+      ],
+      'gradientTransform="matrix(1 0 0 .42 0 30.2)"',
+    ) +
+    along('coal', 15, 0, 43, 0, [
       [0, '#7d2a1c'],
       [0.35, '#ff8a45'],
-      [0.6, '#ffb765'],
+      [0.6, '#ffc072'],
       [1, '#8a2f1d'],
-    ])}</linearGradient>`
+    ])
+  // The dark gaps belong to the logo. A deep red stands far behind them.
   const flame = `<g class="torchFlame">
-    <path fill="${ink('flame')}" d="M29 1c2 10-11 16-10 27-4-3-4-8-3-12C0 27 3 46 19 50c-4-5-4-10-1-15 0 4 3 6 6 7-3-12 10-14 10-27 5 10 12 12 10 23 5-4 6-9 5-13 10 16-2 25-13 25 5-9 1-15-4-20C41 14 35 8 29 1Z"/>
-    <path fill="#fff5ca" opacity=".72" d="M30 10c-1 10-14 19-8 29 0-11 12-14 12-24l-4-5Z"/>
-    <g class="torchTongue"><path fill="${ink('tongue')}" d="M32 25c2 9-10 12-10 21a8 8 0 0 0 16 0c0-8-7-10-6-21Z"/>
-    <path fill="#fff9e0" d="M30 39c-1 5-5 7-4 10 2 6 11 2 7-4l-3-6Z"/></g></g>`
-  const coal = `<path class="torchCoal" fill="${ink('coal')}" d="M17 52.4c2-4 6-3.2 8-5.2 2 1.6 3-1.4 5.4-.4 2 .8 2.4 2.4 5 2.2 2.2 0 4.6 1.2 5.6 3.4Z"/>`
-  const base = `<path class="torchBase" fill="${ink('metal')}" d="M11 53c9 2 27 2 36 0l-5 6H16l-5-6Zm7 8h22l-4 5H22l-4-5Zm6 7h10l-5 7-5-7Z"/>`
+    <path class="torchDeep" fill="${ink('deep')}" d="M33 10C31 20 17 24 16 36C15 44 19 49 24 50.5H37C43 48 45 42 42 36C40 29 36 24 33 10Z"/>
+    <g class="torchTongue left"><path fill="${ink('wing')}" d="M16 16C0 27 3 46 19 50C15 45 15 40 18 35L22 33L19 28C15 25 15 20 16 16Z"/><path fill="#ffe0ae" opacity=".34" d="M14.9 18.6C6.2 27 5.2 37.4 11.8 45C9.2 36.4 9.8 27.4 14.9 18.6Z"/></g>
+    <g class="torchTongue right"><path fill="${ink('wing')}" d="M35.2 17.6C39.5 25.4 45.8 27.5 44 38C49 34 50 29 49 25C59 41 47 50 36 50C41 41 37 35 32 30C33.6 25.5 34.8 21.5 35.2 17.6Z"/><path fill="#ffe0ae" opacity=".34" d="M49.8 28.500C53.6 38 49 45 41 47.600C47.6 43 50.8 36.8 49.8 28.500Z"/></g>
+    <g class="torchTongue tall"><path fill="${ink('flame')}" d="M29 1C31 11 18 17 19 28C18.8 30.6 18 32.6 18 35C18 39 21 41 24 42C21 30 34 28 34 15L35.2 17.8C37.9 11.4 33.9 6.2 29 1Z"/><path fill="${ink('shine')}" d="M30 10C29 20 16 29 22 39C22 28 34 25 34 15Z"/></g>
+    <circle class="torchHeart" cx="30" cy="46.5" r="12" fill="${ink('heart')}"/>
+    <g class="torchTongue low"><path fill="${ink('drop')}" d="M32 25C34 34 22 37 22 46a8 8 0 0 0 16 0C38 38 31 36 32 25Z"/><path fill="#fffbea" d="M30 39C29 44 25 46 26 49C28 55 37 51 33 45Z"/></g></g>`
+  const coal = `<g class="torchCoal"><path fill="${ink('coal')}" d="M17 52.400c2-4 6-3.2 8-5.2 2 1.6 3-1.4 5.4-.4 2 .8 2.4 2.4 5 2.2 2.2 0 4.6 1.2 5.6 3.400Z"/><path fill="#ffe2a6" d="M23.5 51.200l2-2 1.8 1.4-1.6 1.200Zm8.3-.7 1.7-1.5 2.2 1.7-2 1Z"/></g>`
+  const metal = 'M11 53c9 2 27 2 36 0l-5 6H16l-5-6Zm7 8h22l-4 5H22l-4-5Zm6 7h10l-5 7-5-7Z'
+  const base = `<g class="torchBase"><path fill="${ink('metal')}" d="${metal}"/><path fill="${ink('dusk')}" d="${metal}"/>
+    <path class="torchWarm" fill="${ink('warm')}" d="${metal}"/>
+    <path fill="none" stroke="#fff" stroke-opacity=".6" stroke-width=".6" stroke-linecap="round" d="M13 53.700c9 1.7 23 1.7 32 0"/></g>`
   return { defs, flame, coal, base }
 }
-function torchMark(id) {
+// Sparks belong to a torch that waits, smoke to one that has just gone out.
+const sparks = [
+  [24, 2.1, 0],
+  [33, 1.7, 0.5],
+  [28, 2.5, 1.1],
+  [37, 1.9, 1.5],
+  [21, 2.3, 1.9],
+]
+function torchMark(id, waiting = false) {
   const { defs, flame, coal, base } = torchParts(id + '-')
-  return `<svg viewBox="0 0 58 76" fill="none" aria-hidden="true"><defs>${defs}</defs>${coal}${flame}${base}</svg>`
+  const air = waiting
+    ? sparks
+        .map(
+          ([x, time, delay], i) =>
+            `<circle class="torchSparkle" cx="${x}" cy="30" r="${i % 2 ? 1.1 : 1.5}" fill="${i % 2 ? '#ffd28a' : '#ff9c4a'}" style="animation-duration:${time}s;animation-delay:${delay}s;--drift:${i % 2 ? 7 : -6}px"/>`,
+        )
+        .join('')
+    : '<path class="torchSmoke" d="M29 47c-5-6 5-10 0-17s4-10-1-18" stroke="#c4d2d8" stroke-width="2.4" stroke-linecap="round"/>'
+  return `<svg viewBox="0 0 58 76" fill="none" aria-hidden="true"><defs>${defs}</defs>${coal}${flame}${base}${air}</svg>`
 }
 // A family of solid glass marks for categories. Compact instances omit
 // fine engraving and the backing plate so the silhouettes stay legible.

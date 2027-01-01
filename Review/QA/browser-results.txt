@@ -8,8 +8,9 @@ PASS Time selection, independent vertical reset, anchored marks and full time re
 PASS Histogram shares add to 100%, alert totals and drill-down hours match the trend
 PASS Six calendar months, repeated clock hour, 154 gaps, measured zero, peak jump and keyboard reset
 PASS All 96 category percentages and 24 hourly leaders agree with raw readings and thresholds
-Animation paths at 4x CPU slowdown: binsIn, plotIn, drawHours, lapidEntrance, lapidZoom
+Animation paths at 4x CPU slowdown: binsIn, plotIn, lapidEntrance, drawHours, lapidZoom
 PASS 4x CPU slowdown, missing page transitions and missing SVG animation API
 PASS Phones cut no figure or button, touch areas reach 36px, table hours stay pinned
+PASS An alert opens its procedure beside an unchanged chart, and a changed line is marked
 PASS Reduced motion preserves interactions
-12 scenarios passed, no page or console errors
+13 scenarios passed, no page or console errors

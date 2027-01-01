@@ -10,6 +10,7 @@ import { summarize, type Incident } from './system/contract'
 import { Launcher, Feed } from './system/Panels'
 import { Chart } from './system/Chart'
 import { transition } from './ui/transition'
+import { leanHome } from './ui/torchMotion'
 import { HourInspector } from './system/plot/Inspector'
 import { AlertDetails } from './system/AlertDetails'
 import { ProcedurePanel } from './system/Procedure'
@@ -89,6 +90,8 @@ export function Workspace({ status, initial }: WorkspaceProps) {
         : page === 'study' && next === 'categories'
           ? category
           : undefined
+    // Between the map and the analysis the torch leans with the move.
+    if (isMap !== (next === 'map')) leanHome(isMap ? -1 : 1)
     transition(
       () => {
         setPage(next)

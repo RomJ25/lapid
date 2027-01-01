@@ -1,13 +1,6 @@
 import { flushSync } from 'react-dom'
-import {
-  localOnly,
-  localReveal,
-  noteRoute,
-  reducedMotion,
-  iconBox,
-  carryLocal,
-  landFlame,
-} from './motion'
+import { localOnly, localReveal, noteRoute, reducedMotion, iconBox, carryLocal } from './motion'
+import { landFlame } from './torchMotion'
 import { listenMotion } from './preference'
 
 type Motion = { scope?: 'scene' | 'plot'; carry?: string }

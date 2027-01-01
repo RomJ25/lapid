@@ -30,7 +30,6 @@
 .brand .emblem .torch {
   width: 47px;
   height: 59px;
-  filter: drop-shadow(0 0 8px #ff803a30);
   animation: kindle 0.72s var(--ease) both;
 }
 .emblem:before {

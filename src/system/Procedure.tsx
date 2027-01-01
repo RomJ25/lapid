@@ -4,6 +4,7 @@ import { categories, exact, levelText, reading } from '../config/catalog'
 import { procedureTitle } from '../config/procedure'
 import { clock, dateKey, day, hourlyClock } from '../insights/time'
 import { Torch } from '../ui/Torch'
+import { keepFlame, landFlame, passFlame } from '../ui/torchMotion'
 import { reducedMotion } from '../ui/preference'
 import { procedureFor, type Incident } from './contract'
 import type { useProcedure } from './hooks'
@@ -11,10 +12,18 @@ import { readLines } from './lines'
 
 // The one action of an alert. It looks the same on the card and in the details.
 export function ProcedureButton({ open }: { open: () => void }) {
+  const mark = useRef<HTMLSpanElement>(null)
   return (
-    <button type="button" className="procedureCall" onClick={open}>
-      <span className="procedureMark">
-        <Torch />
+    <button
+      type="button"
+      className="procedureCall"
+      onClick={() => {
+        keepFlame('procedure', mark.current!)
+        open()
+      }}
+    >
+      <span className="procedureMark" ref={mark}>
+        <Torch alive />
       </span>
       <span>{procedureTitle}</span>
       <ChevronLeft />
@@ -53,6 +62,7 @@ export function ProcedurePanel({
 }) {
   const { data, failed, busy, refresh } = source
   const def = category ? categories.get(category) : undefined
+  const panel = useRef<HTMLElement>(null)
   const body = useRef<HTMLDivElement>(null)
   const opener = useRef<Element | null>(null)
   const text = data && procedureFor(data, category)
@@ -61,13 +71,18 @@ export function ProcedurePanel({
   useLayoutEffect(() => {
     opener.current = document.activeElement
     body.current?.focus({ preventScroll: true })
+    passFlame('procedure', panel.current!.querySelector<HTMLElement>('header .torch'))
   }, [])
   // The list underneath is usable again only after the panel has left the page.
   useEffect(
     () => () => {
-      const now = document.activeElement,
-        back = opener.current
+      landFlame()
+      const now = document.activeElement
       if (now && now !== document.body) return
+      // Another alert may have been chosen meanwhile. Its card then takes over.
+      const back = opener.current?.isConnected
+        ? opener.current
+        : document.querySelector('.picked .procedureCall')
       if (back instanceof HTMLElement || back instanceof SVGElement)
         back.focus({ preventScroll: true })
     },
@@ -85,6 +100,7 @@ export function ProcedurePanel({
   const away = failed || data?.stale
   return (
     <section
+      ref={panel}
       className="procedure"
       role="dialog"
       aria-labelledby="procedure-title"
@@ -97,7 +113,7 @@ export function ProcedurePanel({
       }}
     >
       <header>
-        <Torch state={busy ? 'kindling' : away ? 'ember' : 'lit'} />
+        <Torch state={busy ? 'kindling' : away ? 'ember' : 'lit'} alive />
         <div>
           <h2 id="procedure-title">{procedureTitle}</h2>
           {def && <small>{def.name}</small>}

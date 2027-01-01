@@ -85,7 +85,13 @@ export function motionReport() {
 // An explicit time-based tween survives missing keyframes and partial SVG APIs.
 // One owner per element prevents a late cleanup from cancelling a newer action.
 const active = new WeakMap<Element, () => void>()
-export function tween(duration: number, paint: (p: number) => void, done: () => void) {
+const settle = (p: number) => 1 - (1 - p) ** 3
+export function tween(
+  duration: number,
+  paint: (p: number) => void,
+  done: () => void,
+  ease = settle,
+) {
   let elapsed = 0,
     last: number | undefined,
     stop = () => {},
@@ -109,7 +115,7 @@ export function tween(duration: number, paint: (p: number) => void, done: () => 
       finish()
       return
     }
-    paint(1 - (1 - p) ** 3)
+    paint(ease(p))
     stop = nextPaint(tick)
   }
   if (reducedMotion()) finish()
@@ -245,44 +251,4 @@ export function carryLocal(id: string, from: ReturnType<typeof iconBox>) {
   return fly(svg, from.rect, dest.rect, { duration: 410, lift: 11, fade: 0.88, paint }, () => {
     dest.el.style.opacity = previous
   })
-}
-
-// A torch that waited for data leaves its flame behind. If the data arrived in the
-// same update, the flame crosses the screen and flares the torch in the header.
-let spark: { name: string; svg: Element; rect: DOMRect; at: number } | undefined
-let endFlight: (() => void) | undefined
-export function keepFlame(name: string, el: Element) {
-  const svg = el.querySelector('svg'),
-    rect = el.getBoundingClientRect()
-  if (svg && rect.width > 0) spark = { name, svg, rect, at: performance.now() }
-}
-export const landFlame = () => endFlight?.()
-export function lightHome(name: string) {
-  const from = spark
-  spark = undefined
-  const home = document.querySelector<HTMLElement>('.brand .torch')
-  const travelling = document.documentElement.dataset.motion
-  if (!from || from.name !== name || performance.now() - from.at > 120) return
-  if (!home || home.dataset.flame !== 'lit' || travelling || document.hidden || reducedMotion())
-    return
-  const to = home.getBoundingClientRect()
-  if (!to.width) return
-  landFlame()
-  endFlight = fly(
-    from.svg,
-    from.rect,
-    to,
-    {
-      duration: 640,
-      lift: Math.min(70, from.rect.top / 4),
-      fade: 0.985,
-      className: 'torchSpark',
-    },
-    () => {
-      endFlight = undefined
-      if (reducedMotion()) return
-      home.dataset.flare = 'true'
-      window.setTimeout(() => delete home.dataset.flare, 700)
-    },
-  )
 }

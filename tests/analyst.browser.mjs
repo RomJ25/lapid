@@ -487,6 +487,44 @@ try {
     await phone.close()
   }
 
+  await page.setViewportSize({ width: 1366, height: 768 })
+  await goto()
+  await el('.analysis').evaluate((e) => Promise.all(e.getAnimations().map((a) => a.finished)))
+  const chartBefore = await el('.chart').boundingBox()
+  await el('.eventLine').first().click()
+  await click('.picked .procedureCall')
+  await el('.procedureLines').waitFor()
+  // The flame lands in the title and leaves nothing in the air.
+  await el('.procedure header .torch:not([data-await])').waitFor()
+  await el('.torchAir').waitFor({ state: 'detached' })
+  await settle()
+  const panelBox = await el('.procedure').boundingBox(),
+    chartBox = await el('.chart').boundingBox()
+  assert.deepEqual(chartBox, chartBefore)
+  assert(chartBox.x + chartBox.width <= panelBox.x)
+  const facts = () => contents('.procedureFacts')
+  assert((await facts()).includes('335') && (await facts()).includes('18:00'))
+  assert((await contents('.procedureLines')).includes('נוסח לדוגמה עבור זמן תגובה'))
+  // The stand-in source changes its last line on every second reading.
+  for (let i = 0; i < 2; i++) {
+    await el('.procedureRefresh[data-busy=false]').waitFor()
+    await click('.procedureRefresh')
+  }
+  await el('.procedureLines [data-fresh=true]').first().waitFor()
+  assert.equal(await el('.procedureLines [data-fresh=true]').count(), 1)
+  // An alert chosen on the chart changes the text, without a window on top of it.
+  await page.mouse.click(...(await pos('.edgeMarks path')))
+  await page.waitForFunction(() =>
+    document.querySelector('.procedureFacts')?.textContent.includes('909'),
+  )
+  assert.equal(await el('dialog').count(), 0)
+  await el('.procedureText').focus()
+  await page.keyboard.press('Escape')
+  await el('.procedure').waitFor({ state: 'detached' })
+  await page.waitForFunction(() => document.activeElement?.matches('.picked .procedureCall'))
+  assert((await contents('.event.picked')).includes('909'))
+  pass('An alert opens its procedure beside an unchanged chart, and a changed line is marked')
+
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await goto()
   await click('.switch button:last-child')

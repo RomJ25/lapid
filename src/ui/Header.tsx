@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { Bell, Clock3, Map, PanelsTopLeft, ChevronDown, Info, RefreshCw } from 'lucide-react'
-import { Torch } from './Torch'
+import { Torch, useHome } from './Torch'
 import { procedureTitle } from '../config/procedure'
 import { MotionOptions } from './MotionOptions'
 import { HistoryClock } from './HistoryClock'
@@ -38,6 +38,7 @@ export function Header({
   const { failed, snapshot } = status
   const ready = !!snapshot && !failed,
     top = page === 'map'
+  const lit = useHome(ready)
   const label = failed ? 'העדכון נכשל' : snapshot ? 'עודכן ב־' + clock(snapshot.asOf) : 'מתחבר…'
   useEffect(() => {
     if (menu !== 'clock') return
@@ -71,9 +72,9 @@ export function Header({
               }}
             >
               <span className="emblem">
-                <Torch state={ready ? 'lit' : 'ember'} />
+                <Torch state={lit ? 'lit' : 'ember'} alive />
               </span>
-              הלפיד
+              <span className="brandName">הלפיד</span>
             </button>
           </h1>
           <div className="brandText">

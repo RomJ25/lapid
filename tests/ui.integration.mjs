@@ -1717,3 +1717,70 @@ test('the torch kindles while waiting, follows the connection and leads back to 
   assert.equal(one('main').dataset.page, 'map')
   assert.equal(state.errors.length, 0)
 })
+
+test('one flame on the first load: the header lights when it lands, and leaving midway lands it', async (t) => {
+  const box = (w) => {
+    w.Element.prototype.getBoundingClientRect = () => ({
+      ...{ left: 20, top: 30, x: 20, y: 30, width: 44, height: 58, right: 64, bottom: 88 },
+    })
+  }
+  for (const leave of [false, true]) {
+    let release
+    const { state, waitFor, click, one, all } = mount(t, true, (w, state) => {
+      box(w)
+      state.hold = new Promise((r) => (release = r))
+    })
+    const flame = () => one('.home .torch').dataset.flame
+    await click('.tabs button:nth-of-type(2)')
+    await click('.appButton')
+    await waitFor('.plot .torch[data-waiting][data-flame=kindling]')
+    await waitFor('html:not([data-motion])', () => true)
+    await sleep(1400)
+    assert.equal(flame(), 'ember')
+    state.hold = undefined
+    release()
+    await waitFor('.torchSpark')
+    // The content is there before the flame has left, and the header still waits.
+    assert(one('.plotSVG'))
+    assert(one('.network.connected'))
+    assert.equal(flame(), 'ember')
+    if (leave) {
+      await click('.home')
+      assert.equal(all('.torchAir').length, 0)
+      assert.equal(flame(), 'lit')
+    } else {
+      await waitFor('.home .torch[data-flame=lit]')
+      assert(!one('.torchSpark'))
+      await waitFor('body:not(:has(.torchAir))')
+    }
+    // From here on the header burns, whatever is loading elsewhere.
+    await click('.tabs button:nth-of-type(1)')
+    assert.equal(flame(), 'lit')
+  }
+})
+
+test('the flame passes from the button to the procedure and never holds back the text', async (t) => {
+  const { state, waitFor, click, one } = mount(t, true, (w) => {
+    w.Element.prototype.getBoundingClientRect = () => ({ left: 20, top: 30, width: 30, height: 40 })
+  })
+  state.snapshot.rows = [row(end, def.limits[1])]
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await sleep(1400)
+  await click('.eventLine')
+  await click('.procedureCall')
+  await waitFor('.procedure header .torch[data-await]')
+  assert(one('.torchSpark'))
+  await waitFor('.procedureLines')
+  await waitFor('.procedure header .torch:not([data-await])')
+  assert(!one('.torchSpark'))
+  // Closing at once takes a flame that is still on its way along.
+  await click('.procedure .square')
+  await waitFor('.desk:not(.withProcedure)')
+  await click('.procedureCall')
+  await waitFor('.torchSpark')
+  await click('.tabs button:nth-of-type(1)')
+  await waitFor('.desk.civil')
+  assert(!one('.torchAir'))
+})
