@@ -18,7 +18,8 @@ export function sharedIcon(id: string) {
 }
 
 // A navigation is its own transaction. Capture may throw, time out, finish
-// before ready, or omit the callback. Each action can commit only once.
+// before ready, or omit the callback. Each action can commit only once, and a
+// quick next action first applies the one that is still being captured.
 export function transition(update: () => void, { scope = 'scene', carry }: Motion = {}) {
   cancelCurrent?.()
   landFlame()
@@ -81,7 +82,10 @@ export function transition(update: () => void, { scope = 'scene', carry }: Motio
     }
     noteRoute('מקומי · ' + reason)
   }
-  cancelCurrent = () => finish(true)
+  cancelCurrent = () => {
+    commit()
+    finish(true)
+  }
   if (document.hidden || reducedMotion()) return fallback('ללא תנועה')
   if (localOnly()) return fallback('בחירה ידנית')
   if (typeof document.startViewTransition !== 'function') return fallback('ללא תמיכת דפדפן')

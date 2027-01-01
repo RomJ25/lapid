@@ -562,6 +562,29 @@ test('interrupted and unavailable snapshots still leave the most recent category
   await waitFor('[data-bin]')
 })
 
+test('a quick second action does not drop the first one while it is still being captured', async (t) => {
+  const { one, click, waitFor } = mount(t, true)
+  await waitFor('.network.connected')
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  const doc = one('html').ownerDocument,
+    late = []
+  doc.startViewTransition = (update) => {
+    const ready = new Promise((resolve) => late.push(() => resolve(update())))
+    return { ready, finished: ready, skipTransition() {} }
+  }
+  await click('.switch button:nth-child(2)')
+  assert(!one('[data-bin]'))
+  const select = one('.plotTitle select')
+  select.value = ''
+  select.dispatchEvent(new doc.defaultView.Event('change', { bubbles: true }))
+  for (const run of late) run()
+  await sleep(20)
+  assert.equal(one('.plotTitle strong').textContent, 'כל הקטגוריות')
+  assert.equal(one('.switch button:nth-child(2)').getAttribute('aria-pressed'), 'true')
+  assert(!one('html').hasAttribute('data-motion'))
+})
+
 test('combined hover connects the category to the measured hourly maximum without moving the main line', async (t) => {
   const { state, one, click, waitFor, all } = mount(t)
   state.snapshot.rows = catalog
