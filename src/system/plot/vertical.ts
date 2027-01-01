@@ -49,7 +49,8 @@ export function centerBounds(values: readonly number[], full: number): Bounds {
       const start = Math.max(0, Math.floor(clean((a - padding) / step)) * step)
       const low = start < (b + padding) * 0.2 ? 0 : start
       const high = clean(low + 4 * step)
-      if (high >= b + padding) return high > full ? { low: 0, high: full } : { low: clean(low), high }
+      if (high >= b + padding)
+        return high > full ? { low: 0, high: full } : { low: clean(low), high }
     }
   return { low: 0, high: full }
 }

@@ -194,10 +194,7 @@ test('an open incident follows the latest hourly peak, failed fetches, retries a
   await tick()
   await waitFor('dialog .exception[data-level="3"]')
   assert.equal(one('dialog .exception dd').textContent, exact(def.limits[2]))
-  assert.equal(
-    one('dialog .exception dl div:nth-child(2) dd').textContent,
-    exact(def.limits[0]),
-  )
+  assert.equal(one('dialog .exception dl div:nth-child(2) dd').textContent, exact(def.limits[0]))
   // The level is colour for the eye and a hidden word for a screen reader.
   assert(one('dialog .exception .sideSr').textContent.includes(levelText[3]))
   assert(one('.picked[data-level="3"]'))
@@ -1421,6 +1418,37 @@ test('vertical comparison keeps normalized data, shares a cursor and restores ac
   assert(!one('.valueOverview'))
   assert.equal(state.calls.length, 1)
 })
+test('closing a dialog returns focus to the control that opened it, also through a second dialog', async (t) => {
+  const { state, waitFor, click, one } = mount(t)
+  state.snapshot.rows = [row(end, def.limits[1])]
+  await waitFor('.network.connected')
+  const open = async (selector) => {
+    one(selector).focus()
+    await click(selector)
+    await waitFor('dialog')
+    assert(one('dialog').hasAttribute('open'))
+  }
+  await open('.actions .info')
+  one('dialog .square').focus()
+  await click('dialog .square')
+  assert(!one('dialog'))
+  assert(one('.actions .info:focus'))
+  // The information dialog hands over to the guide. Its button is gone by then.
+  await open('.actions .info')
+  one('.guideAccess').focus()
+  await click('.guideAccess')
+  await waitFor('dialog .guide ol')
+  one('dialog .square').focus()
+  await click('dialog .square')
+  assert(one('.actions .info:focus'))
+  await click('.tabs button:nth-of-type(2)')
+  await click('.appButton')
+  await open('.studyTable')
+  one('dialog .square').focus()
+  await click('dialog .square')
+  assert(one('.studyTable:focus'))
+})
+
 test('the torch kindles while waiting, follows the connection and leads back to the map', async (t) => {
   let release
   const { state, one, all, click, waitFor, tick } = mount(t, false, (w, state) => {

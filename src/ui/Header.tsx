@@ -183,7 +183,11 @@ export function Header({
         </div>
       )}
       {menu === 'info' && (
-        <Modal title="הלפיד" mark={<Torch state={failed ? 'ember' : 'lit'} />} close={() => set(null)}>
+        <Modal
+          title="הלפיד"
+          mark={<Torch state={failed ? 'ember' : 'lit'} />}
+          close={() => set(null)}
+        >
           <MotionOptions />
           <h3>בדיקות מערכת</h3>
           <p>

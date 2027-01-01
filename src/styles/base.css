@@ -144,6 +144,10 @@ button:disabled {
 button:active:not(:disabled) {
   transform: scale(0.97);
 }
+/* Browsers draw their own ring on a clicked SVG. Only the keyboard needs one. */
+:focus:not(:focus-visible) {
+  outline: none;
+}
 :focus-visible {
   outline: 2px solid var(--sea);
   outline-offset: 2px;
@@ -391,6 +395,22 @@ dialog article > header {
 dialog .square {
   width: 35px;
   min-height: 35px;
+}
+/* The last visible line fades while the dialog holds more below it. */
+dialog article:after {
+  content: '';
+  display: block;
+  position: sticky;
+  bottom: 0;
+  height: 40px;
+  margin-top: -40px;
+  background: linear-gradient(#101e2700, #101e27 88%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+dialog[data-more-y] article:after {
+  opacity: 1;
 }
 .modalBody {
   padding: 24px;

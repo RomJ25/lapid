@@ -285,12 +285,12 @@
     padding-inline: 10px;
   }
   .credit {
-    font-size: 0.61rem;
-    bottom: 2px;
-    left: 8px;
+    font-size: 0.64rem;
+    bottom: 8px;
+    right: 8px;
   }
   .mapActions {
-    bottom: 24px;
+    bottom: 10px;
     left: 9px;
     flex-direction: column;
     padding: 2px;
@@ -386,9 +386,14 @@
   }
 }
 @media (max-width: 520px) {
+  /* The side columns take their own width, so the buttons keep theirs. */
   .topbar {
+    grid-template-columns: auto 1fr auto;
     padding-inline: 10px;
     gap: 4px;
+  }
+  .tabs {
+    justify-self: center;
   }
   .tabs button {
     width: 60px;
@@ -430,9 +435,6 @@
   .tabs button {
     width: 53px;
   }
-  .actions button {
-    max-width: 32px;
-  }
   .actions .popover button {
     max-width: none;
   }
@@ -450,15 +452,16 @@
   .graphs:not(.launch) .chartFoot {
     display: none;
   }
-  .credit {
-    display: none;
-  }
-  .mapActions {
-    bottom: 10px;
-  }
   .mapActions button {
     width: 30px;
     height: 29px;
+  }
+}
+@media (min-width: 741px) and (max-width: 850px) {
+  .credit {
+    right: auto;
+    left: var(--gutter);
+    bottom: calc(var(--gutter) + 54px);
   }
 }
 @media (max-height: 525px) {
@@ -502,7 +505,13 @@
   }
   .mapActions {
     flex-direction: row;
-    bottom: 12px;
+    bottom: 10px;
+  }
+  /* A short, narrow map has no second free corner. Rest above the buttons. */
+  .credit {
+    right: auto;
+    left: var(--gutter);
+    bottom: 58px;
   }
   .mapActions hr {
     display: none;

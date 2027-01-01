@@ -62,7 +62,14 @@
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  outline-offset: 0;
+}
+/* Keyboard focus is shown on the handle, the part that the arrow keys move. */
+.dial > svg:focus-visible {
+  outline: none;
+}
+.dial > svg:focus-visible .dialGrip {
+  stroke: #b9f2e6;
+  stroke-width: 1.6px;
 }
 .dial > svg[data-dragging='true'] {
   cursor: grabbing;

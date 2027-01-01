@@ -816,8 +816,7 @@ function Readout({
                 <bdi dir="ltr">
                   {combined ? reading(item.peak, item.def.limits[0]) : reading(mean(point))}
                 </bdi>{' '}
-                ·{' '}
-                {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
+                · {item.checks === 1 ? 'בדיקה אחת' : item.checks + ' בדיקות'}
               </small>
               <small>
                 סף התרעה <bdi dir="ltr">{exact(item.def.limits[0])}</bdi>
@@ -837,10 +836,7 @@ function Readout({
                     חציון ב־{block.count} שעות · <bdi dir="ltr">{reading(block.middle)}</bdi>
                   </small>
                   <small>
-                    טווח השיאים{' '}
-                    <bdi dir="ltr">
-                      {readingSpan(block.low, block.high)}
-                    </bdi>
+                    טווח השיאים <bdi dir="ltr">{readingSpan(block.low, block.high)}</bdi>
                   </small>
                 </div>
               )}
@@ -848,10 +844,7 @@ function Readout({
                 <div className="tipReference">
                   <small>טווח אופייני · {reference.days} ימים</small>
                   <small>
-                    <bdi dir="ltr">
-                      {readingSpan(reference.lo, reference.hi)}
-                    </bdi>{' '}
-                    · {outside}
+                    <bdi dir="ltr">{readingSpan(reference.lo, reference.hi)}</bdi> · {outside}
                   </small>
                 </div>
               )}

@@ -74,7 +74,7 @@ export function HistoryClock({ end: asOf, earliest, minutes, time, close }: Prop
     value >= monthToken(1)
       ? [value / monthToken(1), value === monthToken(1) ? 'חודש' : 'חודשים']
       : value >= DAY
-        ? [value / DAY, value === DAY ? 'יום' : 'ימים']
+        ? [value / DAY, value === DAY ? 'יממה' : 'ימים']
         : [value / 60, value === 60 ? 'שעה' : 'שעות']
   return (
     <section id="lookback" className="popover clockBox" role="dialog" aria-label="זמן אחורה">
@@ -181,7 +181,7 @@ export function HistoryClock({ end: asOf, earliest, minutes, time, close }: Prop
               strokeLinecap="round"
             />
           ))}
-          <circle cx={x} cy={y} r="11" fill="#9ee2d62b" />
+          <circle className="dialGrip" cx={x} cy={y} r="11" fill="#9ee2d62b" />
           <circle cx={x} cy={y} r="6.8" fill="#daf5e8" stroke="#132933" strokeWidth="2" />
         </svg>
         <div className="dialReadout">

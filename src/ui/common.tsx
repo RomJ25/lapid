@@ -1,6 +1,15 @@
-import { type ReactNode, useEffect, useId, useRef, memo } from 'react'
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  memo,
+} from 'react'
 import { ChevronDown, X } from 'lucide-react'
 import { appTile } from './art.js'
+import { observeSize } from './playback'
 export const Glyph = memo(function Glyph({
   index,
   small = false,
@@ -18,6 +27,27 @@ export const Glyph = memo(function Glyph({
     />
   )
 })
+/** Marks the edges of a scrolling box that still hide content, so CSS can fade them.
+    A new `view` tells it that the box itself was replaced. */
+export function useMore(ref: RefObject<HTMLElement | null>, view?: unknown) {
+  useEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const update = () => {
+      const across = box.scrollWidth - box.clientWidth - Math.abs(box.scrollLeft),
+        down = box.scrollHeight - box.clientHeight - box.scrollTop
+      box.toggleAttribute('data-more-x', across > 2)
+      box.toggleAttribute('data-more-y', down > 2)
+    }
+    update()
+    box.addEventListener('scroll', update, { passive: true })
+    const stop = [box, box.firstElementChild].map((el) => el && observeSize(el, update))
+    return () => {
+      box.removeEventListener('scroll', update)
+      stop.forEach((end) => end?.())
+    }
+  }, [ref, view])
+}
 export function Modal({
   title,
   mark,
@@ -31,12 +61,20 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
-  useEffect(() => {
-    const el = ref.current!
+  useMore(ref)
+  // A layout effect still runs its cleanup while the dialog is in the page, which
+  // is the last moment focus can go back to the control that opened it.
+  useLayoutEffect(() => {
+    const el = ref.current!,
+      opener = document.activeElement
     if (typeof el.showModal === 'function') el.showModal()
     else el.setAttribute('open', '')
     return () => {
       el.close?.()
+      const now = document.activeElement
+      if (now && now !== document.body && !el.contains(now)) return
+      if (opener instanceof HTMLElement || opener instanceof SVGElement)
+        opener.focus({ preventScroll: true })
     }
   }, [])
   return (

@@ -861,11 +861,7 @@ export function Chart({
             </>
           ) : (
             <div dir="rtl" className="empty">
-              {flame && !zoomed ? (
-                <Torch state={flame} waiting="chart" />
-              ) : (
-                <ChartNoAxesCombined />
-              )}
+              {flame && !zoomed ? <Torch state={flame} waiting="chart" /> : <ChartNoAxesCombined />}
               <strong>{zoomed ? 'אין מדידות במקטע הזה' : status}</strong>
               {zoomed && (
                 <button className="tool" onClick={() => changeView(full)}>
@@ -939,8 +935,8 @@ export function Chart({
               selection.count ? (
                 <span>
                   {selection.count} {selection.count === 1 ? 'שעה עם מדידות' : 'שעות עם מדידות'} ·
-                  שיא <bdi dir="ltr">{reading(selection.peak, threshold)}</bdi> · {selection.alerts} עם
-                  התרעה
+                  שיא <bdi dir="ltr">{reading(selection.peak, threshold)}</bdi> · {selection.alerts}{' '}
+                  עם התרעה
                 </span>
               ) : (
                 'אין מדידות בבחירה'

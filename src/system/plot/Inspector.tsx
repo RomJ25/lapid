@@ -117,8 +117,7 @@ export function BinInspector({
     <Modal title="שעות בטווח הנבחר" close={close}>
       <p>
         שיא שעתי מ־
-        <bdi dir="ltr">{axisNumber(range.lo)}</bdi>{' '}
-        עד פחות מ־
+        <bdi dir="ltr">{axisNumber(range.lo)}</bdi> עד פחות מ־
         <bdi dir="ltr">{axisNumber(range.hi)}</bdi>
       </p>
       <div className="binHours">

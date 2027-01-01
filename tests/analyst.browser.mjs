@@ -160,9 +160,7 @@ try {
       r.checks,
       glance(r.peak_percent_of_limit, 100),
     ])
-    assert(
-      table[i][5].includes(cell(r.typical_low)) && table[i][5].includes(cell(r.typical_high)),
-    )
+    assert(table[i][5].includes(cell(r.typical_low)) && table[i][5].includes(cell(r.typical_high)))
   }
   const ordered = rows.map((r) => Number(r.peak)).sort((a, b) => a - b)
   const summary = await el('.statistics').textContent()
@@ -183,7 +181,15 @@ try {
       [r.local_hour, tip].join(' '),
     )
     assert(!/ms|%/.test(tip), tip)
-    if (i) assert(tip.includes('הקודמת ' + (r.peak > +byTime[i - 1].peak ? '+' : '') + reading(r.peak - byTime[i - 1].peak)), tip)
+    if (i)
+      assert(
+        tip.includes(
+          'הקודמת ' +
+            (r.peak > +byTime[i - 1].peak ? '+' : '') +
+            reading(r.peak - byTime[i - 1].peak),
+        ),
+        tip,
+      )
     else assert(!tip.includes('הקודמת'))
     const popup = await el('.traceTip').boundingBox(),
       b = await plot.boundingBox()
@@ -403,6 +409,82 @@ try {
   } finally {
     await session.send('Emulation.setCPUThrottlingRate', { rate: 1 })
     await session.detach()
+  }
+
+  const phone = await browser.newContext({
+    locale: 'he-IL',
+    timezoneId: 'Asia/Jerusalem',
+    offline: true,
+    hasTouch: true,
+    isMobile: true,
+    reducedMotion: 'reduce',
+  })
+  try {
+    const small = await phone.newPage()
+    small.on('pageerror', (e) => errors.push(e.message))
+    await small.goto(url)
+    for (const [width, height] of [
+      [390, 844],
+      [360, 640],
+      [320, 568],
+      [844, 390],
+    ]) {
+      await small.setViewportSize({ width, height })
+      await small.waitForFunction(
+        () =>
+          Math.abs(
+            document.querySelector('.plot').clientWidth -
+              Number(document.querySelector('.plotSVG').getAttribute('width')),
+          ) < 2,
+      )
+      const cut = await small.evaluate(() => {
+        const shown = (e) => e.checkVisibility() && e.getBoundingClientRect().width > 0
+        const name = (e) => e.className + ' ' + e.textContent.trim().slice(0, 24)
+        const frame = document.querySelector('.analysis').getBoundingClientRect()
+        const sides = (list, left, right) =>
+          [...document.querySelectorAll(list)].filter(shown).filter((e) => {
+            const r = e.getBoundingClientRect()
+            return r.left < left - 1 || r.right > right + 1
+          })
+        // A finger reaches the drawn button and the invisible edge around it.
+        const thin = [...document.querySelectorAll('.topbar button, .desk button')]
+          .filter((e) => shown(e) && !e.closest('.feedItems, .sheet'))
+          .filter((e) => {
+            const r = e.getBoundingClientRect(),
+              edge = getComputedStyle(e, ':after')
+            const more =
+              edge.content !== 'none' && edge.position === 'absolute'
+                ? Math.max(0, -parseFloat(edge.top) - parseFloat(edge.bottom)) || 0
+                : 0
+            return r.height + more < 36
+          })
+        return [
+          ...sides('.topbar button', 0, innerWidth),
+          ...sides('.statistics, .statistics > *, .plotLegend > *', frame.left, frame.right),
+          ...thin,
+        ].map(name)
+      })
+      assert.deepEqual(cut, [], width + '×' + height)
+    }
+    await small.setViewportSize({ width: 360, height: 640 })
+    await small.locator('.studyTable').tap()
+    await small.locator('.tableScroll[data-more-x]').waitFor()
+    const pinned = () =>
+      small.evaluate(() => {
+        const box = document.querySelector('.tableScroll').getBoundingClientRect(),
+          cell = document.querySelector('tbody td').getBoundingClientRect()
+        return Math.abs(box.right - cell.right) < 3
+      })
+    assert(await pinned())
+    await small.evaluate(() => (document.querySelector('.tableScroll').scrollLeft = -2000))
+    await small.locator('.tableScroll:not([data-more-x])').waitFor()
+    assert(await pinned())
+    await small.locator('dialog .square').tap()
+    await small.locator('dialog').waitFor({ state: 'detached' })
+    assert(await small.evaluate(() => document.activeElement?.matches('.studyTable')))
+    pass('Phones cut no figure or button, touch areas reach 36px, table hours stay pinned')
+  } finally {
+    await phone.close()
   }
 
   await page.emulateMedia({ reducedMotion: 'reduce' })

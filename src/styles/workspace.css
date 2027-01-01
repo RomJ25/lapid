@@ -139,11 +139,22 @@ body,
 .desk .mapHint {
   margin-top: auto;
 }
+/* A straight accent bar, set inside the card so its corners stay round. */
 .desk .event {
+  border: 1px solid transparent;
   border-radius: 12px;
   margin: 6px 2px;
   overflow: hidden;
-  border-inline-start-width: 2px;
+  background-origin: border-box;
+}
+.desk .event:before {
+  content: '';
+  position: absolute;
+  inset-block: 11px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--tone);
 }
 .desk .event[data-related='true'],
 .desk .sampleRow[data-related='true'] {
@@ -310,7 +321,8 @@ body,
   padding-inline-start: 46px;
 }
 .desk[data-page='study'].folded > .fold {
-  top: calc(var(--card-inset, 22px) + 7px);
+  top: calc(var(--study-top) + 1px + (var(--study-head) - 38px) / 2);
+  right: calc(var(--desk-pad) + var(--study-pad) + 1px);
 }
 .desk > .launcher .appButton {
   animation: launchIn 0.55s var(--ease) backwards;
@@ -723,8 +735,8 @@ dialog[open]::backdrop {
     bottom: calc(max(var(--desk-pad), env(safe-area-inset-bottom)) + var(--sheet) - 45px);
     left: calc(var(--desk-pad) + 10px);
     right: auto;
-    width: 35px;
-    height: 35px;
+    width: 36px;
+    height: 36px;
     transition: bottom 0.44s var(--ease);
   }
   .desk > .fold svg {
@@ -1136,11 +1148,27 @@ dialog.motionCheck[open] {
   color: #c3d7e3;
   font-size: 0.94rem;
 }
+.motionPick {
+  position: relative;
+  max-width: 100%;
+}
+.motionPick svg.lucide {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  color: #8fcfd0;
+  pointer-events: none;
+}
 .motionOptions select {
+  appearance: none;
+  padding-inline-end: 34px;
   color: #adf0e7;
   border: 1px solid #7bcfce42;
   border-radius: 9px;
-  padding: 7px 8px;
+  padding-block: 7px;
+  padding-inline-start: 11px;
   background: #102c39;
   font: inherit;
   cursor: pointer;

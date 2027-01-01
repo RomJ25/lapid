@@ -43,17 +43,19 @@ const TrackLine = memo(function TrackLine({ p, track, dimmed, emphasis, order }:
         <path d={curves.isolated} strokeWidth={dense ? 1.65 : 5} />
         {!dense &&
           samples.length <= 50 &&
-          samples.filter((s) => visible(p, s.value)).map((s) => (
-            <circle
-              key={s.hour}
-              cx={p.x(s.hour)}
-              cy={p.y(s.value)}
-              r={s.value >= 100 ? 3.7 : 2}
-              stroke={s.value >= 100 ? '#0a1c2a' : ink}
-              strokeWidth={s.value >= 100 ? 1.4 : 0.6}
-              fill={ink}
-            />
-          ))}
+          samples
+            .filter((s) => visible(p, s.value))
+            .map((s) => (
+              <circle
+                key={s.hour}
+                cx={p.x(s.hour)}
+                cy={p.y(s.value)}
+                r={s.value >= 100 ? 3.7 : 2}
+                stroke={s.value >= 100 ? '#0a1c2a' : ink}
+                strokeWidth={s.value >= 100 ? 1.4 : 0.6}
+                fill={ink}
+              />
+            ))}
       </g>
     </g>
   )

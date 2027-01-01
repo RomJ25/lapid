@@ -17,8 +17,7 @@ const categoryTint = (i) => categoryPalette(i)[0]
 // base can move on their own. Nothing is fetched, so it also works offline.
 function torchParts(prefix) {
   const ink = (k) => 'url(#' + prefix + k + ')'
-  const stops = (list) =>
-    list.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')
+  const stops = (list) => list.map(([at, c]) => `<stop offset="${at}" stop-color="${c}"/>`).join('')
   const defs =
     `<linearGradient id="${prefix}flame" x1=".54" y1="0" x2=".34" y2="1">${stops([
       [0, '#fff6c6'],

@@ -110,6 +110,7 @@
   gap: 6px 20px;
   font-size: 0.9rem;
   border-bottom: 1px solid #ffa37040;
+  margin-bottom: 10px;
 }
 .offline button {
   font-weight: 700;
@@ -184,14 +185,11 @@
   padding-inline: 10px;
 }
 .feed .event {
-  border: 1px solid transparent;
-  border-inline-start: 3px solid var(--tone);
   background: linear-gradient(260deg, color-mix(in srgb, var(--tone) 7%, transparent), transparent);
 }
 .feed .event:hover,
 .feed .event.picked {
   border-color: color-mix(in srgb, var(--tone) 35%, transparent);
-  border-inline-start-color: var(--tone);
   background: color-mix(in srgb, var(--tone) 10%, #132832);
 }
 .feed .event[data-level='3'] {
@@ -252,13 +250,27 @@
   border-radius: 8px;
 }
 .guideAccess {
-  margin-block: 6px 15px;
+  margin-block: 16px 15px;
   align-self: start;
 }
 .guide,
 .exception {
   display: grid;
   gap: 14px;
+}
+.guide > div {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.modalBody .guide > div h3 {
+  margin: 0;
+}
+.guide > div svg.lucide {
+  flex: none;
+  margin-top: 2px;
+}
+.guide > div small {
+  white-space: nowrap;
 }
 .guide > div small,
 .exception > div small {
@@ -446,7 +458,8 @@
   .actions .bell,
   .actions .info,
   .clock.clock {
-    width: 31px;
+    width: 40px;
+    min-height: 40px;
   }
   .tabs button {
     width: 52px;
@@ -509,4 +522,11 @@
 }
 .binHours span:last-child small {
   color: var(--tone, #83d9c6);
+}
+@media (max-width: 345px) {
+  .actions .bell,
+  .actions .info,
+  .clock.clock {
+    width: 32px;
+  }
 }

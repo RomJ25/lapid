@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Download, Focus, Table2 } from 'lucide-react'
 import { reading } from '../../config/catalog'
 import { DAY, HOUR, MAX_MINUTES, monthToken, stamp, duration } from '../../insights/time'
-import { Modal, download } from '../../ui/common'
+import { Modal, download, useMore } from '../../ui/common'
 import { relative, type Sample } from '../series'
 import type { Summary } from '../contract'
 import { byHour, lengthOf, type WindowHours } from './model'
@@ -10,7 +10,7 @@ import { describe, type ReferenceMap } from './analysis'
 
 const presets: [number, string][] = [
   [180, '3 ש׳'],
-  [DAY, 'יום'],
+  [DAY, 'יממה'],
   [7 * DAY, 'שבוע'],
   [monthToken(1), 'חודש'],
   [MAX_MINUTES, '6 חודשים'],
@@ -147,11 +147,13 @@ export function ReadingTable({
   summary: Summary
   category?: string
 }) {
-  const [page, turn] = useState(0)
+  const [page, turn] = useState(0),
+    sheet = useRef<HTMLDivElement>(null)
   const rows = useMemo(() => new Map(data.map((p) => [p.hour, p])), [data])
   const count = lengthOf(view),
     pages = Math.ceil(count / pageSize),
     current = Math.min(page, pages - 1)
+  useMore(sheet, current)
   const start = current * pageSize
   const at = (i: number) => view.to - i * HOUR
   function save() {
@@ -222,13 +224,13 @@ export function ReadingTable({
             ? 'מוצגת הקטגוריה עם השיא הגבוה ביותר ביחס לסף בכל שעה. לחיצה על שעה תציג את שאר המדידות. קובץ ה־CSV כולל את כל הקטגוריות שנמדדו.'
             : 'הטווח האופייני מחושב לפי השיאים באותה שעה ב־28 הימים הקודמים, בין אחוזון 10 לאחוזון 90. נדרשים לפחות 7 ימי מדידה.'}
         </p>
-        <div className="tableScroll" key={current}>
+        <div className="tableScroll" key={current} ref={sheet}>
           <table>
             <thead>
               <tr>
                 <th>מועד</th>
-                {combined && <th>קטגוריה</th>}
-                <th>שיא שעתי{!combined && ' · ' + unit}</th>
+                {combined && <th className="categoryCell">קטגוריה</th>}
+                <th>שיא שעתי{!combined && ' ·\u00a0' + unit}</th>
                 <th>ממוצע</th>
                 <th>בדיקות</th>
                 <th>אחוז מהסף</th>
@@ -254,8 +256,9 @@ export function ReadingTable({
                       <button onClick={() => inspect(s)} dir="ltr">
                         {stamp(h)}
                       </button>
+                      {combined && <small>{r.def.name}</small>}
                     </td>
-                    {combined && <td>{r.def.name}</td>}
+                    {combined && <td className="categoryCell">{r.def.name}</td>}
                     <td dir="ltr">{cell(r.peak)}</td>
                     <td dir="ltr">{cell(r.total / r.checks)}</td>
                     <td>{r.checks}</td>

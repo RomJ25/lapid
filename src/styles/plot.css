@@ -1,7 +1,36 @@
 /* Component-local chart palette and geometry. LTR is confined to the time
    axis, number values and the navigator. All other surfaces follow the page. */
+/* The header keeps its height and its place in every chart mode, so switching a
+   mode never shifts the title. The fold button lines up with the same numbers. */
 .desk[data-page='study'] {
-  --card-inset: clamp(17px, 1.65vw, 29px);
+  --study-pad: clamp(15px, 1.55vw, 25px);
+  --study-top: clamp(13px, 1.7vh, 22px);
+  --study-gap: clamp(8px, 1.15vh, 14px);
+  --study-head: 58px;
+  --study-icon: 54px;
+}
+@media (max-height: 820px) {
+  .desk[data-page='study'] {
+    --study-top: 10px;
+    --study-gap: 6px;
+    --study-head: 56px;
+    --study-icon: 44px;
+    --study-foot: 10px;
+  }
+}
+@media (max-height: 685px) {
+  .desk[data-page='study'] {
+    --study-pad: 9px;
+    --study-top: 8px;
+    --study-gap: 4px;
+    --study-head: 54px;
+    --study-icon: 37px;
+  }
+}
+@media (max-width: 740px), (max-height: 525px) {
+  .desk[data-page='study'] {
+    --study-head: 43px;
+  }
 }
 .desk > .analysis {
   padding: 0;
@@ -56,6 +85,7 @@
 .plotHeader {
   gap: 15px;
   min-width: 0;
+  height: var(--study-head, auto);
   transition: padding-inline-start 0.46s var(--ease);
 }
 .plotHome {
@@ -80,8 +110,8 @@
 .plotIcon {
   display: block;
   flex-shrink: 0;
-  width: 54px;
-  height: 54px;
+  width: var(--study-icon);
+  height: var(--study-icon);
   filter: drop-shadow(0 5px 8px #06112070);
 }
 .plotIcon .glyph {
@@ -736,10 +766,6 @@
     gap: 7px;
     font-size: 0.8rem;
   }
-  .plotLegend .traceKey,
-  .plotLegend .meanKey i {
-    display: none;
-  }
 }
 @media (max-height: 685px) {
   .analysis .chart {
@@ -986,8 +1012,8 @@
    visible window. Everything here stays scoped to the analysis workspace. */
 .desk .analysis .chart {
   --readout: color-mix(in srgb, var(--accent) 78%, #eef9ff);
-  gap: clamp(8px, 1.22vh, 15px);
-  padding: clamp(15px, 1.55vw, 25px);
+  gap: var(--study-gap);
+  padding: var(--study-top) var(--study-pad) var(--study-foot, var(--study-pad));
   background:
     radial-gradient(75% 55% at 85% -18%, #23536a50, transparent),
     linear-gradient(152deg, #0e2432 0%, #0a1c29 45%, #081824 100%);
@@ -1269,6 +1295,7 @@ dialog:has(.readingSheet) .modalBody {
   font-size: 0.91rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  overflow-wrap: normal;
 }
 .tableScroll th,
 .tableScroll td {
@@ -1305,6 +1332,50 @@ dialog:has(.readingSheet) .modalBody {
 .tableScroll .tableRatio {
   color: var(--tone, #a1e5d7);
   font-weight: 600;
+}
+.tableScroll td small {
+  display: none;
+}
+.sheetTools bdi {
+  white-space: nowrap;
+}
+/* On a phone the category moves under its hour, and the hour stays in place
+   while the rest scrolls. No figure is ever cut by the edge of the sheet. */
+@media (max-width: 605px) {
+  dialog:has(.readingSheet) .modalBody {
+    padding: 12px 12px 14px;
+  }
+  .tableScroll .categoryCell {
+    display: none;
+  }
+  .tableScroll td small {
+    display: block;
+    font-size: 0.8rem;
+    color: #a3bccb;
+  }
+  .tableScroll th,
+  .tableScroll td {
+    padding: 8px 9px;
+  }
+  .tableScroll th {
+    white-space: normal;
+    vertical-align: bottom;
+  }
+  .tableScroll th:first-child,
+  .tableScroll td:first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    background: #122734;
+    box-shadow: -1px 0 #8fb9cd26;
+  }
+  /* Columns that continue past the edge fade out instead of ending mid number. */
+  .tableScroll[data-more-x] {
+    mask-image: linear-gradient(to right, #0000 2px, #000 38px);
+  }
+  .tableScroll th:first-child {
+    z-index: 2;
+    background: #203948;
+  }
 }
 .sheetPaging {
   margin-top: 12px;
@@ -1374,19 +1445,6 @@ dialog:has(.readingSheet) .modalBody {
   .plotLegend .coverage {
     display: none;
   }
-  .statistics {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: thin;
-    min-width: 0;
-    padding-bottom: 3px;
-  }
-  .statistics > * {
-    flex-shrink: 0;
-  }
-  .statistics .fitData {
-    order: -1;
-  }
   .desk .analysis .chart {
     padding: 12px 11px;
     gap: 7px;
@@ -1412,9 +1470,6 @@ dialog:has(.readingSheet) .modalBody {
   .chart .plotLegend .referenceKey i {
     width: 12px;
   }
-  .chart .plotLegend button {
-    font-size: 0.85rem;
-  }
   .desk .analysis .chart {
     gap: 6px;
     padding: 9px;
@@ -1427,13 +1482,6 @@ dialog:has(.readingSheet) .modalBody {
   }
 }
 @media (max-height: 680px) {
-  .desk .analysis .chart {
-    gap: 6px;
-    padding: 10px 12px;
-  }
-  .rangeBar {
-    padding-top: 6px;
-  }
   .desk .analysis .chart .plot {
     min-height: 146px;
   }
@@ -1454,8 +1502,14 @@ dialog:has(.readingSheet) .modalBody {
   .desk .analysis .chart {
     gap: 6px;
   }
+  /* The fold button rests beside the navigator, on one fixed bottom strip. */
   .desk[data-page='study'].folded .chart .navigator {
+    position: sticky;
+    bottom: 0;
+    z-index: 6;
     padding-left: 41px;
+    background: #091a26;
+    box-shadow: 0 6px 0 6px #091a26;
   }
   .chart .plotFoot {
     display: none;
@@ -1527,19 +1581,38 @@ dialog:has(.readingSheet) .modalBody {
     box-shadow: 0 6px 0 6px #091a26;
   }
   .statistics {
-    gap: 6px 16px;
-    scroll-snap-type: x proximity;
+    gap: 1px 14px;
   }
-  .statistics > * {
-    scroll-snap-align: start;
+  .statistics button {
+    padding-block: 3px;
   }
+  /* One row names the lines, a second one holds the controls. */
   .chart .plotLegend {
-    font-size: 0.82rem;
+    gap: 5px 9px;
+    font-size: 0.8rem;
+  }
+  .chart .plotLegend:after {
+    content: '';
+    order: 1;
+    flex: 1 0 100%;
+    height: 0;
+    min-height: 0;
+    margin-top: -5px;
+  }
+  .chart .plotLegend :is(.verticalToggle, .yScale, .coverage) {
+    order: 2;
+  }
+  .chart .plotLegend :is(.blockSize, .crestKey) {
+    display: none;
+  }
+  .chart .plotLegend > * {
+    gap: 4px;
   }
 }
 @container (max-width:390px) {
   .studyTimes button {
-    padding-inline: 1px;
+    flex: 1 1 auto;
+    padding-inline: 2px;
   }
   .chart .plotLegend .yScale svg {
     display: none;
@@ -1614,10 +1687,6 @@ dialog:has(.readingSheet) .modalBody {
   color: var(--readout);
   padding: 4px 10px;
   border-radius: 7px;
-}
-.desk .analysis[data-vertical='true'] .chart {
-  gap: clamp(6px, 0.95vh, 12px);
-  padding-block: clamp(10px, 1.6vh, 20px);
 }
 .verticalStudy {
   flex: none;
@@ -1738,25 +1807,14 @@ dialog:has(.readingSheet) .modalBody {
   }
 }
 @media (max-height: 820px) {
-  .desk .analysis[data-vertical='true'] .chart {
-    gap: 6px;
-    padding-block: 10px;
-  }
   .analysis[data-vertical='true'] .plotFoot {
     display: none;
   }
-  .analysis[data-vertical='true'] .plotIcon {
-    width: 40px;
-    height: 40px;
-  }
-  .analysis[data-vertical='true'] .rangeBar {
-    padding-top: 6px;
+  .rangeBar {
+    padding-top: 7px;
   }
   .analysis[data-vertical='true'] .valueOverview {
     height: 100px;
-  }
-  .analysis[data-vertical='true'] .plotHeader .switch button {
-    height: 34px;
   }
 }
 @container (max-width:740px) {
@@ -1804,10 +1862,6 @@ dialog:has(.readingSheet) .modalBody {
     justify-self: end;
     padding-left: 6px;
   }
-  .desk .analysis[data-vertical='true'] .chart {
-    padding: 9px;
-    gap: 6px;
-  }
   .analysis[data-vertical='true'] .plotLegend .coverage {
     margin: 0;
   }
@@ -1816,16 +1870,6 @@ dialog:has(.readingSheet) .modalBody {
   }
   .valueAxis svg.lucide {
     display: none;
-  }
-  .analysis[data-vertical='true'] .chart .statistics {
-    flex-wrap: wrap;
-    gap: 2px 14px;
-    overflow: visible;
-    justify-content: space-between;
-    padding-bottom: 0;
-  }
-  .analysis[data-vertical='true'] .statistics button {
-    padding-block: 3px;
   }
   .analysis[data-vertical='true'] .statistics > * {
     font-size: 0.82rem;
@@ -1933,13 +1977,6 @@ dialog:has(.readingSheet) .modalBody {
 /* Reserve space for both axes and the time navigator on smaller screens.
    A short viewport can scroll naturally without controls covering a tick. */
 @media (max-height: 742px) {
-  .desk .analysis[data-vertical='true'] .chart {
-    gap: 4px;
-    padding-block: 6px;
-  }
-  .analysis[data-vertical='true'] .rangeBar {
-    padding-top: 3px;
-  }
   .analysis[data-vertical='true'] .verticalStudy {
     padding-top: 3px;
   }
@@ -1966,20 +2003,25 @@ dialog:has(.readingSheet) .modalBody {
     box-shadow: none;
     background: none;
   }
-  .analysis[data-vertical='true'] .plotHeader .switch button {
-    height: 30px;
+  .plotHeader .switch button {
+    height: 32px;
   }
 }
 @media (max-width: 740px) and (max-height: 770px) {
-  .desk .analysis[data-vertical='true'] .chart {
-    gap: 4px;
-    padding-block: 6px;
-  }
   .desk .analysis[data-vertical='true'] .chart .plot {
     min-height: 144px;
   }
   .analysis[data-vertical='true'] .valueOverview {
     height: 84px;
+  }
+}
+
+@media (max-width: 740px) and (max-height: 660px) {
+  .analysis[data-vertical='true'] .valueOverview {
+    height: 74px;
+  }
+  .desk .analysis[data-vertical='true'] .chart .plot {
+    min-height: 140px;
   }
 }
 
@@ -1994,5 +2036,90 @@ dialog:has(.readingSheet) .modalBody {
   }
   .desk:not(.folded) .chart:has(.trackLegend) .plotFoot {
     display: none;
+  }
+}
+
+@container (max-width:570px) {
+  .analysis[data-vertical='true'] .plotLegend .coverage {
+    display: none;
+  }
+}
+@container (max-width:350px) {
+  .chart .plotLegend {
+    column-gap: 7px;
+    font-size: 0.77rem;
+  }
+  .chart .plotLegend > * {
+    gap: 3px;
+  }
+  .chart .plotLegend i,
+  .chart .plotLegend .referenceKey i {
+    width: 10px;
+  }
+}
+@container (max-width:310px) {
+  .chart .plotLegend:after,
+  .chart .plotLegend .coverage {
+    display: none;
+  }
+}
+/* A phone on its side has height for one legend row only. The two scale
+   buttons keep their icons and names, and the hour axis stays in view. */
+@media (max-height: 525px) {
+  .chart .plotLegend:after,
+  .chart .plotLegend .coverage {
+    display: none;
+  }
+  .chart .plotLegend :is(.verticalToggle, .yScale) {
+    font-size: 0;
+    gap: 0;
+    min-width: 34px;
+    min-height: 27px;
+    justify-content: center;
+  }
+  .chart .plotLegend :is(.verticalToggle, .yScale) svg {
+    display: block;
+  }
+}
+/* While comparing, the axis already shows the limit, so a phone gives the
+   legend's second row back to the lines. */
+@media (max-width: 740px) {
+  .chart:has(.trackLegend) .plotLegend:after,
+  .chart:has(.trackLegend) .plotLegend :is(.limitKey, .coverage) {
+    display: none;
+  }
+}
+
+/* Fingers need more room than a pointer. The drawn size stays compact and only
+   the area that answers a touch grows, so nothing moves on the screen. */
+@media (pointer: coarse) {
+  .studyTimes button,
+  .studyTable,
+  .plotHome,
+  .plotHeader .switch button,
+  .plotLegend button,
+  .statistics button,
+  .chart .navigator button,
+  .verticalTools button,
+  .trackLegend button,
+  .desk .feedToggle button,
+  .tabs button,
+  .brand .home {
+    position: relative;
+  }
+  :is(.studyTimes, .plotHeader .switch, .verticalModes, .tabs, .desk .feedToggle) button:after,
+  :is(.studyTable, .plotHome, .exitVertical, .brand .home):after,
+  :is(.statistics, .trackLegend, .chart .navigator, .plotLegend) button:after {
+    content: '';
+    position: absolute;
+    inset: -7px -3px;
+  }
+  .plotTitle select {
+    top: -8px;
+    height: calc(100% + 16px);
+  }
+  .desk .mapActions button {
+    min-width: 36px;
+    height: 36px;
   }
 }
